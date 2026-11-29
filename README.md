@@ -31,19 +31,17 @@ You run it with your coding agent next to you. Claude Code, Codex or Pi sets it 
 
 ## How it works
 
-```mermaid
-flowchart LR
-    W(["Work in<br/>issue · PRD · work order"]) --> I["Intake<br/>order · triage · link"]
-    I --> B["Plan and build<br/>plan · build"]
-    B --> C["Checks<br/>review · tests · your CI"]
-    C --> L["Landing<br/>land gate · land"]
-    L --> M(["Merged"])
-    C -. sent back .-> B
-    L -. fell behind .-> B
-    M -. broke the branch .-> I
-```
+<p align="center">
+  <img src="assets/how-it-works.png" alt="The factory map: work comes in as a work order, an issue or something agents found; it goes through triage, link, plan, build and checks inside the factory, which runs on Archon; checks can send it back to the builder or back to planning; you answer what it asks; a ready change with green CI is merged after you answer land; what the checks notice becomes new work" width="100%" />
+</p>
 
-Each box is a group of stages, and each stage is a short workflow that ends in an outcome. The engine starts the next stage by itself. The dashed lines are the ways back: a check sends a change back to its builder, a change that fell behind goes back to be brought up to date, and a merge that broke the branch comes back in as new work. A stage that needs a decision leaves an **ask** with the facts, the options and a recommendation, and your answer starts what comes next.
+- **Work comes in** as a work order, an issue, or something the factory's agents noticed.
+- **Triage** decides whether it's worth building, **link** checks whether it waits on other work, **plan** writes down how to build it, and **build** makes the change in its own copy of your code.
+- **Checks** review it, run the tests and play the app. When they find a problem, the change goes back to the builder, or back to planning when the plan was wrong.
+- **You** answer what it asks: each ask comes with the facts, the options and a recommendation, and your answer starts what comes next.
+- **A ready change** with green CI waits at the land gate. Answer `land` and the factory merges it. Anything unrelated the checks noticed becomes new work.
+
+### What it's built on
 
 - **Delivery is the core.** One item in; out comes a change with its evidence, a decision someone else must make, or a clean stop with the reason. Never silence.
 - **The engine moves the work.** A stage finishes and the engine starts the next one. The pack has no hand-off scripts.
