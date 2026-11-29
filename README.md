@@ -65,6 +65,8 @@ You need [Archon](https://github.com/coleam00/Archon) 0.17 or newer, a coding ag
    archon plugin add coleam00/Archon/plugins/forge-github
    ```
 
+   Installed Archon from a release (Homebrew or the install script)? Add your agent's provider too: `archon provider add claude` (or `codex`, `pi`), then `archon ai default claude`. A source install has them built in.
+
 2. **Hand the rest to your agent.** Open your project in your coding agent and paste the prompt from [Set it up with your coding agent](#set-it-up-with-your-coding-agent). It checks Archon and your forge, writes the factory's bindings for your repository and registers them.
 3. **Order your first item** and watch it move: `archon workflow runs --item <key>`, or the Factory section of the Console (`archon serve`).
 
