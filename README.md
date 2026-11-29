@@ -33,31 +33,17 @@ You run it with your coding agent next to you. Claude Code, Codex or Pi sets it 
 
 ```mermaid
 flowchart LR
-    W(["Work in<br/>issue · PRD · work order"]) --> I
-    subgraph I["Intake"]
-      direction TB
-      i1[Order] --> i2[Triage] --> i3[Link]
-    end
-    subgraph B["Plan and build"]
-      direction TB
-      b1[Plan] --> b2[Build]
-    end
-    subgraph C["Checks"]
-      direction TB
-      c1[Review, tests, product] --> c2[Host round:<br/>your CI and reviews]
-    end
-    subgraph L["Landing"]
-      direction TB
-      l1[Land gate] --> l2[Land]
-    end
-    I --> B --> C --> L --> M(["Merged"])
+    W(["Work in<br/>issue · PRD · work order"]) --> I["Intake<br/>order · triage · link"]
+    I --> B["Plan and build<br/>plan · build"]
+    B --> C["Checks<br/>review · tests · your CI"]
+    C --> L["Landing<br/>land gate · land"]
+    L --> M(["Merged"])
     C -. sent back .-> B
     L -. fell behind .-> B
     M -. broke the branch .-> I
-    Y{{"You: answer an ask"}} -.- I & B & C & L
 ```
 
-Each box is a stage: a short workflow that ends in an outcome. The engine starts the next stage by itself. A stage that needs a decision leaves an **ask** with the facts, the options and a recommendation, and your answer starts what comes next.
+Each box is a group of stages, and each stage is a short workflow that ends in an outcome. The engine starts the next stage by itself. The dashed lines are the ways back: a check sends a change back to its builder, a change that fell behind goes back to be brought up to date, and a merge that broke the branch comes back in as new work. A stage that needs a decision leaves an **ask** with the facts, the options and a recommendation, and your answer starts what comes next.
 
 - **Delivery is the core.** One item in; out comes a change with its evidence, a decision someone else must make, or a clean stop with the reason. Never silence.
 - **The engine moves the work.** A stage finishes and the engine starts the next one. The pack has no hand-off scripts.
@@ -83,18 +69,23 @@ You need [Archon](https://github.com/coleam00/Archon) 0.17 or newer, a coding ag
 3. **Order your first item** and watch it move: `archon workflow runs --item <key>`, or the Factory section of the Console (`archon serve`).
 
 > [!TIP]
-> **Joining the Dynamous AI Software Factory bootcamp?** Use the bootcamp kit instead: it pins the Archon and pack versions, sets up your machine, and gets your PRD ready with one skill.
+> **Joining the Dynamous AI Software Factory bootcamp?** Use the [bootcamp kit](https://github.com/dynamous-community/factory-bootcamp-kit) instead (Dynamous members): it pins the Archon and pack versions, sets up your machine, and gets your PRD ready with one skill.
 
 ## Set it up with your coding agent
 
 These are the instructions for your agent. Paste this into Claude Code, Codex or Pi, opened in your project's folder:
 
 ```text
-Set up the Archon Software Factory on this repository by following
-https://github.com/dynamous-community/archon-software-factory#set-it-up, steps 1 to 6.
-Run each command yourself and check it worked before the next step.
-Ask me only for what is mine to decide: the GitHub login to use, and anything a step says is the operator's choice.
-When the bindings are registered and `archon trigger check` is clean, stop and show me. Then install the pack's skill (archon skill add --pack dynamous-community/archon-software-factory) so you can run the factory with me.
+Set up the Archon Software Factory on this repository.
+Follow steps 1 to 6 of "Set it up" in
+https://github.com/dynamous-community/archon-software-factory
+Run each command yourself, and check it worked before the next step.
+Ask me only for what is mine to decide: which GitHub login to use,
+and anything a step says is the operator's choice.
+When the bindings are registered and `archon trigger check` is clean,
+stop and show me. Then install the pack's skill so you can run the
+factory with me:
+archon skill add --pack dynamous-community/archon-software-factory
 ```
 
 The steps below are what your agent follows. They are written so a person can follow them too.
@@ -923,7 +914,7 @@ The hold keeps a stage from ending in the middle of the update, when half the bi
 </details>
 
 <details>
-<summary><b>🚚 Moving from `Wirasm/archon-software-factory`</b> <sub>only for installs from before 2026-11-26</sub></summary>
+<summary><b>🔀 Moving from <code>Wirasm/archon-software-factory</code></b> <sub>only for installs from before 2026-11-26</sub></summary>
 <a name="moving-from-wirasmarchon-software-factory"></a>
 
 The pack moved to the `dynamous-community` organization on 2026-11-26. GitHub redirects the old address, so an existing install keeps working and `archon plugin update` still finds it. Its name inside Archon stays `Wirasm/archon-software-factory` until you move the install, and this README names the new owner everywhere. Move it at a moment when no run of the pack is running and no start is queued:
