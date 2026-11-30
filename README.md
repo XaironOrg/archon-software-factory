@@ -174,8 +174,10 @@ Then check the plugin and its credential for what the pack's stages call. Save t
 {
   "repo": { "host": "github.com", "path": "<owner>/<name>" },
   "operations": [
-    "pr.view", "pr.review.submit", "pr.merge-state", "pr.merge", "pr.close", "pr.draft",
-    "workitem.view", "workitem.comments", "workitem.comment.upsert", "workitem.create"
+    "actor.self", "workitem.view", "workitem.comments", "workitem.comment.upsert", "workitem.create",
+    "workitem.assignee.add", "workitem.label.add", "workitem.label.remove",
+    "pr.view", "pr.reviews", "pr.threads", "pr.review.submit", "pr.merge-state", "pr.merge", "pr.close",
+    "checks.state", "checks.logs", "checks.commit", "attachment.put"
   ]
 }
 ```
@@ -184,7 +186,7 @@ Then check the plugin and its credential for what the pack's stages call. Save t
 archon forge check --data-file forge-check.json --json
 ```
 
-It exits 0 and names the credential source it found, or exits 1 with the reason and, when you can fix it, a remedy. [Label intake](#label-intake-a-label-is-a-work-order) also needs `workitem.label.added`; add it to the list when you set that up.
+It exits 0 and names the credential source it found, or exits 1 with the reason and, when you can fix it, a remedy. It does not name the GitHub login; `gh auth status` does. [Label intake](#label-intake-a-label-is-a-work-order) also needs `workitem.label.added`; add it to the list when you set that up.
 
 </details>
 
