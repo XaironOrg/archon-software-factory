@@ -44,22 +44,11 @@ You run it with your coding agent next to you. Claude Code, Codex or Pi sets it 
 - **You** answer what it asks: each ask comes with the facts, the options and a recommendation, and your answer starts what comes next.
 - **A ready change** with green CI waits at the land gate. Answer `land` and the factory merges it. Anything unrelated the checks noticed becomes new work.
 
-### What it's built on
-
-- **Delivery is the core.** One item in; out comes a change with its evidence, a decision someone else must make, or a clean stop with the reason. Never silence.
-- **The engine moves the work.** A stage finishes and the engine starts the next one. The pack has no hand-off scripts.
-- **Asks are items too.** Any stage can leave an ask: the context, the options with their tradeoffs, and a recommendation. A person or an agent answers it, and the answer starts the stage again.
-- **A stage does not wait mid-run for an operator.** It finishes and leaves its asks.
-- **Prompts first.** Each stage is a short command file that states the goal and the outcome. A script exists only where a measured failure asked for one.
-- **Measured on real work.** A change to the factory is judged on the items it delivers, not on tests of its own scripts.
-
-Someone installs Archon, points it at their forge and their CI, and work flows from where it starts to merged code. They choose where an operator steps in. Anything that is not the core plugs in at a seam.
-
 ## Quick start
 
 For a person setting it up by hand. An agent follows [Guided setup](#guided-setup) instead.
 
-You need [Archon](https://github.com/coleam00/Archon) 0.17 or newer, a coding agent (Claude Code, Codex or Pi), the GitHub CLI signed in, and a project on GitHub with CI.
+You need [Archon](https://github.com/coleam00/Archon) 0.17.0 or newer, a coding agent (Claude Code, Codex or Pi), the GitHub CLI signed in, and a project on GitHub with CI.
 
 1. **Install the pack and the forge plugin:**
 
@@ -139,10 +128,8 @@ On Windows, Archon recommends WSL2 for git worktrees and shell steps ([Archon on
 archon --version
 ```
 
-- **It prints a version.** Go on. A source install also prints its git commit.
-- **The command is not found.** Archon is a prerequisite and this pack never installs it. If you are an agent, present the install options as [Guided setup](#guided-setup) step 1 says and let the person choose before installing anything. The install instructions for macOS, Linux and Windows are at [archon.diy/getting-started/installation](https://archon.diy/getting-started/installation/). After installing, `archon doctor` lists the providers Archon can run.
-
-The `main` branch of this pack, which `archon plugin add` installs, is for the released Archon and needs 0.16.0 or newer: 0.16.0 changed how a workflow says its item is finished, and an older Archon refuses to load these workflows. The Console's Factory section reads this pack's words (its `display:` blocks, option labels and `how-it-works.md` groups) from Archon 0.17.0; an older Archon loads the pack and warns about those keys. Each release of Archon has a tag here (`v0.16.0`, `v0.16.1`, `v0.17.0`), so an install can pin the one it runs. An operator who runs Archon from its `dev` branch uses this pack's `dev` branch, as [CONTRIBUTING.md](CONTRIBUTING.md) describes. It uses engine commands that are recent: `archon pack bindings`, `archon trigger add`, `archon trigger check`, `archon hold`, `archon workflow wake schedule` and `archon skill add --pack`. If Archon rejects one of them as unknown, the install is older than the pack needs: update it ([updating Archon](https://archon.diy/getting-started/updating/)).
+- **It prints a version.** It must be 0.17.0 or newer; if it is older, [update Archon](https://archon.diy/getting-started/updating/).
+- **The command is not found.** Archon is a prerequisite and this pack never installs it. If you are an agent, present the install options as [Guided setup](#guided-setup) step 1 says and let the person choose before installing anything. The install instructions for macOS, Linux and Windows are at [archon.diy/getting-started/installation](https://archon.diy/getting-started/installation/).
 
 Then check that Archon can run an agent:
 
@@ -150,9 +137,11 @@ Then check that Archon can run an agent:
 archon doctor
 ```
 
-It must pass before you order anything. A provider login that once worked can have expired: when `doctor` reports a login it cannot use, log in again (`archon ai login <provider>`) and run `doctor` once more. On a new install it fails until a default provider is set: `archon ai default <provider>` (for example `claude`), after which the `small`, `medium` and `large` tiers have models. Without a default provider the first order is taken and the next stage is refused without a word in the item's read; `archon trigger list` shows the refusal.
+It must pass before you order anything. On a new install it fails until a default provider is set: `archon ai default <provider>` (for example `claude`). Without one, an order is taken but the next stage is refused, and `archon workflow runs --item <key>` does not say why; `archon trigger list` shows the refusal.
 
-You also need a git checkout of your project, and Archon's database store, which is the default.
+When `doctor` reports a login it cannot use, log in again in the agent's own CLI (for Claude Code, run `claude` and type `/login`; for Codex, `codex login`) and run `doctor` once more. A subscription you connected through Archon itself is renewed with `archon ai login anthropic` (or `openai`).
+
+You also need a git checkout of your project. Archon must keep its state in its database, which it does unless its config sets `store: files`.
 
 </details>
 
@@ -611,7 +600,7 @@ settings:
 
 Nothing depends on either mark. When a step cannot be done (the label does not exist, GitHub will not assign that user, the forge plugin is older than the operation), the stage goes on and says so as a notice, which `archon workflow attention --watch` shows. A pull request given as the source is not assigned, and an order that is only text assigns nothing.
 
-It needs Archon 0.16.1 and a forge plugin of that release (`archon plugin update coleam00/Archon/plugins/forge-github`); `archon forge check` with `actor.self`, `workitem.assignee.add`, `workitem.label.add` and `workitem.label.remove` in its list says whether they are there. A label order assigns the person who added the label only after the `order-on-label` binding is written and put into your source's config again, as in [Update the pack](#update-the-pack); until then it assigns the factory's account.
+It needs a forge plugin as new as your Archon (`archon plugin update coleam00/Archon/plugins/forge-github`); `archon forge check` with `actor.self`, `workitem.assignee.add`, `workitem.label.add` and `workitem.label.remove` in its list says whether they are there. A label order assigns the person who added the label only after the `order-on-label` binding is written and put into your source's config again, as in [Update the pack](#update-the-pack); until then it assigns the factory's account.
 
 </details>
 
