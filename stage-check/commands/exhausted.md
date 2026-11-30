@@ -28,3 +28,5 @@ Look also at how the change's size moved. Its size at the end of each delivery r
 $sizes.output
 
 Say in the context how it moved and after which return. A change that grew a lot after a return, and is returned for what it grew, points to removing what was added rather than another round of adding.
+
+Last, read `$PACK_DIR/.shared/last-round.md` and answer it in `last_round`. It is recorded only: it changes nothing in your ask.

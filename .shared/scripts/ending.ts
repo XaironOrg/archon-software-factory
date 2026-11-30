@@ -9,7 +9,8 @@
 // build); `next`, build stage only, the stage that looks at the change after this build;
 // `checked`, host stage only, what the last check run on the item ended with; `limit`, the
 // `limit` node's round and whether the start this ending needs is used up; `exhausted`,
-// check and host stages, what the `exhausted` node judged when the rounds are used up.
+// check and host stages, what the `exhausted` node judged when the rounds are used up,
+// with its `last_round` shadow, passed on as `last_round` and the `sf.last_round_would_narrow` metric.
 import { emit, input } from 'archon:script';
 const parse = (name: string) => { try { return JSON.parse(input(name) || 'null'); } catch { return null; } };
 const stage = input('stage').trim();
@@ -81,6 +82,9 @@ if (!handsOn && asks.length === 0) {
 }
 
 const count = (name: string, unit: string, value: number) => ({ name, unit, subject: change || null, kind: 'count', value });
+// Shadow: what the exhausted judgment says one narrowed round would have done. Recorded
+// only; the ask above does not carry it, so the operator's answer is not led by it.
+const lastRound = judged?.last_round ?? null;
 emit({
   outcome,
   change,
@@ -92,7 +96,9 @@ emit({
     ? { reply: returned ? input('last') : '' }
     : { noticed: last.noticed ?? parse('checked')?.noticed ?? [], round }),
   asks,
+  ...(lastRound ? { last_round: lastRound } : {}),
   metrics: [
+    ...(lastRound ? [{ ...count('sf.last_round_would_narrow', 'asks', lastRound.would === 'narrowed-round' ? 1 : 0), subject: `${change}#${stage}-round-${round}` }] : []),
     ...(outcome === 'ready' ? [count('sf.ended_ready', 'runs', 1)] : []),
     // One check round, as records for `archon metrics`: how many rounds the change has had
     // (latest wins per change), and what this round found (one record per round, so the
