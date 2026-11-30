@@ -163,7 +163,7 @@ Then check the plugin and its credential for what the pack's stages call. Save t
 {
   "repo": { "host": "github.com", "path": "<owner>/<name>" },
   "operations": [
-    "actor.self", "workitem.view", "workitem.comments", "workitem.comment.upsert", "workitem.create",
+    "actor.self", "workitem.view", "workitem.comments", "workitem.comment.upsert", "workitem.create", "workitem.close",
     "workitem.assignee.add", "workitem.label.add", "workitem.label.remove",
     "pr.view", "pr.reviews", "pr.threads", "pr.review.submit", "pr.merge-state", "pr.merge", "pr.close",
     "checks.state", "checks.logs", "checks.commit", "attachment.put"
