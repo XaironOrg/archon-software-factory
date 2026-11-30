@@ -5,7 +5,7 @@ description: |
   the change or beside the item, and sorts it into findings, notes and things noticed.
   Trusts the reports; checks nothing again and reads no code.
 
-model: ['@verdict', small]
+model: ['@verdict', medium]
 
 inputs:
   item:

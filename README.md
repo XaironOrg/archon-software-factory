@@ -109,7 +109,7 @@ These are the agent's instructions. The person you set up for may be new to Arch
    - **Homebrew**: `brew install coleam00/archon/archon`. Updates come with `brew upgrade`; providers are added by hand in step 2.
    - **From source**: for someone who works on Archon itself. It pairs with this pack's `dev` branch ([CONTRIBUTING.md](CONTRIBUTING.md)).
 2. **Providers.** A provider connects Archon to an agent CLI the person already uses: `claude` (Claude Code), `codex` or `pi`. Ask which they use and which one should be the default, then `archon provider add <ids>` (the install script can do this with `--providers`) and `archon ai default <id>`. `archon doctor` must pass.
-3. **Models (optional).** Each factory role runs on a model alias that falls back to a tier (`small`, `medium`, `large`). Explain [the roles](#models-which-model-runs-which-role) and recommend the setup there, adapted to the providers they have, for example a reviewer from a different provider than the builder. Leaving every alias unset works: every role then runs on its tier.
+3. **Models (optional).** Explain it without Archon's terms first: the factory has a dozen jobs (plan, build, review, test check, and so on), and each job can run on the model the person picks. Show a short table of job, what it does in one line, the model you recommend from the providers they chose, and why. Start from [the recommended setup](#models-which-model-runs-which-role), which is what the maintainers run, and adapt it: with only one provider, use its strongest model for planning, building and reviewing and a mid-size one for the rest. Say what they get if they skip this: every job runs on Archon's default model for its size (`large`, `medium` or `small`, which `archon doctor` shows), and they can set models later. Only then ask: the recommended setup, their own picks, or the defaults. Mention that the models can live in a file only the factory uses (`--config` on the bindings) when they also use Archon for other work.
 4. **Archon settings.** Show what `archon doctor` reports for the install and explain the settings that change how the factory behaves on this machine: the default provider and tiers, and how many items may run at once ([How many items run at once](#how-many-items-run-at-once)). Change only what the person chooses.
 5. **Forge access.** Install the GitHub plugin and run the check in [step 2 of Set it up](#2-check-forge-access). Say which GitHub login it uses.
 6. **The pack.** `archon plugin add dynamous-community/archon-software-factory`.
@@ -429,7 +429,7 @@ Everything in this section has a working default. Change a setting when its "cha
 | `@reviewer` | The review: is the change right against the item | `large` |
 | `@test-checker` | The test check: do the tests the change adds earn their place | `large` |
 | `@product-reviewer` | The product review: is the change right for the product's users | `large` |
-| `@verdict` | Merging the three check reports into one verdict | `small` |
+| `@verdict` | Merging the three check reports into one verdict | `medium` |
 | `@host` | Reading what the host's own checks and reviews say | `medium` |
 | `@lander` | The land stage | `medium` |
 | `@reporter` | Writing the report on the pull request, and the report of a work order that is done | `medium` |
@@ -438,24 +438,24 @@ Everything in this section has a working default. Change a setting when its "cha
 **How.** Define aliases for the whole install:
 
 ```bash
-archon ai alias set @reviewer codex gpt-6.1-sol
+archon ai alias set @reviewer codex gpt-6.2-sol
 ```
 
 or write them under `aliases:` in `~/.archon/config.yaml` or the project's `.archon/config.yaml`, or keep them in a run config that only the factory's starts use (next section).
 
-**A recommended setup.** These are recommendations, not requirements. They are what one working install of this pack runs today, some of them still on trial. Provider and model names are examples; use what your install has.
+**A recommended setup.** This is what the maintainers' own install of this pack runs today (2026-11-30). These are recommendations, not requirements. Provider and model names are examples; use what your install has.
 
 ```yaml
 aliases:
   '@planner': { provider: claude, model: opus }
   '@builder': { provider: claude, model: opus }
   '@manager': { provider: claude, model: opus }
-  '@reviewer': { provider: codex, model: gpt-6.1-sol }
+  '@reviewer': { provider: codex, model: gpt-6.2-sol }
+  '@test-checker': { provider: codex, model: gpt-6.2-sol }
   '@product-reviewer': { provider: codex, model: gpt-6.1-sol }
   '@host': { provider: codex, model: gpt-6.1-sol }
   '@judge': { provider: claude, model: sonnet }
   '@link': { provider: claude, model: sonnet }
-  '@test-checker': { provider: claude, model: sonnet }
   '@verdict': { provider: claude, model: sonnet }
 ```
 
@@ -463,10 +463,10 @@ aliases:
 |---|---|---|
 | `@planner`, `@builder` | Your strongest coding model | The plan and the first build decide how many rounds follow. A weaker model here costs more in fix rounds than it saves. |
 | `@manager` | Your strongest model | It decides what becomes new work in the project's tracker, and it runs at most once per landed change. The attend stage runs on it once for each run that leaves asks. |
-| `@reviewer`, `@product-reviewer` | A strong model from a different provider than the builder | A check that shares the builder's model tends to share its blind spots. |
-| `@host` | A strong model | It reads CI logs and review comments and decides what goes back to the builder. On trial on the working install; it ran on the medium tier before. |
+| `@reviewer`, `@test-checker`, `@product-reviewer` | A strong model from a different provider than the builder | A check that shares the builder's model tends to share its blind spots. On a bench of 20 replayed changes, the reviewer on `gpt-6.2-sol` found 18 real defects `gpt-6.1-sol` missed, and the test check on it made 24 substantive findings where a mid-size model called 17 of the 20 changes sound. |
+| `@host` | A strong model | It reads CI logs and review comments and decides what goes back to the builder. |
 | `@judge`, `@link` | A mid-size model | Short judgments from a policy and a few facts. They run often. |
-| `@test-checker`, `@verdict` | A mid-size model | On trial on the working install, which moved both up from a small model. |
+| `@verdict` | A mid-size model | It merges the three check reports into one verdict. The maintainers moved it up from a small model on 2026-11-16, and the pack's fallback is now the medium tier. |
 | `@lander`, `@reporter` | Leave unset | The medium tier does this work. |
 
 </details>
