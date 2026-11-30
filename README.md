@@ -348,7 +348,7 @@ Delivery keeps one report on the pull request and replaces it after every round:
 
 Four things to know:
 
-- **Where to look.** `archon workflow attention` lists everything that waits on you: an ask to answer, an item that stopped, a run whose owner is gone. `archon workflow attention --watch` keeps the list open and prints each new one as it comes. When it is empty, nothing waits on you. The web UI (`archon serve`) shows the same; it is optional, and nothing starts it for you.
+- **Where to look.** `archon workflow attention` lists everything that waits on you: an ask to answer, an item that stopped, a run whose owner is gone. `archon workflow attention --watch` keeps the list open and prints each new one as it comes. When it is empty, nothing waits on you. The web UI (`archon serve`) shows the same and can answer asks; it is optional, and nothing starts it for you. To answer from the web UI, start it with the host your bindings name: `ARCHON_TRIGGER_HOST=<host> archon serve`, where `<host>` is the `--host` you gave `archon pack bindings`, or the host name it printed when it chose one. Without it the answer is recorded but the next stage does not start until you run `archon trigger drain --host <host>`.
 - **Bindings** are the rules that start the next stage when a run ends or an ask is answered. The pack declares them; step 4 writes them for your repository and registers them. Two of the files it writes are not rules but ways in: the order file (`archon trigger fire`) and the label file.
 - **The label is optional.** With [label intake](#label-intake-a-label-is-a-work-order) set up, adding the label `factory` to an issue orders it. It needs Archon 0.17.2 or newer.
 - **Every stage ends in something you can see.** A stage that will not go on by itself (triage judging that an item should be shaped, closed or parked, a check that used up its rounds) leaves an ask in attention with its reason and its options. Answering it starts what you chose.
@@ -359,7 +359,7 @@ Four things to know:
 | Answer an ask | `archon workflow answer --ref <ask ref> --choose <option> --text "why"` |
 | See where an item is | `archon workflow runs --item <key>` |
 | Order an item | `archon trigger fire --config <the order file> --input key=issue-123 --input source=<issue URL>` |
-| Watch it in a browser | `archon serve`, then the Factory section of the Console |
+| Watch it in a browser | `ARCHON_TRIGGER_HOST=<host> archon serve`, then the Factory section of the Console |
 | Stop new work for a while | `archon hold set`, then `archon hold lift` |
 
 **Merging.** The land gate asks before every merge unless the project sets `land_gate: policy`. Nothing enters on its own. See [what is not there yet](#what-is-not-there-yet).
