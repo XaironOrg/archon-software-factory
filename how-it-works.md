@@ -28,21 +28,21 @@ exit: landed
 
 # How the factory works
 
-Work comes in as a work order, or as an issue someone adds the `factory` label to. Agents also find work while they do other work. Triage decides whether it is worth building. The link stage places it among the project's other work. Plan writes down how to build it. Build writes the change and opens a draft pull request. Three checks read it, then the project's own CI and the reviews on the pull request. The land gate lets it land or asks you, and the change lands on its branch.
+Work comes in as a work order. Agents also find work while they do other work. Triage decides whether it is worth building. The link stage places it among the project's other work. Plan writes down how to build it. Build writes the change and opens a draft pull request. Three checks read it, then the project's own CI and the reviews on the pull request. The land gate lets it land or asks you, and the change lands on its branch.
 
 You are asked only when a decision is yours. Each ask comes with its options, what each costs, and a recommendation when the stage has a basis for one.
 
 ## How work gets in
 
 - **A work order.** Handed to the factory by an operator: one item, or several that belong together.
-- **An issue.** Someone adds the `factory` label to it.
+- **A label (optional).** Once label intake is set up, adding the `factory` label to an issue orders it. A release install cannot set it up yet.
 - **Found by agents.** Noticed outside their own task, and filed as new work after a change lands.
 
 ## Triage
 
 Triage reads a new item and decides what should happen to it, the way the project's maintainers would.
 
-- **The item.** A work order, a labelled issue or a finding.
+- **The item.** A work order or a finding.
 - **Judge.** Decides what happens, as maintainers would.
 - **The call.** Build, narrow, split, shape, park or close. A call that does not start a build is shown to you; nothing is closed behind your back.
 
@@ -86,7 +86,7 @@ The host round reads what the project's own CI and the reviewers on the pull req
 
 ## Landing
 
-- **Land gate.** Decides whether the change lands without asking you. With no land policy it asks every time.
+- **Land gate.** Asks you before every merge, unless the project set `land_gate: policy`; then a change its land policy allows lands without asking.
 - **Land.** Merges the change into its landing branch: the project's base branch, or the branch its work order names.
 - **Landed check.** Looks at the branch after the landing, and starts a fix when the change broke it.
 - **Discoveries.** What the agents noticed along the way becomes new work.

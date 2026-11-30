@@ -38,7 +38,7 @@ You run it with your coding agent next to you. Claude Code, Codex or Pi sets it 
   <img src="assets/how-it-works.png" alt="The factory map: work comes in as a work order, an issue or something agents found; it goes through triage, link, plan, build and checks inside the factory, which runs on Archon; checks can send it back to the builder or back to planning; you answer what it asks; a ready change with green CI is merged after you answer land; what the checks notice becomes new work" width="100%" />
 </p>
 
-- **Work comes in** as a work order, an issue, or something the factory's agents noticed.
+- **Work comes in** as a work order, or as something the factory's agents noticed.
 - **Triage** decides whether it's worth building, **link** checks whether it waits on other work, **plan** writes down how to build it, and **build** makes the change in its own copy of your code.
 - **Checks** review it, run the tests and play the app. When they find a problem, the change goes back to the builder, or back to planning when the plan was wrong.
 - **You** answer what it asks: each ask comes with the facts, the options and a recommendation, and your answer starts what comes next.
@@ -356,7 +356,7 @@ Four things to know:
 
 - **Where to look.** `archon workflow attention` lists everything that waits on you: an ask to answer, an item that stopped, a run whose owner is gone. `archon workflow attention --watch` keeps the list open and prints each new one as it comes. When it is empty, nothing waits on you. The web UI (`archon serve`) shows the same; it is optional, and nothing starts it for you.
 - **Bindings** are the rules that start the next stage when a run ends or an ask is answered. The pack declares them; step 4 writes them for your repository and registers them. Two of the files it writes are not rules but ways in: the order file (`archon trigger fire`) and the label file.
-- **The label is `factory`.** Adding it to an issue orders that issue, once [label intake](#label-intake-a-label-is-a-work-order) is set up. "Label intake" is the feature's name, not the label's.
+- **The label is optional.** With [label intake](#label-intake-a-label-is-a-work-order) set up, adding the label `factory` to an issue orders it. A release install cannot set it up yet ([issue 6162](https://github.com/coleam00/Archon/issues/6162)); order by hand until then.
 - **Every stage ends in something you can see.** A stage that will not go on by itself (triage judging that an item should be shaped, closed or parked, a check that used up its rounds) leaves an ask in attention with its reason and its options. Answering it starts what you chose.
 
 | You want to | Run |
@@ -368,7 +368,7 @@ Four things to know:
 | Watch it in a browser | `archon serve`, then the Factory section of the Console |
 | Stop new work for a while | `archon hold set`, then `archon hold lift` |
 
-**Status.** It has delivered real changes to Archon since 2026-11-13: triage, plan, build, three checks, a verdict and a read of the project's own CI, with asks where a decision belongs to an operator, and an answer that starts the next stage. It merges a ready change when the project's land policy or an operator says so. Nothing enters on its own. See [what is not there yet](#what-is-not-there-yet).
+**Merging.** The land gate asks before every merge unless the project sets `land_gate: policy`. Nothing enters on its own. See [what is not there yet](#what-is-not-there-yet).
 
 <details>
 <summary><b>🤖 Install the skill</b> <sub>lets your agent run the factory with you</sub></summary>
