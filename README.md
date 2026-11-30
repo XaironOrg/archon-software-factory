@@ -233,7 +233,7 @@ The command needs the project's base branch, the branch changes land on. It read
 
 The command prints what it wrote in four groups. Act on each:
 
-- **Run-ended bindings** and **asks-settled bindings**: register every one. The command prints an `archon trigger add '<file>'` line for each, close to a hundred of them. Run those lines, or register them in one go: every generated file except the order file and the label file.
+- **Run-ended bindings** and **asks-settled bindings**: register every one. The command prints an `archon trigger add '<file>'` line for each, close to a hundred of them. Run those lines, or register them in one go: every generated file except the order file and the three event files.
 
   ```bash
   p="<bindings-dir>/dynamous-community.archon-software-factory-<owner>-<name>-"
