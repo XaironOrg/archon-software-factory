@@ -137,7 +137,7 @@ nodes:
       if [ -z "$merged" ]; then
         echo "The land stage said landed, but $change has no merge commit. Nothing was merged or recorded."; exit 1
       fi
-      out=$(archon forge pr.merge --data "{\"ref\":$ref,\"method\":\"squash\",\"conditions\":{\"head\":\"$head\"}}" 2>&1)
+      out=$(archon forge pr.merge --data "{\"ref\":$ref,\"method\":\"squash\",\"conditions\":{\"head\":\"$head\"}}" 2>/dev/null)
       printf '%s\n' "$out" | jq -c '{ok, refused: .mutation.outcome, observed: .mutation.observed.state, item}' 2>/dev/null || printf '%s\n' "$out"
 
   # The outcome the bindings route on.
