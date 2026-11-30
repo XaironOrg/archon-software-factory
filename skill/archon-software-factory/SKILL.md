@@ -23,8 +23,8 @@ land gate, land, landed check, discoveries drain. Each stage is one Archon run o
 leaves an **ask**; the answer starts what follows. To **land** is to merge the change into
 its landing branch.
 
-You operate it for a person. You are an operator too: answer what their standing direction
-already decides, and bring them only what is theirs.
+You operate it for a person. Until they tell you which asks you may answer, bring every
+ask to them.
 
 Route by intent:
 
@@ -91,7 +91,8 @@ archon trigger fire --config <bindings-dir>/<the order file> --input key=issue-1
 `key` and one of `source` or `text` are required. A run reads the item as it was ordered:
 an edit or a comment on the issue after the order reaches no later stage. Before ordering,
 check that the issue states the problem, the desired outcome and what acceptance looks like.
-A thin item produces a confident answer to the wrong question; fix the issue first.
+A thin item produces a confident answer to the wrong question. When one is missing, suggest
+how to improve the issue; edit it only when the person agrees.
 
 - **Several items.** One order file and one fire per item, or one work order that lists
   them: `{ "key": "wo-12", "land_on": "", "items": [{ "key": "issue-41", "source": "..." },

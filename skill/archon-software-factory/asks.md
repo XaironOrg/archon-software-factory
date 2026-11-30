@@ -4,12 +4,12 @@ Read with the `archon-software-factory` skill. Run every command from the projec
 
 ## Answering asks
 
-Yours to answer: an ask the person's standing direction already decides, where the attend
-stage's advice (below) names an option and does not say `escalate`. The person's: any ask
-about landing unless they told you which changes you may land; an ask whose answer adds or
-changes something public (a format, an API, a stored shape); an ask the advice escalates;
-and any ask on an item where a stage was already overruled. The project's rules for this
-are in its attend policy: the file the `attend_policy` setting names in
+Until the person tells you which asks you may answer, bring every ask to them, with the
+attend stage's advice (below). Once they have told you, answer only those, and still bring
+them any ask about landing unless they named which changes you may land; an ask whose answer
+adds or changes something public (a format, an API, a stored shape); an ask the advice
+escalates; and any ask on an item where a stage was already overruled. The project's rules
+for this are in its attend policy: the file the `attend_policy` setting names in
 `.archon/packs/dynamous-community.archon-software-factory.yaml`. Read it once a session.
 
 ```bash
@@ -48,7 +48,7 @@ Except for plan and split, each stage declares its options, so `archon workflow 
 | `build` | On a triage ask: the item is built as it stands; the link stage starts, then plan. |
 | `split` | On a triage ask: the split stage cuts the item into members. |
 | `start-anyway` | On a link ask: the link stage stops waiting and plan starts. |
-| `drop` | The pull request is closed without merging. The item ends. |
+| `drop` | The item ends. On a delivery or landing ask, the pull request is closed without merging first; a triage or link ask has none. |
 | `reshape` | The pull request is closed without merging and its branch kept. Nothing more is built until the item is shaped and ordered again. |
 
 When a run left several asks, answer all of them: the start happens when the last one is
