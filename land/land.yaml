@@ -114,12 +114,40 @@ nodes:
         for_next: { type: string, description: 'Anything whoever works on this project next needs from you that has no field here. Write it to them.' }
       required: [outcome, summary, landing_branch, from, to, checked, returned, stop, asks, notes, for_next]
 
-  # The outcome the bindings route on. The engine records the merge and the landing branch
-  # on the item when the node above merges through `archon forge pr.merge`.
+  # The engine records the merge and the landing branch on the item only when a run merges
+  # through `archon forge pr.merge`. The agent above is told to, but it can merge another way
+  # (it used `gh pr merge` on 2026-11-30, and the item stopped with no merge on record). This
+  # node makes the record not depend on that: it asks the forge to merge the pull request
+  # pinned to its head. The forge refuses an already merged one, and the refusal carries the
+  # earlier merge, which the host records the same way. It never merges an unmerged pull
+  # request: an agent that said `landed` without merging fails this node instead.
+  - id: record
+    display: { label: Records the merge on the item }
+    depends_on: [land]
+    when: "$land.output.outcome == 'landed'"
+    bash: |
+      change="${INPUTS_CHANGE:-}"
+      if [[ ! "$change" =~ ^https://([^/]+)/([^/]+/[^/]+)/pull/([0-9]+)$ ]]; then
+        echo "The change is not a pull request ($change); there is no merge to record."; exit 0
+      fi
+      ref="{\"repo\":{\"host\":\"${BASH_REMATCH[1]}\",\"path\":\"${BASH_REMATCH[2]}\"},\"number\":${BASH_REMATCH[3]}}"
+      state=$(archon forge pr.merge-state --data "{\"ref\":$ref}" 2>/dev/null)
+      head=$(printf '%s' "$state" | jq -r '.result.value.head_revision // empty')
+      merged=$(printf '%s' "$state" | jq -r '.result.value.merge_commit // empty')
+      if [ -z "$merged" ]; then
+        echo "The land stage said landed, but $change has no merge commit. Nothing was merged or recorded."; exit 1
+      fi
+      out=$(archon forge pr.merge --data "{\"ref\":$ref,\"method\":\"squash\",\"conditions\":{\"head\":\"$head\"}}" 2>&1)
+      printf '%s\n' "$out" | jq -c '{ok, refused: .mutation.outcome, observed: .mutation.observed.state, item}' 2>/dev/null || printf '%s\n' "$out"
+
+  # The outcome the bindings route on.
   # The engine defines the `asks` property of the result, so the output format leaves it out.
   - id: end
     display: { label: Hands on the merge's answer }
-    depends_on: [land]
+    depends_on: [land, record]
+    # Runs when `record` succeeded or was skipped (the stage did not land). When `record`
+    # failed, the run fails here too, so a landing with no merge is seen, never routed on.
+    trigger_rule: none_failed_min_one_success
     runtime: bun
     script: landing
     with:

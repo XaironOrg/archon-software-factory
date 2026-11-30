@@ -1,0 +1,29 @@
+# The models the factory's roles run on: what the maintainers' own install runs, kept in
+# this one file. Their install points every binding at it (`archon pack bindings --config`),
+# so a change here is a change to what they run, and the README links here instead of
+# copying it. Uses two providers, Claude Code and Codex; `claude-only.yaml` needs only the
+# first. A role with no alias here runs on its fallback tier (see the README's Models table).
+aliases:
+  # Plan and the first build decide how many rounds follow; a weaker model costs more in fix rounds.
+  '@planner': { provider: claude, model: opus }
+  '@builder': { provider: claude, model: opus }
+  # Decides what becomes new work, and advises on asks. Runs at most once per landed change.
+  '@manager': { provider: claude, model: opus }
+  # Checks from a different provider than the builder, so they do not share its blind spots.
+  # Bench 2026-11-24, 20 replayed check rounds: 6.2 returned 18 of 20 against 6.1's 6, with 18
+  # real defects 6.1 missed and 3 noise findings in 53, at about the same tokens.
+  '@reviewer': { provider: codex, model: gpt-6.2-sol }
+  # Same bench: sonnet called 17 of 20 sound; 6.2 made 24 substantive findings and 11 noise.
+  '@test-checker': { provider: codex, model: gpt-6.2-sol }
+  # Same bench: 6.2 cost 2.2 times the tokens for about 3 defects the 6.2 reviewer did not
+  # already find, so it stays on 6.1.
+  '@product-reviewer': { provider: codex, model: gpt-6.1-sol }
+  # Reads CI logs and review comments. Not on the bench: it reads live pull request state.
+  '@host': { provider: codex, model: gpt-6.1-sol }
+  # Short judgments from a policy and a few facts, run often: triage, the land gate, the
+  # landed check, the recommendation when rounds are used up. Triage eval 2026-11-13: models
+  # scored 19 to 23 of 28 against the maintainer's calls. The gate and landed check are not measured yet.
+  '@judge': { provider: claude, model: sonnet }
+  '@link': { provider: claude, model: sonnet }
+  # Merges the three check reports. Moved up from haiku on 2026-11-16.
+  '@verdict': { provider: claude, model: sonnet }

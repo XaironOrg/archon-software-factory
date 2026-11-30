@@ -1,0 +1,14 @@
+# The recommended setup with Claude Code only: the Codex roles move to opus, the rest stay
+# as in `recommended.yaml`. The checks then share the builder's model and lose the second
+# view a different provider gives.
+aliases:
+  '@planner': { provider: claude, model: opus }
+  '@builder': { provider: claude, model: opus }
+  '@manager': { provider: claude, model: opus }
+  '@reviewer': { provider: claude, model: opus }
+  '@test-checker': { provider: claude, model: opus }
+  '@product-reviewer': { provider: claude, model: opus }
+  '@host': { provider: claude, model: opus }
+  '@judge': { provider: claude, model: sonnet }
+  '@link': { provider: claude, model: sonnet }
+  '@verdict': { provider: claude, model: sonnet }
