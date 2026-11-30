@@ -94,6 +94,11 @@ check that the issue states the problem, the desired outcome and what acceptance
 A thin item produces a confident answer to the wrong question. When the issue lacks one of
 these, suggest how to improve it; edit it only when the person agrees.
 
+- **A PRD, an epic or any large piece of work.** Order it whole, as one item: its text or
+  the issue that holds it. Do not cut it into orders yourself. Triage judges whether it is one
+  change, split cuts it into members and link orders them; cutting it yourself skips all three,
+  and nothing then records how the pieces relate. If the person wants it cut a particular way,
+  put that in the order's `text` for split to follow.
 - **Several items.** One order file and one fire per item, or one work order that lists
   them: `{ "key": "wo-12", "land_on": "", "items": [{ "key": "issue-41", "source": "..." },
   { "key": "issue-42", "source": "...", "depends_on": "issue-41" }] }`. Each member is

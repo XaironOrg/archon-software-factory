@@ -25,7 +25,7 @@
 
 ---
 
-The Archon Software Factory is a workflow pack for Archon. You hand it work: an issue, a PRD, a work order. It triages the work, plans it, builds it, checks it and lands it as a merged pull request. It comes to you only when a decision is yours.
+The Archon Software Factory is a workflow pack for Archon. You hand it work: an issue, a PRD, a work order. Hand it a PRD or an epic whole: it judges whether that is one change and cuts it into pieces itself. It triages the work, plans it, builds it, checks it and lands it as a merged pull request. It comes to you only when a decision is yours.
 
 You run it with your coding agent next to you. Claude Code, Codex or Pi sets it up, orders work, and answers or brings you the factory's questions. Below, the **operator** is whoever runs the factory: you, or more often your coding agent. This README is written for both.
 
