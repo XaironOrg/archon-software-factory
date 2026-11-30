@@ -819,6 +819,8 @@ The first shows the item's last link run as `waiting` and its `depends_on` links
 
 **Shadow, for now.** On an item outside its work order that no order names, the link stage does not wait and records nothing. It names it in its result as `would_wait`, counted as the metric `sf.link_would_wait`, so it can be compared with what then happened to the item.
 
+**Shadow, for now: members on the same files.** Members of a work order are built side by side, so two that change the same files conflict, and the one that lands second is brought up to date once for each sibling that landed before it. The link stage judges, for each other member, whether the two would change the same files, and of such a pair the member whose key sorts first would be built first. It names the members this item would be built after in `would_follow`, with the files and why, counted as `sf.link_would_follow`. Nothing waits on them yet. The [order-done report](#when-a-work-order-is-done) sets this beside the conflicts that happened.
+
 </details>
 
 <details>

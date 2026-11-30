@@ -118,6 +118,17 @@ nodes:
             required: [to, kind, blocking, recorded, why]
         waits_on: { type: array, items: { type: string }, description: 'With waiting: the keys of the items this one waits on. You hold a recorded depends_on link to each. Empty otherwise.' }
         would_wait: { type: array, items: { type: string }, description: 'The items outside the work order this item cannot be built before, which you did not wait on. Empty when none.' }
+        would_follow:
+          type: array
+          description: 'Shadow. The other members of the work order that would change the same files as this item and whose key sorts before its key, so they would be built first. Nothing waits on them. Empty when none.'
+          items:
+            type: object
+            additionalProperties: false
+            properties:
+              key: { type: string, description: 'The other member''s key.' }
+              files: { type: array, items: { type: string }, description: 'The files both would change.' }
+              why: { type: string }
+            required: [key, files, why]
         asks:
           type: array
           description: 'Decisions an operator owes before this item can go on. Empty when there are none.'
@@ -138,7 +149,7 @@ nodes:
             required: [question, context, recommendation]
         notes: { type: string, description: 'Anything worth saying that has no field here: how you searched, caveats, doubts.' }
         for_next: { type: string, description: 'Anything whoever plans this work needs from you that has no field here. Write it to them.' }
-      required: [outcome, summary, links, waits_on, would_wait, asks, notes, for_next]
+      required: [outcome, summary, links, waits_on, would_wait, would_follow, asks, notes, for_next]
 
   # The stage's result: what the agent ended with, and the item and its landing branch for
   # the plan stage that `place` starts. It decides nothing. An ask with no recommendation
@@ -167,7 +178,10 @@ nodes:
             artifacts: [],
           };
         }),
-        metrics: [{ name: 'sf.link_would_wait', unit: 'items', subject: given.key || null, kind: 'count', value: (last.would_wait ?? []).length }],
+        metrics: [
+          { name: 'sf.link_would_wait', unit: 'items', subject: given.key || null, kind: 'count', value: (last.would_wait ?? []).length },
+          { name: 'sf.link_would_follow', unit: 'items', subject: given.key || null, kind: 'count', value: (last.would_follow ?? []).length },
+        ],
       });
     output_format:
       type: object
@@ -179,7 +193,8 @@ nodes:
         links: { type: array, description: 'Every relation the stage found, and whether it is recorded.' }
         waits_on: { type: array, description: 'The keys of the items this one waits on.' }
         would_wait: { type: array, description: 'Shadow: the items outside the work order this item cannot be built before. Nothing waits on them.' }
-      required: [outcome, item, land_on, links, waits_on, would_wait]
+        would_follow: { type: array, description: 'Shadow: the members of the work order that would change the same files and would be built before this one, with the files and why. Nothing waits on them.' }
+      required: [outcome, item, land_on, links, waits_on, would_wait, would_follow]
   # The item has ended: the issue it was ordered from no longer shows it as in work.
   - id: unmark
     display: { label: Takes the in-work label off the issue }
