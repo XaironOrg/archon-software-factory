@@ -138,7 +138,7 @@ Follow "Update the pack" in the README, in this order:
    wrote for this repository that are not in the new list. Leave every other file.
 6. `archon trigger check`, and fix what it reports.
 7. `archon hold lift`, then check that what the hold kept has started.
-8. `archon skill add --pack dynamous-community/archon-software-factory`, to replace this skill.
+8. `archon skill add --pack dynamous-community/archon-software-factory ~`, to replace this skill (leave out `~` when it is installed in the project).
 
 Runs that started before the update finish on the pack revision they started with.
 

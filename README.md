@@ -29,6 +29,9 @@ The Archon Software Factory is a workflow pack for Archon. You hand it work: an 
 
 You run it with your coding agent next to you. Claude Code, Codex or Pi sets it up, orders work, and answers or brings you the factory's questions. Below, the **operator** is whoever runs the factory: you, or more often your coding agent. This README is written for both.
 
+> [!IMPORTANT]
+> **For agents.** When someone asks you to set up this factory, walk them through it step by step as [Guided setup](#guided-setup) describes: one decision at a time, in plain words, with the options and your recommendation. Do not make their choices for them, and do not skip a choice because a default exists.
+
 ## How it works
 
 <p align="center">
@@ -73,22 +76,40 @@ You need [Archon](https://github.com/coleam00/Archon) 0.17 or newer, a coding ag
 
 ## Set it up with your coding agent
 
-These are the instructions for your agent. Paste this into Claude Code, Codex or Pi, opened in your project's folder:
+Open your project in Claude Code, Codex or Pi and ask:
 
 ```text
-Set up the Archon Software Factory on this repository.
-Follow steps 1 to 6 of "Set it up" in
-https://github.com/dynamous-community/archon-software-factory
-Run each command yourself, and check it worked before the next step.
-Ask me only for what is mine to decide: which GitHub login to use,
-and anything a step says is the operator's choice.
-When the bindings are registered and `archon trigger check` is clean,
-stop and show me. Then install the pack's skill so you can run the
-factory with me:
-archon skill add --pack dynamous-community/archon-software-factory
+Set up https://github.com/dynamous-community/archon-software-factory for this project.
 ```
 
-The steps below are what your agent follows. They are written so a person can follow them too.
+The agent reads this README and walks you through [Guided setup](#guided-setup).
+
+### Guided setup
+
+<a name="guided-setup"></a>
+
+These are the agent's instructions. The person you set up for may be new to Archon: explain each step in a sentence or two of plain words, what it is for and what it changes on their machine or in their repository, before you ask or act. Ask one decision at a time, each with the options, what each costs, and your recommendation. Run the commands yourself and check each one worked. When a command needs something you cannot do, such as a password for `sudo`, say so, give the person the exact command to run (in Claude Code they can type `! <command>`), and wait until they tell you it is done. Do not pick an option the person has not chosen, even when it is the default.
+
+1. **Archon.** Run `archon --version`. When it is not found, read Archon's setup guide first, the `archon-cli` skill's [setup and config](https://github.com/coleam00/Archon/blob/main/.claude/skills/archon-cli/setup/setup-and-config.md), and present the install options from [archon.diy/getting-started/installation](https://archon.diy/getting-started/installation/):
+   - **The install script** (recommended): `curl -fsSL https://archon.diy/install | bash`. It installs the release binary and the providers chosen in step 2. It writes to `/usr/local/bin`, which can need `sudo`; the alternative is a folder the person owns that is already on their PATH, such as `~/.local/bin` (`curl -fsSL https://archon.diy/install | INSTALL_DIR="$HOME/.local/bin" bash`). Offer both.
+   - **Homebrew**: `brew install coleam00/archon/archon`. Updates come with `brew upgrade`; providers are added by hand in step 2.
+   - **From source**: for someone who works on Archon itself. It pairs with this pack's `dev` branch ([CONTRIBUTING.md](CONTRIBUTING.md)).
+2. **Providers.** A provider connects Archon to an agent CLI the person already uses: `claude` (Claude Code), `codex` or `pi`. Ask which they use and which one should be the default, then `archon provider add <ids>` (the install script can do this with `--providers`) and `archon ai default <id>`. `archon doctor` must pass.
+3. **Models (optional).** Each factory role runs on a model alias that falls back to a tier (`small`, `medium`, `large`). Explain [the roles](#models-which-model-runs-which-role) and recommend the setup there, adapted to the providers they have, for example a reviewer from a different provider than the builder. Leaving every alias unset works: every role then runs on its tier.
+4. **Archon settings.** Show what `archon doctor` reports for the install and explain the settings that change how the factory behaves on this machine: the default provider and tiers, and how many items may run at once ([How many items run at once](#how-many-items-run-at-once)). Change only what the person chooses.
+5. **Forge access.** Install the GitHub plugin and run the check in [step 2 of Set it up](#2-check-forge-access). Say which GitHub login it uses.
+6. **The pack.** `archon plugin add dynamous-community/archon-software-factory`.
+7. **Bindings.** Explain them first: the pack says which stage starts when another ends, and the bindings are those rules written for this repository and this machine. Once registered, the factory moves an item from stage to stage by itself; without them, an order starts one stage and nothing follows. Then follow [step 4 of Set it up](#4-write-the-bindings-for-your-repository-and-register-them). The bindings name this machine and its paths, so keep them outside the repository: recommend `~/.archon/bindings/<repo-name>` and this machine's hostname as the host name, and say what each is for before asking.
+8. **Skills.** Recommend installing both skills for the person's user, so every project and every new session has them, rather than into this repository:
+   - `archon skill add ~` installs `archon-cli`, which teaches an agent Archon's own commands.
+   - `archon skill add --pack dynamous-community/archon-software-factory ~` installs the factory's skill: where items are, what waits on the person, ordering and answering.
+
+   Both write to `~/.claude/skills` and `~/.agents/skills`. Installing into the repository instead (`archon skill add`, run in the project) means committing the folders or ignoring them.
+9. **Project settings and policies.** Explain the [settings file](#policy-files-and-project-settings): without it the factory holds changes to the project's own agent guidance (`AGENTS.md` or `CLAUDE.md`) and the pack's short defaults. Ask whether the project has internal documents the factory should follow, such as a review checklist, testing rules, a design or architecture document, or a list of decisions already made, and offer to point a policy at each one. Ask for the command that proves a change works (`validate_command`). The file must be committed and pushed to take effect, so it goes in through a pull request.
+10. **Optional extras.** Mention [label intake](#label-intake-a-label-is-a-work-order) (a label on an issue orders it) and [the wake timer](#the-wake-timer), and set them up only when asked.
+11. **First order.** Explain what ordering does and how to watch it ([step 5](#5-order-an-item)), and offer to order a small issue to try it. Finish with a short summary in plain words: what was installed and where, what was changed in the repository, and what the person does next.
+
+The numbered steps below are the reference the guided setup draws on. A person can follow them by hand too.
 
 ## Set it up
 
@@ -105,7 +126,7 @@ archon --version
 ```
 
 - **It prints a version.** Go on. A source install also prints its git commit.
-- **The command is not found.** Archon is a prerequisite and this pack never installs it. If you are an agent, stop and ask the person you act for before installing anything. The install instructions for macOS, Linux and Windows are at [archon.diy/getting-started/installation](https://archon.diy/getting-started/installation/). After installing, `archon doctor` lists the providers Archon can run.
+- **The command is not found.** Archon is a prerequisite and this pack never installs it. If you are an agent, present the install options as [Guided setup](#guided-setup) step 1 says and let the person choose before installing anything. The install instructions for macOS, Linux and Windows are at [archon.diy/getting-started/installation](https://archon.diy/getting-started/installation/). After installing, `archon doctor` lists the providers Archon can run.
 
 The `main` branch of this pack, which `archon plugin add` installs, is for the released Archon and needs 0.16.0 or newer: 0.16.0 changed how a workflow says its item is finished, and an older Archon refuses to load these workflows. The Console's Factory section reads this pack's words (its `display:` blocks, option labels and `how-it-works.md` groups) from Archon 0.17.0; an older Archon loads the pack and warns about those keys. Each release of Archon has a tag here (`v0.16.0`, `v0.16.1`, `v0.17.0`), so an install can pin the one it runs. An operator who runs Archon from its `dev` branch uses this pack's `dev` branch, as [CONTRIBUTING.md](CONTRIBUTING.md) describes. It uses engine commands that are recent: `archon pack bindings`, `archon trigger add`, `archon trigger check`, `archon hold`, `archon workflow wake schedule` and `archon skill add --pack`. If Archon rejects one of them as unknown, the install is older than the pack needs: update it ([updating Archon](https://archon.diy/getting-started/updating/)).
 
@@ -343,13 +364,16 @@ Four things to know:
 <summary><b>🤖 Install the skill</b> <sub>lets your agent run the factory with you</sub></summary>
 <a name="install-the-skill"></a>
 
-The pack ships a skill at [`skill/archon-software-factory/`](skill/archon-software-factory/SKILL.md) that teaches a coding agent to operate the factory: where every item is, what waits on an operator, ordering, answering asks, pausing, and what to check when a session starts. Install it from the project your agent works in, after the pack itself is installed:
+The pack ships a skill at [`skill/archon-software-factory/`](skill/archon-software-factory/SKILL.md) that teaches a coding agent to operate the factory: where every item is, what waits on an operator, ordering, answering asks, pausing, and what to check when a session starts. It builds on Archon's own `archon-cli` skill, which teaches Archon's commands. Install both for your user, after the pack itself is installed:
 
 ```bash
-archon skill add --pack dynamous-community/archon-software-factory
+archon skill add ~
+archon skill add --pack dynamous-community/archon-software-factory ~
 ```
 
-It copies the skill into `.claude/skills/archon-software-factory/` and `.agents/skills/archon-software-factory/` in your project; Claude Code reads the first; Codex and Pi read the second. An agent that reads neither folder needs the skill copied to wherever it looks for skills. The pack's skill covers running the factory; Archon's own commands are in the `archon-cli` skill, which `archon skill add` installs the same way. These are new files in your repository: commit them, or add both folders to `.gitignore`. If your project has its own checks on skill folders or on top-level paths, list them there too. Run it again after a pack update: it replaces both folders whole. The skill builds on Archon's own `archon-cli` skill, which `archon skill add` installs into the same two folders.
+They are copied into `~/.claude/skills/` and `~/.agents/skills/`; Claude Code reads the first, Codex and Pi the second. An agent that reads neither folder needs the skills copied to wherever it looks for skills. Run both again after an Archon or pack update: each replaces its folders whole.
+
+To keep them with one project instead, run the same commands in the project without `~`. They are then new files in the repository: commit them, or add `.claude/skills/` and `.agents/skills/` to `.gitignore`.
 
 </details>
 
@@ -925,7 +949,7 @@ The pack moved to the `dynamous-community` organization on 2026-11-26. GitHub re
 4. Delete the pack's old trigger files from `$ARCHON_HOME/triggers` (their names start with `Wirasm`), and remove its old event bindings from your source's config.
 5. Write and register the bindings again as in [setup step 4](#4-write-the-bindings-for-your-repository-and-register-them), with `dynamous-community.archon-software-factory`.
 6. `archon trigger check`, then `archon hold lift`.
-7. `archon skill add --pack dynamous-community/archon-software-factory`, to replace the skill.
+7. `archon skill add --pack dynamous-community/archon-software-factory ~`, to replace the skill (leave out `~` when it is installed in the project).
 
 Items that were under way keep their history. A stage that was waiting on an ask starts from the new bindings when the ask is answered.
 
