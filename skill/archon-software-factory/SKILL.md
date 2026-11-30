@@ -91,8 +91,8 @@ archon trigger fire --config <bindings-dir>/<the order file> --input key=issue-1
 `key` and one of `source` or `text` are required. A run reads the item as it was ordered:
 an edit or a comment on the issue after the order reaches no later stage. Before ordering,
 check that the issue states the problem, the desired outcome and what acceptance looks like.
-A thin item produces a confident answer to the wrong question. When one is missing, suggest
-how to improve the issue; edit it only when the person agrees.
+A thin item produces a confident answer to the wrong question. When the issue lacks one of
+these, suggest how to improve it; edit it only when the person agrees.
 
 - **Several items.** One order file and one fire per item, or one work order that lists
   them: `{ "key": "wo-12", "land_on": "", "items": [{ "key": "issue-41", "source": "..." },
