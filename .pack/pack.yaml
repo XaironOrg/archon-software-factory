@@ -91,6 +91,15 @@ inputs:
       The name of a label the order stage adds to the issue an item was ordered
       from while the item is in work, removed when the item lands or is dropped.
       The label must already exist in the repository. Empty adds none.
+  member_issues:
+    type: enum
+    values: ["on", "off"]
+    description: >-
+      Whether the split stage files each member it orders as an issue in the
+      project's tracker. `on`: each member is filed as an issue, linked to the
+      issue the split item came from, and ordered from that issue, so its pull
+      request closes it. `off`: members are work items inside Archon only. Not
+      set: `on` when the checkout's remote has a tracker, `off` otherwise.
   discoveries_policy:
     section: Policies
     file: true
