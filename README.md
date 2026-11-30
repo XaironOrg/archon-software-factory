@@ -125,7 +125,7 @@ Do the six steps in order. Each command is one line, so it runs the same in a PO
 On Windows, Archon recommends WSL2 for git worktrees and shell steps ([Archon on Windows](https://archon.diy/deployment/windows/)). Inside WSL2, follow the Linux notes below.
 
 <details>
-<summary><b>✅ 1. Check that Archon is installed</b></summary>
+<summary><b>1. Check that Archon is installed</b></summary>
 <a name="1-check-that-archon-is-installed"></a>
 
 ```bash
@@ -150,7 +150,7 @@ You also need a git checkout of your project. Archon must keep its state in its 
 </details>
 
 <details>
-<summary><b>🔑 2. Check forge access</b></summary>
+<summary><b>2. Check forge access</b></summary>
 <a name="2-check-forge-access"></a>
 
 The pack reads and writes issues and pull requests through Archon's forge plugin for the project's host. For GitHub, install the plugin (a source checkout of Archon already runs it from source):
@@ -184,7 +184,7 @@ It exits 0 and names the credential source it found, or exits 1 with the reason 
 </details>
 
 <details>
-<summary><b>📦 3. Install the pack</b></summary>
+<summary><b>3. Install the pack</b></summary>
 <a name="3-install-the-pack"></a>
 
 ```bash
@@ -196,7 +196,7 @@ archon plugin add dynamous-community/archon-software-factory
 </details>
 
 <details>
-<summary><b>🔗 4. Write the bindings for your repository and register them</b></summary>
+<summary><b>4. Write the bindings for your repository and register them</b></summary>
 <a name="4-write-the-bindings-for-your-repository-and-register-them"></a>
 
 **What bindings are.** Bindings are the rules that let the factory run by itself: each one says "when this stage ends this way, start that stage". Once they are registered, an ordered item moves from triage through plan, build, the checks and the land gate on its own, and stops only to ask you something. Without them, an order runs one stage and nothing follows.
@@ -259,7 +259,7 @@ To pass a [run config](#the-run-config-a-binding-launches-with) with your model 
 </details>
 
 <details>
-<summary><b>🚀 5. Order an item</b></summary>
+<summary><b>5. Order an item</b></summary>
 <a name="5-order-an-item"></a>
 
 A work order is a small JSON file. `key` and one of `source` or `text` are required.
@@ -301,7 +301,7 @@ That shows where the item is: its runs with their outcomes, starts that wait, op
 </details>
 
 <details>
-<summary><b>💬 6. Answer what it asks, and read the report</b></summary>
+<summary><b>6. Answer what it asks, and read the report</b></summary>
 <a name="6-answer-what-it-asks-and-read-the-report"></a>
 
 A stage that needs a decision ends and leaves an ask with options and a recommendation.
@@ -371,7 +371,7 @@ Four things to know:
 **Merging.** The land gate asks before every merge unless the project sets `land_gate: policy`. Nothing enters on its own. See [what is not there yet](#what-is-not-there-yet).
 
 <details>
-<summary><b>🤖 Install the skill</b> <sub>lets your agent run the factory with you</sub></summary>
+<summary><b>Install the skill</b> <sub>lets your agent run the factory with you</sub></summary>
 <a name="install-the-skill"></a>
 
 The pack ships a skill at [`skill/archon-software-factory/`](skill/archon-software-factory/SKILL.md) that teaches a coding agent to operate the factory: where every item is, what waits on an operator, ordering, answering asks, pausing, and what to check when a session starts. It builds on Archon's own `archon-cli` skill, which teaches Archon's commands. Install both for your user, after the pack itself is installed:
@@ -388,7 +388,7 @@ To keep them with one project instead, run the same commands in the project with
 </details>
 
 <details>
-<summary><b>⏸️ Pause everything</b></summary>
+<summary><b>Pause everything</b></summary>
 <a name="pause-everything"></a>
 
 To stop new work from starting without cancelling anything, set the install hold:
@@ -407,7 +407,7 @@ While the hold is set, no new run starts from any source on the install, not onl
 Everything in this section has a working default. Change a setting when its "change it when" line applies to you.
 
 <details>
-<summary><b>🧠 Models: which model runs which role</b></summary>
+<summary><b>Models: which model runs which role</b></summary>
 <a name="models-which-model-runs-which-role"></a>
 
 **What it does.** No workflow in the pack names a provider or a model. Each agent node names a role as a model alias with a tier to fall back on, such as `['@builder', large]`. The first alias your config defines wins; an alias you do not define runs on the tier.
@@ -456,7 +456,7 @@ Copy the file you choose to a file of your own and give the copy to `--config` o
 </details>
 
 <details>
-<summary><b>⚙️ The run config a binding launches with</b></summary>
+<summary><b>The run config a binding launches with</b></summary>
 <a name="the-run-config-a-binding-launches-with"></a>
 
 **What it does.** A run config is a YAML file with the settings one start should use, such as `aliases:` and `tiers:`. `archon pack bindings --config <file>` writes it into every generated binding as `launch.configSource`, so the factory's runs use it and nothing else on the install does.
@@ -478,7 +478,7 @@ An item keeps the config its most recent run started with, so editing the file c
 </details>
 
 <details>
-<summary><b>📜 Policy files and project settings</b></summary>
+<summary><b>Policy files and project settings</b></summary>
 <a name="policy-files-and-project-settings"></a>
 
 **What it does.** What a stage holds a change to is not in its prompt. Each stage reads the pack's default in [`policy/`](policy/) first, then the project's own file when the project names one, and the project's line wins where they differ.
@@ -527,7 +527,7 @@ For an example from a mature project, see [Archon's own policy files](https://gi
 </details>
 
 <details>
-<summary><b>🏷️ Label intake: a label is a work order</b></summary>
+<summary><b>Label intake: a label is a work order</b></summary>
 <a name="label-intake-a-label-is-a-work-order"></a>
 
 **What it does.** Adding the label `factory` to an issue orders that issue, on the item `issue-<number>`. No order file, no `trigger fire`. Only adding the label counts: an issue that already carried it before intake was set up is not ordered. Remove the label and add it again.
@@ -586,7 +586,7 @@ Things to know before you rely on it:
 </details>
 
 <details>
-<summary><b>👤 An issue in work shows who has it</b></summary>
+<summary><b>An issue in work shows who has it</b></summary>
 <a name="an-issue-in-work-shows-who-has-it"></a>
 
 **What it does.** When an item is ordered from an issue, the order stage assigns that issue: to whoever added the `factory` label, or, for an order by hand, to the account the factory's credential acts as. With `in_work_label` set, it also adds that label to the issue and removes it when the item ends: its change landed, an operator dropped it, or, for an issue that was split, its last member is done. The assignee stays after the item ends. An answer of `reshape` keeps the label, because the item is still in work.
@@ -609,7 +609,7 @@ It needs a forge plugin as new as your Archon (`archon plugin update coleam00/Ar
 </details>
 
 <details>
-<summary><b>⏰ The wake timer</b></summary>
+<summary><b>The wake timer</b></summary>
 <a name="the-wake-timer"></a>
 
 **What it does.** Installs one job per Archon install that keeps `archon workflow wake --watch` running. The watch reads labels for label intake, starts a stage whose starting process died, and continues paused runs when what they wait for happens.
@@ -641,7 +641,7 @@ Remove and install the job again after you change its `PATH`, after `brew upgrad
 </details>
 
 <details>
-<summary><b>🚦 How many items run at once</b></summary>
+<summary><b>How many items run at once</b></summary>
 <a name="how-many-items-run-at-once"></a>
 
 **What it does.** Each stage holds a resource with a capacity, the number of runs of that stage at once. A start that finds its stage full queues and starts when a slot frees.
@@ -651,8 +651,8 @@ Remove and install the job again after you change its `PATH`, after `brew upgrad
 | Stage | Runs at once |
 |---|---|
 | Order, triage, link, plan, split, land gate, landed check | 3 each |
-| Build, check, host round | 5 each |
-| Discoveries drain, close, order-done | 2 each |
+| Build, check, host round | 5 each; catchup shares the host round's slots |
+| Discoveries drain, close, order-done, attend, complexity, survey, inspect | 2 each |
 | Land | 1 |
 
 **Change it when** the machine or your provider limits cannot carry the defaults, or when you want a slower factory while you measure it. Leave land at 1: one landing at a time means the second change is read against a branch that already has the first.
@@ -671,7 +671,7 @@ concurrency:
 </details>
 
 <details>
-<summary><b>🌿 Landing branch, and work that is part of a larger item</b></summary>
+<summary><b>Landing branch, and work that is part of a larger item</b></summary>
 <a name="landing-branch-and-work-that-is-part-of-a-larger-item"></a>
 
 **What it does.** `land_on` in a work order names the branch the item's change lands on. It reaches every stage: the builder builds on that branch and proposes against it, and the land stage merges only a change proposed against it. A change proposed against another branch stops with an ask.
@@ -701,7 +701,7 @@ One item ordered by hand with `"part_of": "<larger key>"` is recorded as part of
 </details>
 
 <details>
-<summary><b>🔍 Review someone else's pull request</b></summary>
+<summary><b>Review someone else's pull request</b></summary>
 <a name="review-someone-elses-pull-request"></a>
 
 `inspect` reads a pull request's own description as the item, runs the review and the test check on the proposed commit, and posts the same kind of report with findings on their lines. It changes nothing in the pull request. Run it from the project's checkout:
@@ -717,7 +717,7 @@ archon workflow run dynamous-community/archon-software-factory:inspect --input c
 One item is one change. These cover bigger work, items that depend on each other, and how a change gets to its branch.
 
 <details>
-<summary><b>🧩 Items that are not one change</b></summary>
+<summary><b>Items that are not one change</b></summary>
 <a name="items-that-are-not-one-change"></a>
 
 Triage ends `narrow` when part of an item should not be built: the smaller part is planned and the rest is dropped. It ends `split` when all of the item is worth building, but not as one change: an epic, a PRD, a bundle of tasks, or parts that must land apart. That starts the split stage, which reads the project and decides by the item's kind, held to [`policy/split.md`](policy/split.md) and the project's own `split_policy`. A piece is cut off only when it cannot be part of the same change. A run ends one of three ways:
@@ -739,7 +739,7 @@ archon workflow run dynamous-community/archon-software-factory:split --item <key
 </details>
 
 <details>
-<summary><b>📚 Order several items at once</b></summary>
+<summary><b>Order several items at once</b></summary>
 <a name="order-several-items-at-once"></a>
 
 A work order of several items is an item whose members are part of it. Give the order a key of its own and list the members:
@@ -765,7 +765,7 @@ A member's key is its item's key from then on. Firing the same order again order
 </details>
 
 <details>
-<summary><b>🏁 When a work order is done</b></summary>
+<summary><b>When a work order is done</b></summary>
 <a name="when-a-work-order-is-done"></a>
 
 A work order is done when every member is: its change merged, it ended without landing, or it was itself cut into members that are all done. An item a split cut into members is a work order in the same way. The engine derives that from the members each time the item is read; `archon workflow runs --item <order key>` prints `Work order: open` with the members that keep it open, or `Work order: done`.
@@ -796,7 +796,7 @@ Things to know:
 </details>
 
 <details>
-<summary><b>⏳ Items that wait</b></summary>
+<summary><b>Items that wait</b></summary>
 <a name="items-that-wait"></a>
 
 After triage judges that an item should be built, the link stage decides whether it can be built now. It is an agent, and the whole question is its own: it reads the item, the other members of its work order, what the order says it depends on and the state of those items, and it records the links itself. An operator never records a link by hand. A link run ends one of these ways:
@@ -828,7 +828,7 @@ The first shows the item's last link run as `waiting` and its `depends_on` links
 </details>
 
 <details>
-<summary><b>🚚 Delivery as three stages</b></summary>
+<summary><b>Delivery as three stages</b></summary>
 <a name="delivery-as-three-stages"></a>
 
 Delivery is three stages, `stage-build`, `stage-check` and `stage-host`, each a run of its own on the item, started by the pack's bindings. A check that returns the change starts the builder in the session it last had on the item; an approval starts the host round; and an answer starts only the stage its option names.
@@ -850,7 +850,7 @@ archon workflow run dynamous-community/archon-software-factory:stage-build --ite
 </details>
 
 <details>
-<summary><b>↩️ A change that fell behind: the short way back to landing</b></summary>
+<summary><b>A change that fell behind: the short way back to landing</b></summary>
 <a name="a-change-that-fell-behind-the-short-way-back-to-landing"></a>
 
 A change can be approved and then fall behind: another change lands first and the two no longer merge. Nothing is wrong with it. The land stage ends `behind`, and the item takes a short way back:
@@ -865,7 +865,7 @@ A change can be approved and then fall behind: another change lands first and th
 </details>
 
 <details>
-<summary><b>💡 The attend stage: advice on each ask</b></summary>
+<summary><b>The attend stage: advice on each ask</b></summary>
 <a name="the-attend-stage-advice-on-each-ask"></a>
 
 **Advice, as of 2026-11-25.** When a stage's run ends with asks, the `attend` stage starts on the item and an agent (`@manager`) reads them the way an operator's own agent would: the asks with their options, every earlier run and answer on the item, its rulings, and the project's policies. For each open ask it records the option it would choose and the answer text it would give, or that it would bring the ask to the operator, with why, how sure it is, and what it read that the asking stage did not have. It answers nothing, starts nothing and changes nothing on the item or the change. It observes the item (`observes: true`), so its runs never stop, end or move it.
@@ -885,7 +885,7 @@ It starts after these endings, the ones that carry asks: plan `ask`, link `waiti
 ## Troubleshooting and updates
 
 <details>
-<summary><b>🩺 When nothing starts</b> <sub>work through these in order</sub></summary>
+<summary><b>When nothing starts</b> <sub>work through these in order</sub></summary>
 <a name="when-nothing-starts"></a>
 
 Work through these in order, from the project's checkout.
@@ -905,7 +905,7 @@ Work through these in order, from the project's checkout.
 </details>
 
 <details>
-<summary><b>⬆️ Update the pack</b></summary>
+<summary><b>Update the pack</b></summary>
 <a name="update-the-pack"></a>
 
 Prefer a moment when no start of the pack is queued. A start that is already queued (waiting for capacity, for its item or for its checkout) follows its trigger file when you register it again, so an update that only changes bindings loses no start. A start whose trigger file the update removed still runs as it was prepared, and when the update also removed a setting or an input its stage declared, that start is refused; the refusal is listed in `archon workflow attention`.
@@ -936,7 +936,7 @@ The hold keeps a stage from ending in the middle of the update, when half the bi
 </details>
 
 <details>
-<summary><b>🔀 Moving from <code>Wirasm/archon-software-factory</code></b> <sub>only for installs from before 2026-11-26</sub></summary>
+<summary><b>Moving from <code>Wirasm/archon-software-factory</code></b> <sub>only for installs from before 2026-11-26</sub></summary>
 <a name="moving-from-wirasmarchon-software-factory"></a>
 
 The pack moved to the `dynamous-community` organization on 2026-11-26. GitHub redirects the old address, so an existing install keeps working and `archon plugin update` still finds it. Its name inside Archon stays `Wirasm/archon-software-factory` until you move the install, and this README names the new owner everywhere. Move it at a moment when no run of the pack is running and no start is queued:
@@ -954,7 +954,7 @@ Items that were under way keep their history. A stage that was waiting on an ask
 </details>
 
 <details>
-<summary><b>🚧 What is not there yet</b> <sub>the honest list</sub></summary>
+<summary><b>What is not there yet</b> <sub>the honest list</sub></summary>
 <a name="what-is-not-there-yet"></a>
 
 - **Nothing lands without an operator, unless you switch it on.** After a ready change the land gate asks, every time, and says what the project's land policy would have done. `land_gate: policy` makes the gate act on the policy ([settings](#policy-files-and-project-settings)). The land stage then merges the change into its landing branch through the forge, when it still merges and the host's checks at its head are green; a change that does not goes back to its builder.
