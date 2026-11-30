@@ -33,12 +33,14 @@ Route by intent:
 | Know where an item is, why it does not move, or split a large one | `items.md` |
 | Answer an ask, or read the report on a pull request | `asks.md` |
 | Start a session, order work, pause, or handle a pack update | this file |
+| Notice a rule the person keeps applying by hand, and suggest it as a policy or ruling | `policies.md` |
 | Set the pack up or change a setting | The README in the pack's repository. `archon plugin list` shows where the pack came from; the installed copy holds the same file. |
 | Use an Archon command this skill does not teach (resume, cancel, wait, logs) | the `archon-cli` skill |
 
 - Run every command from the project's checkout; the directory selects the project.
 - In run lists a stage reads as `dynamous-community/archon-software-factory:<stage>`, or as the bare stage name when the pack is run from a folder. Other packs' runs and items share the lists: a factory item is one whose runs include `order`.
 - Answer and rule with `--as <a name for yourself>`, the same name every time, so the record says who decided.
+- On routine work, watch for answers the person keeps giving the same way, overrules, and documents no policy names. Suggest a policy or ruling when you see one (`policies.md`); never write one unasked.
 
 ## Each time a session starts
 
