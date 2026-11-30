@@ -35,7 +35,7 @@ You are asked only when a decision is yours. Each ask comes with its options, wh
 ## How work gets in
 
 - **A work order.** Handed to the factory by an operator: one item, or several that belong together.
-- **A label (optional).** Once label intake is set up, adding the `factory` label to an issue orders it. A release install cannot set it up yet.
+- **A label (optional).** Once label intake is set up, adding the `factory` label to an issue orders it.
 - **Found by agents.** Noticed outside their own task, and filed as new work after a change lands.
 
 ## Triage

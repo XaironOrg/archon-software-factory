@@ -113,7 +113,7 @@ These are the agent's instructions. The person you set up for may be new to Arch
 
    Both write to `~/.claude/skills` and `~/.agents/skills`. Installing into the repository instead (`archon skill add`, run in the project) means committing the folders or ignoring them.
 9. **Project settings and policies.** Before you ask anything, tell the person in your own words what policies are, at least this: *a policy is a short document in the repository that tells one stage of the factory what your project expects, for example what a review must check, which tests a change needs, or which changes may merge without asking you. Every stage already follows the project's agent guidance (`AGENTS.md` or `CLAUDE.md`) and the pack's short defaults; a policy adds your own rules where those are not enough, and a `rulings.md` file records questions you have already answered so the factory stops asking them.* Then explain the [settings file](#policy-files-and-project-settings) that names the policies. Ask whether the project has internal documents the factory should follow, such as a review checklist, testing rules, a design or architecture document, or a list of decisions already made, and offer to point a policy at each one. Ask for the command that proves a change works (`validate_command`) only when the project has no CI: the land stage runs it then, and a project with CI does not need it. The file must be committed and pushed to take effect, so it goes in through a pull request. Say that none of this is needed to start: policies are easiest to write once the factory has asked a few questions, and the skill suggests them as you go.
-10. **Optional extras.** Mention [label intake](#label-intake-a-label-is-a-work-order) (a label on an issue orders it) and [the wake timer](#the-wake-timer), and set them up only when asked. Label intake needs a second, separate piece besides the forge plugin: the GitHub *source* plugin, which watches for the label. A release install cannot get it yet without an Archon source checkout ([issue 6162](https://github.com/coleam00/Archon/issues/6162)); say so plainly, and recommend ordering by hand until then.
+10. **Optional extras.** Mention [label intake](#label-intake-a-label-is-a-work-order) (a label on an issue orders it) and [the wake timer](#the-wake-timer), and set them up only when asked. Label intake needs Archon 0.17.2 or newer: Archon carries the GitHub plugin that watches for the label, so there is nothing to install.
 11. **First order.** Explain what ordering does and how to watch it ([step 5](#5-order-an-item)), and offer to order a small issue to try it. Finish with a short summary in plain words: what was installed and where, what was changed in the repository, and what the person does next.
 
 The numbered steps below are the reference the guided setup draws on. A person can follow them by hand too.
@@ -356,7 +356,7 @@ Four things to know:
 
 - **Where to look.** `archon workflow attention` lists everything that waits on you: an ask to answer, an item that stopped, a run whose owner is gone. `archon workflow attention --watch` keeps the list open and prints each new one as it comes. When it is empty, nothing waits on you. The web UI (`archon serve`) shows the same; it is optional, and nothing starts it for you.
 - **Bindings** are the rules that start the next stage when a run ends or an ask is answered. The pack declares them; step 4 writes them for your repository and registers them. Two of the files it writes are not rules but ways in: the order file (`archon trigger fire`) and the label file.
-- **The label is optional.** With [label intake](#label-intake-a-label-is-a-work-order) set up, adding the label `factory` to an issue orders it. A release install cannot set it up yet ([issue 6162](https://github.com/coleam00/Archon/issues/6162)); order by hand until then.
+- **The label is optional.** With [label intake](#label-intake-a-label-is-a-work-order) set up, adding the label `factory` to an issue orders it. It needs Archon 0.17.2 or newer.
 - **Every stage ends in something you can see.** A stage that will not go on by itself (triage judging that an item should be shaped, closed or parked, a check that used up its rounds) leaves an ask in attention with its reason and its options. Answering it starts what you chose.
 
 | You want to | Run |
@@ -538,7 +538,7 @@ For an example from a mature project, see [Archon's own policy files](https://gi
 
 **How, on an install that receives no webhooks** (a laptop, a machine behind NAT). Archon reads the label from the forge on a timer.
 
-1. Get the GitHub source plugin module. With Archon running from a source checkout, use the file `packages/adapters/src/forge/github/source-plugin.ts` in that checkout. Otherwise build it in a source checkout with `bun run --cwd packages/adapters build:github-source-plugin` and copy `packages/adapters/dist/github-source-plugin.mjs` to a directory you own.
+1. Check that Archon is 0.17.2 or newer (`archon --version`). It carries the GitHub plugin that reads the label, named `archon:github` in the sources file below; nothing is built or copied.
 2. Write a sources file, for example `<bindings-dir>/sources.json`. Paste the whole content of the generated `...-order-on-label-<digest>.json` file as the one entry of `bindings`:
 
    ```json
@@ -547,7 +547,7 @@ For an example from a mature project, see [Archon's own policy files](https://gi
      "sources": [
        {
          "sourceInstanceId": "github-factory",
-         "module": "<absolute path to the source plugin module>",
+         "module": "archon:github",
          "observe": { "everySeconds": 60 },
          "config": {
            "version": 1,
