@@ -106,7 +106,7 @@ These are the agent's instructions. The person you set up for may be new to Arch
 4. **Archon settings.** Show what `archon doctor` reports for the install and explain the settings that change how the factory behaves on this machine: the default provider and tiers, and how many items may run at once ([How many items run at once](#how-many-items-run-at-once)). Change only what the person chooses.
 5. **Forge access.** Every GitHub project needs this, not only label intake: the forge plugin is how the factory reads issues and opens, checks and merges pull requests. Install it and run the check in [step 2 of Set it up](#2-check-forge-access). The check names only where the credential came from, so run `gh auth status` and tell the person which GitHub account the factory will act as.
 6. **The pack.** `archon plugin add dynamous-community/archon-software-factory`.
-7. **Bindings.** Before you ask anything about them, tell the person in your own words what they do, at least this: *bindings are the rules that let the factory run by itself. Each one says "when this stage ends this way, start that stage", so once they are registered an issue you order goes from triage to plan, build, checks and the land gate on its own, and comes to you only with a question. Without them, an order runs one stage and stops.* Then follow [step 4 of Set it up](#4-write-the-bindings-for-your-repository-and-register-them). The bindings name this machine and its paths, so keep them outside the repository: recommend `~/.archon/bindings/<repo-name>` and this machine's hostname as the host name, and say what each is for before asking.
+7. **Bindings.** Before you ask anything about them, tell the person in your own words what they do, at least this: *bindings are the rules that let the factory run by itself. Each one says "when this stage ends this way, start that stage", so once they are registered an issue you order goes from triage to plan, build, checks and the land gate on its own, and comes to you only with a question. Without them, an order runs one stage and stops.* Then follow [step 4 of Set it up](#4-write-the-bindings-for-your-repository-and-register-them): run the command in the project's checkout with only `--repo`. It chooses the machine's name, the Archon user, the checkout and a folder outside the repository by itself and prints each; tell the person what it chose in plain words rather than asking them to pick values they have never seen. Ask only whether this machine should have a fixed name, which matters when the bindings will be written again later.
 8. **Skills.** Recommend installing both skills for the person's user, so every project and every new session has them, rather than into this repository:
    - `archon skill add ~` installs `archon-cli`, which teaches an agent Archon's own commands.
    - `archon skill add --pack dynamous-community/archon-software-factory ~` installs the factory's skill: where items are, what waits on the person, ordering and answering.
@@ -203,23 +203,21 @@ archon plugin add dynamous-community/archon-software-factory
 
 The pack declares these rules; a declaration starts nothing. This step writes them as files for one repository and one machine, and registers them with Archon.
 
-```bash
-archon trigger whoami
-```
-
-That prints your Archon user id. Then, from anywhere:
+Run this in the project's checkout:
 
 ```bash
-archon pack bindings dynamous-community.archon-software-factory --repo github.com/<owner>/<name> --host <host-id> --run-as <user-id> --cwd <path to the checkout> --out <bindings-dir>
+archon pack bindings dynamous-community.archon-software-factory --repo github.com/<owner>/<name>
 ```
 
-| Flag | What to give |
-|---|---|
-| `--repo` | The repository the factory works on, as `<host>/<owner>/<name>`. For a checkout with no remote, any name of that form works for text-only orders; stages that read or write the forge need the real one. |
-| `--host` | A name you choose for the machine that runs the work, such as `build-mac`. Use the same name every time. |
-| `--run-as` | The id `archon trigger whoami` printed. Runs act as this Archon user. |
-| `--cwd` | The checkout runs launch in. It is written as an absolute path. |
-| `--out` | A directory of your choice for the files. Keep it: you fire the order file from it. |
+It needs Archon 0.17.2 or newer, and fills in the rest itself, printing each value it chose:
+
+| Flag | Default | Give it when |
+|---|---|---|
+| `--repo` | Required: the repository the factory works on, as `<host>/<owner>/<name>`. | Always. |
+| `--host` | `ARCHON_TRIGGER_HOST` when it is set, else this machine's host name. A name for the machine that runs the work. | You want a fixed name. A host name can change (a Mac's `.local` name on another network), so an install that writes its bindings more than once should pass the same `--host` every time. |
+| `--run-as` | The Archon user `archon trigger whoami` prints. Runs act as this user. | Runs should act as another Archon user. |
+| `--cwd` | The checkout you run it in, when one of its remotes is `--repo`. | You run it from somewhere else; it then refuses until you pass the checkout. |
+| `--out` | `~/.archon/bindings/<owner>/<name>`, outside the repository. You fire the order file from here. | You want the files elsewhere. Keep them out of the repository: they name this machine's paths. |
 
 The command needs the project's base branch, the branch changes land on. It reads it from the checkout's remote, so on a fresh setup check two things first:
 
@@ -236,7 +234,7 @@ The command prints what it wrote in four groups. Act on each:
 - **Run-ended bindings** and **asks-settled bindings**: register every one. The command prints an `archon trigger add '<file>'` line for each, close to a hundred of them. Run those lines, or register them in one go: every generated file except the order file and the three event files.
 
   ```bash
-  p="<bindings-dir>/dynamous-community.archon-software-factory-<owner>-<name>-"
+  p="~/.archon/bindings/<owner>/<name>/dynamous-community.archon-software-factory-<owner>-<name>-"
   for f in "$p"*.json; do s="${f#"$p"}"; case "${s%-*}" in order|order-on-label|inspect-on-label|survey-on-opened) ;; *) archon trigger add "$f" ;; esac; done
   ```
 
@@ -285,9 +283,9 @@ A work order is a small JSON file. `key` and one of `source` or `text` are requi
 | `items` | For [an order of several items](#order-several-items-at-once): the members, each with its own `key`, a `source` or `text`, and optionally `depends_on`. | Empty: an order of one item. |
 
 ```bash
-archon trigger fire --config <bindings-dir>/<the order file> --inputs order.json
+archon trigger fire --config ~/.archon/bindings/<owner>/<name>/<the order file> --inputs order.json
 # or, for one issue, with no file:
-archon trigger fire --config <bindings-dir>/<the order file> --input key=issue-123 --input source=https://github.com/<owner>/<repo>/issues/123
+archon trigger fire --config ~/.archon/bindings/<owner>/<name>/<the order file> --input key=issue-123 --input source=https://github.com/<owner>/<repo>/issues/123
 ```
 
 The command returns as soon as the order is taken; the stages that follow run in the background. The first order registers the project with Archon; there is no separate step. The order becomes a work item, and the engine starts each next stage when the one before ends: triage, the split when triage calls for one, the link stage, plan, build, check and host rounds, the land gate, the land stage, the landed check and the discoveries drain. After the last member of a work order, the [order-done stage](#when-a-work-order-is-done) reports the order. An order that names only a `key` orders that item again from its own last order.
@@ -468,10 +466,10 @@ Copy the file you choose to a file of your own and give the copy to `--config` o
 **How.** Write the file, for example `factory-run-config.yaml` holding the `aliases:` block above, then generate and register the bindings with it:
 
 ```bash
-archon pack bindings dynamous-community.archon-software-factory --repo github.com/<owner>/<name> --host <host-id> --run-as <user-id> --cwd <path to the checkout> --out <bindings-dir> --config <path to factory-run-config.yaml> --force
+archon pack bindings dynamous-community.archon-software-factory --repo github.com/<owner>/<name> --config <path to factory-run-config.yaml> --force
 ```
 
-`--force` replaces the files already in `<bindings-dir>`. Run each `archon trigger add` line again, then `archon trigger check`.
+`--force` replaces the files already in `~/.archon/bindings/<owner>/<name>`. Run each `archon trigger add` line again, then `archon trigger check`.
 
 An item keeps the config its most recent run started with, so editing the file changes new items and not items in flight. To change one item, start a run on it by hand with the new file: `archon workflow run <workflow> --item <key> --config <file>`. Later starts on the item carry that config.
 
@@ -539,7 +537,7 @@ For an example from a mature project, see [Archon's own policy files](https://gi
 **How, on an install that receives no webhooks** (a laptop, a machine behind NAT). Archon reads the label from the forge on a timer.
 
 1. Check that Archon is 0.17.2 or newer (`archon --version`). It carries the GitHub plugin that reads the label, named `archon:github` in the sources file below; nothing is built or copied.
-2. Write a sources file, for example `<bindings-dir>/sources.json`. Paste the whole content of the generated `...-order-on-label-<digest>.json` file as the one entry of `bindings`:
+2. Write a sources file, for example `~/.archon/bindings/<owner>/<name>/sources.json`. Paste the whole content of the generated `...-order-on-label-<digest>.json` file as the one entry of `bindings`:
 
    ```json
    {
@@ -919,7 +917,7 @@ Wait for running runs too: the start a run owes when it ends is matched against 
 
 ```bash
 archon plugin update dynamous-community/archon-software-factory
-archon pack bindings dynamous-community.archon-software-factory --repo github.com/<owner>/<name> --host <host-id> --run-as <user-id> --cwd <path to the checkout> --out <bindings-dir> --force
+archon pack bindings dynamous-community.archon-software-factory --repo github.com/<owner>/<name> --force
 ```
 
 Pass `--config` again if you used it. Then:
