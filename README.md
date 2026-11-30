@@ -439,9 +439,9 @@ archon ai alias set @reviewer codex gpt-6.2-sol
 
 or write them under `aliases:` in `~/.archon/config.yaml` or the project's `.archon/config.yaml`, or keep them in a run config that only the factory's starts use (next section).
 
-**A recommended setup.** [`.pack/models/recommended.yaml`](.pack/models/recommended.yaml) is what the maintainers' own install runs: every one of its bindings points at that file, so it changes when what they run changes, with the reason for each model beside it. It uses Claude Code and Codex. [`.pack/models/claude-only.yaml`](.pack/models/claude-only.yaml) is the same with Claude Code only: the Codex roles move to `opus`, and the checks then lose the second view a different provider gives. You do not need Codex for the factory. Each role's fallback tier in the table above matches the recommended file: the roles on `opus` or `gpt-6.x-sol` fall back to `large`, the ones on `sonnet` to `medium`.
+**A recommended setup.** [`.pack/models/recommended.yaml`](https://github.com/dynamous-community/archon-software-factory/blob/main/.pack/models/recommended.yaml) is what the maintainers run, with the reason for each model beside it. It changes when what they run changes. It uses Claude Code and Codex. [`.pack/models/claude-only.yaml`](https://github.com/dynamous-community/archon-software-factory/blob/main/.pack/models/claude-only.yaml) is the same with Claude Code only: the Codex roles move to `opus`, and the checks then lose the second view a different provider gives. You do not need Codex for the factory. Each role's fallback tier in the table above matches the recommended file: the roles on `opus` or `gpt-6.x-sol` fall back to `large`, the ones on `sonnet` to `medium`.
 
-Use a file as it is with `--config` on `archon pack bindings` (see the next section), or copy its `aliases:` into your own config. These are recommendations, not requirements.
+Copy the file you choose to a file of your own and give the copy to `--config` on `archon pack bindings` (see the next section), or copy its `aliases:` into your own config. Do not point `--config` at the installed pack's file: it changes when you update the pack. These are recommendations, not requirements.
 
 | Role | Recommendation | Reason |
 |---|---|---|
@@ -483,7 +483,7 @@ An item keeps the config its most recent run started with, so editing the file c
 
 **What it does.** What a stage holds a change to is not in its prompt. Each stage reads the pack's default in [`policy/`](policy/) first, then the project's own file when the project names one, and the project's line wins where they differ.
 
-**Default.** Every setting is empty. The pack's defaults are short on purpose: a project with no policy of its own is held to its own guidance, the agent guidance file at its root and the documents that file points to.
+**Default.** No project policy, no `validate_command` and no `in_work_label`; `land_gate` is `shadow`. The pack's defaults are short on purpose: a project with no policy of its own is held to its own guidance, the agent guidance file at its root and the documents that file points to.
 
 **Change it when** the factory keeps asking something your maintainers have already decided, holds changes to the wrong bar, or should land some changes without asking.
 
@@ -497,7 +497,7 @@ settings:
   validate_command: "<the command that proves a change>"
 ```
 
-Paths are relative to the project, or absolute. An unknown key refuses the run before its first node and names the file and the key. `archon validate workflows` checks the file without starting a run.
+The paths are examples. Create each file before you name it, or leave its key out: a setting that names a missing file refuses the runs that read it. Paths are relative to the project, or absolute. An unknown key refuses the run before its first node and names the file and the key. `archon validate workflows` checks the file without starting a run.
 
 | Setting | What the document says | Read by |
 |---|---|---|
@@ -522,7 +522,7 @@ Two settings matter most:
 - **`land_policy` and `land_gate`.** A land policy names which ready changes may land by themselves, for example by size, by green checks and by paths the change must not touch, and what must hold on the branch after a landing. The land gate judges every ready change against it. With `land_gate: shadow`, the default, nothing acts on that judgment: the gate asks an operator before every merge, and the ask's context says what the policy would have done ("the land policy would have landed this without asking", or "would have asked, because ..."). The gate's result carries the same as `would` (`land` or `ask`), and the metric `sf.landgate_would_land` counts it, so you can compare the policy with your own answers before you trust it. Set `land_gate: policy` to let it act: a change the policy lets land then starts the land stage with no ask. The landed check reads the policy's after-landing part either way.
 - **Rulings.** Keep a file named `rulings.md` beside your policy files: one entry per question your maintainers have already answered, with the answer. Every stage reads it before it leaves an ask, and a question a ruling answers is not asked again. [`policy/rulings.md`](policy/rulings.md) says how it is kept.
 
-Archon's own policy files are in its repository under `.archon/factory/policy/`.
+For an example from a mature project, see [Archon's own policy files](https://github.com/coleam00/Archon/tree/dev/.archon/factory/policy).
 
 </details>
 

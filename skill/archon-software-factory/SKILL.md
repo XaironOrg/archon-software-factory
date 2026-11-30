@@ -34,7 +34,7 @@ Route by intent:
 | Answer an ask, or read the report on a pull request | `asks.md` |
 | Start a session, order work, pause, or handle a pack update | this file |
 | Notice a rule the person keeps applying by hand, and suggest it as a policy or ruling | `policies.md` |
-| Set the pack up or change a setting | The README in the pack's repository. `archon plugin list` shows where the pack came from; the installed copy holds the same file. |
+| Set the pack up or change a setting | The README at https://github.com/dynamous-community/archon-software-factory. To set models, copy `.pack/models/recommended.yaml` (or `claude-only.yaml`) from there to a file of the person's own and point `--config` at the copy; the installed pack's copy changes on a pack update. |
 | Use an Archon command this skill does not teach (resume, cancel, wait, logs) | the `archon-cli` skill |
 
 - Run every command from the project's checkout; the directory selects the project.
