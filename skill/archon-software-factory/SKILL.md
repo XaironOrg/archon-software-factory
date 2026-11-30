@@ -166,6 +166,8 @@ Runs that started before the update finish on the pack revision they started wit
 - Nothing lands without an answer unless the project set `land_gate: policy`.
 - A split member that waits on a ruling or a signal starts only when the split runs
   again, and a split does not create the landing branch.
+- With a tracker, split members are filed as issues unless the project set
+  `member_issues: off`; the issue the item came from closes when the order is reported (a PRD stays open for its verdict).
 - Changes built side by side can conflict; the later one goes back to its builder.
 - The discoveries drain files nothing without a tracker.
 - A review may attach a screenshot to a finding; no real report has carried one yet.
