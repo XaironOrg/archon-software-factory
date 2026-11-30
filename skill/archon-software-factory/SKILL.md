@@ -129,10 +129,10 @@ or when spend must stop. Nothing lifts it on a timer, so say who must lift it.
 
 Follow "Update the pack" in the README, in this order:
 
-1. `archon hold set --reason "updating the pack"`, and wait until `archon workflow status`
+1. `archon hold set`, and wait until `archon workflow status`
    shows no start queued. If the pack was already updated without a hold, set it now and go on.
 2. `archon plugin update dynamous-community/archon-software-factory`.
-3. `archon pack bindings dynamous-community/archon-software-factory --force` with the same `--repo`,
+3. `archon pack bindings dynamous-community.archon-software-factory --force` with the same `--repo`,
    `--host`, `--run-as`, `--cwd`, `--out` and `--config` setup used. They are in the README's setup
    step and in the binding files setup wrote; if you cannot find them, ask. Do not guess.
 4. Run every `archon trigger add` line it prints. A file with the same name replaces the old one.

@@ -105,7 +105,7 @@ These are the agent's instructions. The person you set up for may be new to Arch
      curl -fsSL https://archon.diy/install | INSTALL_DIR="$HOME/.local/bin" bash
      ```
 
-     Add the providers chosen in step 2 after `-s --`, exactly like this: `... | bash -s -- --providers claude codex`. Without `-s --`, bash reads `--providers` as its own option and fails. Ask about providers before you show the command, or install them in step 2 with `archon provider add`.
+     Add the providers chosen in step 2 after `-s --`, exactly like this: `... | bash -s -- --providers claude,codex`, with the ids separated by commas. Without `-s --`, bash reads `--providers` as its own option and fails. Ask about providers before you show the command, or install them in step 2 with `archon provider add`.
    - **Homebrew**: `brew install coleam00/archon/archon`. Updates come with `brew upgrade`; providers are added by hand in step 2.
    - **From source**: for someone who works on Archon itself. It pairs with this pack's `dev` branch ([CONTRIBUTING.md](CONTRIBUTING.md)).
 2. **Providers.** A provider connects Archon to an agent CLI the person already uses: `claude` (Claude Code), `codex` or `pi`. Ask which they use and which one should be the default, then `archon provider add <ids>` (the install script can do this with `--providers`) and `archon ai default <id>`. `archon doctor` must pass.
@@ -241,14 +241,13 @@ The command prints what it wrote in four groups. Act on each:
 - **Run-ended bindings** and **asks-settled bindings**: register every one. The command prints an `archon trigger add '<file>'` line for each, close to a hundred of them. Run those lines, or register them in one go: every generated file except the order file and the label file.
 
   ```bash
-  for f in <bindings-dir>/*.json; do echo "$f" | grep -Eq -- '([^k]-order|-(order|inspect)-on-label|-survey-on-opened)-[0-9a-f]+\.json$' || archon trigger add "$f"; done
+  p="<bindings-dir>/dynamous-community.archon-software-factory-<owner>-<name>-"
+  for f in "$p"*.json; do s="${f#"$p"}"; case "${s%-*}" in order|order-on-label|inspect-on-label|survey-on-opened) ;; *) archon trigger add "$f" ;; esac; done
   ```
 
-  PowerShell: `Get-ChildItem <bindings-dir>\*.json | Where-Object { $_.Name -notmatch '([^k]-order|-(order|inspect)-on-label|-survey-on-opened)-[0-9a-f]+\.json$' } | ForEach-Object { archon trigger add $_.FullName }`
+  Each file is named `<pack>-<owner>-<name>-<binding>-<digest>.json`. The loop takes the binding part of each name and skips the four that are exactly `order`, `order-on-label`, `inspect-on-label` and `survey-on-opened`; every other file is registered. In PowerShell, run the printed `archon trigger add` lines instead.
 
-  Registering all of them can take several minutes. It is done when the loop returns; `archon trigger check` then lists them.
-
-  The pattern leaves out the order file and the three event files, and keeps `...-order-after-work-order-work-order-<digest>.json`, which starts the members of an order of several items. A file is active as soon as it is added.
+  Registering all of them can take several minutes. It is done when the loop returns; `archon trigger check` then lists them. A file is active as soon as it is added.
 - **Fire-only bindings**: one file, the order file (`...-order-<digest>.json`). Do not add it. You fire it by hand in step 5.
 - **Event bindings**: three files, `...-order-on-label-<digest>.json`, `...-inspect-on-label-<digest>.json` and `...-survey-on-opened-<digest>.json`. Do not add them with `archon trigger add`. Leave them unless you set up [label intake](#label-intake-a-label-is-a-work-order), which says what each is for. The command's own output tells you to add it to a sources file and start a server; that is the label intake setup, and nothing else needs it.
 
