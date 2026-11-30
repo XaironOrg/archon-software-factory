@@ -113,7 +113,7 @@ These are the agent's instructions. The person you set up for may be new to Arch
 4. **Archon settings.** Show what `archon doctor` reports for the install and explain the settings that change how the factory behaves on this machine: the default provider and tiers, and how many items may run at once ([How many items run at once](#how-many-items-run-at-once)). Change only what the person chooses.
 5. **Forge access.** Install the GitHub plugin and run the check in [step 2 of Set it up](#2-check-forge-access). Say which GitHub login it uses.
 6. **The pack.** `archon plugin add dynamous-community/archon-software-factory`.
-7. **Bindings.** Explain them first: the pack says which stage starts when another ends, and the bindings are those rules written for this repository and this machine. Once registered, the factory moves an item from stage to stage by itself; without them, an order starts one stage and nothing follows. Then follow [step 4 of Set it up](#4-write-the-bindings-for-your-repository-and-register-them). The bindings name this machine and its paths, so keep them outside the repository: recommend `~/.archon/bindings/<repo-name>` and this machine's hostname as the host name, and say what each is for before asking.
+7. **Bindings.** Before you ask anything about them, tell the person in your own words what they do, at least this: *bindings are the rules that let the factory run by itself. Each one says "when this stage ends this way, start that stage", so once they are registered an issue you order goes from triage to plan, build, checks and the land gate on its own, and comes to you only with a question. Without them, an order runs one stage and stops.* Then follow [step 4 of Set it up](#4-write-the-bindings-for-your-repository-and-register-them). The bindings name this machine and its paths, so keep them outside the repository: recommend `~/.archon/bindings/<repo-name>` and this machine's hostname as the host name, and say what each is for before asking.
 8. **Skills.** Recommend installing both skills for the person's user, so every project and every new session has them, rather than into this repository:
    - `archon skill add ~` installs `archon-cli`, which teaches an agent Archon's own commands.
    - `archon skill add --pack dynamous-community/archon-software-factory ~` installs the factory's skill: where items are, what waits on the person, ordering and answering.
@@ -204,7 +204,9 @@ archon plugin add dynamous-community/archon-software-factory
 <summary><b>🔗 4. Write the bindings for your repository and register them</b></summary>
 <a name="4-write-the-bindings-for-your-repository-and-register-them"></a>
 
-The pack declares which stage starts when another ends or when its asks are answered. A declaration starts nothing. This step writes the declarations as trigger files for one repository and registers them.
+**What bindings are.** Bindings are the rules that let the factory run by itself: each one says "when this stage ends this way, start that stage". Once they are registered, an ordered item moves from triage through plan, build, the checks and the land gate on its own, and stops only to ask you something. Without them, an order runs one stage and nothing follows.
+
+The pack declares these rules; a declaration starts nothing. This step writes them as files for one repository and one machine, and registers them with Archon.
 
 ```bash
 archon trigger whoami
