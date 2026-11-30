@@ -30,7 +30,7 @@ The Archon Software Factory is a workflow pack for Archon. You hand it work: an 
 You run it with your coding agent next to you. Claude Code, Codex or Pi sets it up, orders work, and answers or brings you the factory's questions. Below, the **operator** is whoever runs the factory: you, or more often your coding agent. This README is written for both.
 
 > [!IMPORTANT]
-> **For agents.** When someone asks you to set up this factory, walk them through it step by step as [Guided setup](#guided-setup) describes: one decision at a time, in plain words, with the options and your recommendation. Do not make their choices for them, and do not skip a choice because a default exists.
+> **For agents.** When someone asks you to set up this factory, do not follow the Quick start. Follow [Guided setup](#guided-setup) and walk them through it step by step: one decision at a time, in plain words, with the options and your recommendation. Do not make their choices for them, and do not skip a choice because a default exists.
 
 ## How it works
 
@@ -56,6 +56,8 @@ You run it with your coding agent next to you. Claude Code, Codex or Pi sets it 
 Someone installs Archon, points it at their forge and their CI, and work flows from where it starts to merged code. They choose where an operator steps in. Anything that is not the core plugs in at a seam.
 
 ## Quick start
+
+For a person setting it up by hand. An agent follows [Guided setup](#guided-setup) instead.
 
 You need [Archon](https://github.com/coleam00/Archon) 0.17 or newer, a coding agent (Claude Code, Codex or Pi), the GitHub CLI signed in, and a project on GitHub with CI.
 
