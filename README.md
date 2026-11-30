@@ -109,7 +109,7 @@ These are the agent's instructions. The person you set up for may be new to Arch
    - **Homebrew**: `brew install coleam00/archon/archon`. Updates come with `brew upgrade`; providers are added by hand in step 2.
    - **From source**: for someone who works on Archon itself. It pairs with this pack's `dev` branch ([CONTRIBUTING.md](CONTRIBUTING.md)).
 2. **Providers.** A provider connects Archon to an agent CLI the person already uses: `claude` (Claude Code), `codex` or `pi`. Ask which they use and which one should be the default, then `archon provider add <ids>` (the install script can do this with `--providers`) and `archon ai default <id>`. `archon doctor` must pass.
-3. **Models (optional).** Explain it without Archon's terms first: the factory has a dozen jobs (plan, build, review, test check, and so on), and each job can run on the model the person picks. Show a short table of job, what it does in one line, the model you recommend from the providers they chose, and why. Start from [the recommended setup](#models-which-model-runs-which-role), which is what the maintainers run, and adapt it: with only one provider, use its strongest model for planning, building and reviewing and a mid-size one for the rest. Say what they get if they skip this: every job runs on Archon's default model for its size (`large`, `medium` or `small`, which `archon doctor` shows), and they can set models later. Only then ask: the recommended setup, their own picks, or the defaults. Mention that the models can live in a file only the factory uses (`--config` on the bindings) when they also use Archon for other work.
+3. **Models (optional).** Explain it without Archon's terms first: the factory has a dozen jobs (plan, build, review, test check, and so on), and each job can run on the model the person picks. Show a short table of job, what it does in one line, the model you recommend from the providers they chose, and why. Start from [the recommended setup](#models-which-model-runs-which-role), which is what the maintainers run, and adapt it: it uses Claude Code and Codex, and the README shows the Claude-only version, so a person without Codex does not need to install it. Say what they get if they skip this: every job runs on Archon's default model for its size (`large`, `medium` or `small`, which `archon doctor` shows), and they can set models later. Only then ask: the recommended setup, their own picks, or the defaults. Mention that the models can live in a file only the factory uses (`--config` on the bindings) when they also use Archon for other work.
 4. **Archon settings.** Show what `archon doctor` reports for the install and explain the settings that change how the factory behaves on this machine: the default provider and tiers, and how many items may run at once ([How many items run at once](#how-many-items-run-at-once)). Change only what the person chooses.
 5. **Forge access.** Install the GitHub plugin and run the check in [step 2 of Set it up](#2-check-forge-access). Say which GitHub login it uses.
 6. **The pack.** `archon plugin add dynamous-community/archon-software-factory`.
@@ -430,7 +430,7 @@ Everything in this section has a working default. Change a setting when its "cha
 | `@test-checker` | The test check: do the tests the change adds earn their place | `large` |
 | `@product-reviewer` | The product review: is the change right for the product's users | `large` |
 | `@verdict` | Merging the three check reports into one verdict | `medium` |
-| `@host` | Reading what the host's own checks and reviews say | `medium` |
+| `@host` | Reading what the host's own checks and reviews say | `large` |
 | `@lander` | The land stage | `medium` |
 | `@reporter` | Writing the report on the pull request, and the report of a work order that is done | `medium` |
 | `@manager` | The discoveries drain, and the attend stage's advice | `large` |
@@ -443,7 +443,7 @@ archon ai alias set @reviewer codex gpt-6.2-sol
 
 or write them under `aliases:` in `~/.archon/config.yaml` or the project's `.archon/config.yaml`, or keep them in a run config that only the factory's starts use (next section).
 
-**A recommended setup.** This is what the maintainers' own install of this pack runs today (2026-11-30). These are recommendations, not requirements. Provider and model names are examples; use what your install has.
+**A recommended setup.** This is what the maintainers' own install of this pack runs today (2026-11-30). These are recommendations, not requirements. Each role's fallback tier in the table above matches it: the roles on `opus` or `gpt-6.x-sol` fall back to `large`, the ones on `sonnet` to `medium`. It uses two providers, Claude Code and Codex:
 
 ```yaml
 aliases:
@@ -458,6 +458,24 @@ aliases:
   '@link': { provider: claude, model: sonnet }
   '@verdict': { provider: claude, model: sonnet }
 ```
+
+**With Claude Code only.** You do not need Codex. Put the Codex roles on `opus`; everything else stays as above:
+
+```yaml
+aliases:
+  '@planner': { provider: claude, model: opus }
+  '@builder': { provider: claude, model: opus }
+  '@manager': { provider: claude, model: opus }
+  '@reviewer': { provider: claude, model: opus }
+  '@test-checker': { provider: claude, model: opus }
+  '@product-reviewer': { provider: claude, model: opus }
+  '@host': { provider: claude, model: opus }
+  '@judge': { provider: claude, model: sonnet }
+  '@link': { provider: claude, model: sonnet }
+  '@verdict': { provider: claude, model: sonnet }
+```
+
+The checks then share the builder's model, so they lose the second view a different provider gives. With Codex only, the same idea works the other way: `gpt-6.2-sol` for the large roles and a mid-size Codex model for the rest.
 
 | Role | Recommendation | Reason |
 |---|---|---|

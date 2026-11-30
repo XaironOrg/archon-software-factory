@@ -4,7 +4,7 @@ description: |
   left on it, and whether it still merges. Takes the change out of draft so those run.
   Changes nothing in the change.
 
-model: ['@host', medium]
+model: ['@host', large]
 
 inputs:
   item:

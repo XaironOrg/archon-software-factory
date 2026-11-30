@@ -7,7 +7,7 @@ description: |
   it goes straight back to the land stage: the approval was for this change and still
   holds. Anything else goes to the host round and the land gate, as a host fix does.
 
-model: ['@host', medium]
+model: ['@host', large]
 
 inputs:
   item:
