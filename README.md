@@ -93,7 +93,19 @@ The agent reads this README and walks you through [Guided setup](#guided-setup).
 These are the agent's instructions. The person you set up for may be new to Archon: explain each step in a sentence or two of plain words, what it is for and what it changes on their machine or in their repository, before you ask or act. Ask one decision at a time, each with the options, what each costs, and your recommendation. Run the commands yourself and check each one worked. When a command needs something you cannot do, such as a password for `sudo`, say so, give the person the exact command to run (in Claude Code they can type `! <command>`), and wait until they tell you it is done. Do not pick an option the person has not chosen, even when it is the default.
 
 1. **Archon.** Run `archon --version`. When it is not found, read Archon's setup guide first, the `archon-cli` skill's [setup and config](https://github.com/coleam00/Archon/blob/main/.claude/skills/archon-cli/setup/setup-and-config.md), and present the install options from [archon.diy/getting-started/installation](https://archon.diy/getting-started/installation/):
-   - **The install script** (recommended): `curl -fsSL https://archon.diy/install | bash`. It installs the release binary and the providers chosen in step 2. It writes to `/usr/local/bin`, which can need `sudo`; the alternative is a folder the person owns that is already on their PATH, such as `~/.local/bin` (`curl -fsSL https://archon.diy/install | INSTALL_DIR="$HOME/.local/bin" bash`). Offer both.
+   - **curl** (recommended). Call it curl when you present it; it downloads the release binary and installs it:
+
+     ```bash
+     curl -fsSL https://archon.diy/install | bash
+     ```
+
+     It installs into `/usr/local/bin`, which can need `sudo`. When that folder does not exist or is not writable, offer both: the person runs the command above themselves and types their password, or you install into a folder they own that is already on their PATH, such as `~/.local/bin`:
+
+     ```bash
+     curl -fsSL https://archon.diy/install | INSTALL_DIR="$HOME/.local/bin" bash
+     ```
+
+     Add the providers chosen in step 2 after `-s --`, exactly like this: `... | bash -s -- --providers claude codex`. Without `-s --`, bash reads `--providers` as its own option and fails. Ask about providers before you show the command, or install them in step 2 with `archon provider add`.
    - **Homebrew**: `brew install coleam00/archon/archon`. Updates come with `brew upgrade`; providers are added by hand in step 2.
    - **From source**: for someone who works on Archon itself. It pairs with this pack's `dev` branch ([CONTRIBUTING.md](CONTRIBUTING.md)).
 2. **Providers.** A provider connects Archon to an agent CLI the person already uses: `claude` (Claude Code), `codex` or `pi`. Ask which they use and which one should be the default, then `archon provider add <ids>` (the install script can do this with `--providers`) and `archon ai default <id>`. `archon doctor` must pass.
