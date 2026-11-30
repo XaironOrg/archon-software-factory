@@ -92,11 +92,7 @@ These are the agent's instructions. The person you set up for may be new to Arch
      curl -fsSL https://archon.diy/install | bash
      ```
 
-     It installs into `/usr/local/bin`, which can need `sudo`. When that folder does not exist or is not writable, offer both: the person runs the command above themselves and types their password, or you install into a folder they own that is already on their PATH, such as `~/.local/bin`:
-
-     ```bash
-     curl -fsSL https://archon.diy/install | INSTALL_DIR="$HOME/.local/bin" bash
-     ```
+     It installs into `/usr/local/bin` when it can write there, otherwise into `~/.local/bin` or `~/bin` when that folder is on the PATH, with no `sudo`, and says where it put it. When neither works it needs `sudo`; in your shell it then stops and prints two choices: the person runs the same command in their own terminal and types their password, or you install into a folder they own and add it to their PATH (`curl -fsSL https://archon.diy/install | INSTALL_DIR="$HOME/.local/bin" bash`). Offer both.
 
      Add the providers chosen in step 2 after `-s --`, exactly like this: `... | bash -s -- --providers claude,codex`, with the ids separated by commas. Without `-s --`, bash reads `--providers` as its own option and fails. Ask about providers before you show the command, or install them in step 2 with `archon provider add`.
    - **Homebrew**: `brew install coleam00/archon/archon`. Updates come with `brew upgrade`; providers are added by hand in step 2.
