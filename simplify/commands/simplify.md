@@ -18,6 +18,8 @@ The change is the commit checked out in front of you, against the commit it was 
 
 The review policy says what this project's maintainers hold a change to. Read the pack's default at `$PACK_DIR/policy/review.md`. Then read the project's own at `$INPUTS.review_policy`, when one is named there. Where they differ, the project's wins. The project's agent guidance (`AGENTS.md` or `CLAUDE.md`) applies too.
 
+Start with the approach, before the lines. Ask whether a different shape would make most of the change unnecessary: one owner or identity that several places derive from instead of code that reconciles them, a key computed once instead of a search that finds it, a constraint at creation instead of handling the cases it lets in. When the change is mostly code that copes with a problem a different shape would not have, that is the finding, and it comes first: name the shape and what it removes. The four kinds below are then for what is left.
+
 Read the change, then the code around it: what already exists for what it adds. Look for four things:
 
 - **unneeded**: a guard, state, option, retry, fallback, record, setting or layer that nothing asks for. For each, find what does: a line of the item, or a failure someone would meet in ordinary use. What has neither is more than the item needs. A guard against a failure nobody can name who meets is unneeded.
@@ -27,7 +29,7 @@ Read the change, then the code around it: what already exists for what it adds. 
 
 A finding names what to do instead and what still holds afterwards: every outcome the item asks for, every invariant it names, and every behaviour that worked before. If you cannot say what still holds, it is not a finding. Size alone is not a finding, and neither is style, naming or formatting. Do not ask for anything to be added, except where a smaller existing thing replaces something larger.
 
-Read; run only what you need to settle a question, in a copy of the checkout under `$NODE_SCRATCH_DIR`. Change nothing in the change.
+Whether something is needed is a fact to establish, not to assume: when a guard's need rests on an old data shape, a platform or an input, find out whether that shape still exists (the shipped fixtures, the callers, a run) before you say it stays or goes. Read; run what you need to settle a question, in a copy of the checkout under `$NODE_SCRATCH_DIR`. Change nothing in the change.
 
 Read `$PACK_DIR/.shared/ask.md` before you end: it says when a decision is yours to make and when it is an ask.
 
