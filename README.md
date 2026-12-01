@@ -359,6 +359,7 @@ Four things to know:
 | Answer an ask | `archon workflow answer --ref <ask ref> --choose <option> --text "why"` |
 | See where an item is | `archon workflow runs --item <key>` |
 | Order an item | `archon trigger fire --config <the order file> --input key=issue-123 --input source=<issue URL>` |
+| Put an urgent item or work order first | `archon workflow priority --item <key>` (`--clear` takes it back) |
 | Watch it in a browser | `ARCHON_TRIGGER_HOST=<host> archon serve`, then the Factory section of the Console |
 | Stop new work for a while | `archon hold set`, then `archon hold lift` |
 
