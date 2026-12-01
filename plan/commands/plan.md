@@ -42,6 +42,8 @@ Say in `reaches` who or what the outcome is for, through which path it gets to t
 
 Say in `carried_by` which existing primitive or owner carries the outcome, where it lives, and why the change extends it and does not add beside it. When nothing in the project carries it, say that, say what you looked at, and say where the new thing belongs and why it is the smallest thing that can carry the outcome. A second place that knows the same rule, list or decision is a second owner, whatever the reason for the copy.
 
+Say in `owners`, for each fact the change creates or moves (an identity, a path, a key, a resolved value, a decision about what belongs to what), the one place that owns it and every place that reads it, each taking it from that owner. Find the readers in the code, not only the ones the item names: every caller that will need the fact. When a reader would work the fact out for itself (resolve it, look it up again, decide it on its own terms), that is a second owner; route it through the one, and say so in the plan.
+
 Say in `disappears` what the change removes or makes unnecessary: a branch, a guard, a copy of a rule, a special case, a path the new shape supersedes. `Nothing` is an answer. But when the plan only adds, look once more for the shape where the outcome falls out of what exists; a plan that adds a case to handle the item is usually the nearest patch, not the design.
 
 Name in `not_doing` what the change leaves alone: the things next to the item a builder or a check would be tempted to fix in the same change, such as another path with the same gap, a case the item does not name, or a cleanup on the way. The builder leaves them, and a check reports them as noticed.
