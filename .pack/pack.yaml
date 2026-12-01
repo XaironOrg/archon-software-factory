@@ -65,8 +65,9 @@ inputs:
     description: >-
       Path to the project's own admit policy, a document that says which items
       may start without an operator being asked. Relative to the project, or
-      absolute. Empty means the project has none. Shadow only for now: the
-      judgment is recorded and nothing acts on it.
+      absolute. Empty means the project has none: then nothing may start by
+      itself. The backlog drain reads it in `auto` mode, and asks about a pick it
+      reserves instead of ordering it.
   land_policy:
     section: Policies
     file: true
@@ -85,12 +86,67 @@ inputs:
       operator every time, and its ask, its result and the metric
       `sf.landgate_would_land` say what the policy would have done. `policy`: a
       change the policy lets land starts the land stage with no ask.
+  reviewers:
+    section: Policies
+    file: true
+    default: ""
+    description: >-
+      Path to a JSON list of the forge logins allowed to start a review by putting the
+      `factory-review` label on a pull request, such as ["octocat"]. A label put on by
+      anyone else starts nothing beyond reading who put it. Empty means no one: label
+      reviews are off until the project names its reviewers. A review started by hand is
+      not affected.
+  shadows:
+    type: enum
+    values: ["off", "on"]
+    default: "off"
+    description: >-
+      Whether the factory runs its shadows: judgments and workflows that run beside the
+      factory and record what they would have done, to test behaviour before it is turned on
+      (the complexity stage, the attend stage's advice, the simplify check, and the backlog
+      drain as a shadow when the `drain` setting is `off`). Use it to test new edges or
+      workflows before you build or extend your factory. `off` (the default) skips them and
+      their cost; the factory works the same. Judgments that are only an extra field on a stage that runs
+      anyway (the land gate's verdict, link's would_wait and would_follow) are always recorded.
+  drain_policy:
+    section: Policies
+    file: true
+    default: ""
+    description: >-
+      Path to the project's own drain policy, a document that says what the
+      backlog drain should take now and what never, or points at the direction
+      document and open epics that do. Relative to the project, or absolute.
+      Empty means the pack's default applies alone.
+  drain:
+    type: enum
+    values: ["off", shadow, ask, auto]
+    default: "off"
+    description: >-
+      What the backlog drain does with the list it chooses. `off` (the default):
+      nothing runs, unless `shadows` is `on`, which runs it as `shadow`. `shadow`:
+      it records the list and orders nothing. `ask`: it leaves an ask with the
+      list; approving it orders the list as one work order. `auto`: it orders its
+      picks itself, except one the admit policy reserves, which it asks about.
+      Issues judged to close are closed only on an answer, in every mode.
+  drain_size:
+    default: "3"
+    description: >-
+      How many issues one drain may pick, and so order. A whole number.
   in_work_label:
     default: ""
     description: >-
       The name of a label the order stage adds to the issue an item was ordered
       from while the item is in work, removed when the item lands or is dropped.
       The label must already exist in the repository. Empty adds none.
+  member_issues:
+    type: enum
+    values: ["on", "off"]
+    description: >-
+      Whether the split stage files each member it orders as an issue in the
+      project's tracker. `on`: each member is filed as an issue, linked to the
+      issue the split item came from, and ordered from that issue, so its pull
+      request closes it. `off`: members are work items inside Archon only. Not
+      set: `on` when the checkout's remote has a tracker, `off` otherwise.
   discoveries_policy:
     section: Policies
     file: true
@@ -182,24 +238,48 @@ bindings:
       number: { event: subject.number }
       repo_host: { repo: host }
       repo_path: { repo: path }
-  # Shadow, since 2026-11-26: every newly opened issue is judged once by the survey stage,
-  # on the item `survey-<number>`, which records triage's judgment and whether the admit
-  # judgment would have started it with no operator. It starts nothing and writes nothing
-  # on the issue. The measure is against what the maintainers then did with the issue:
-  # ordered it, closed it, or left it. Add it to the same `bindings` array as the labels.
-  survey-on-opened:
-    workflow: survey
-    resource: survey
-    capacity: 2
-    overlap: queue
-    event:
-      kind: issue.lifecycle
-      actions: [opened]
-    item: { field: subject.number, prefix: survey- }
+      labelled_by: { event: label.actor.login }
+  # The backlog drain, fire-only: `archon trigger fire --config <this file> --input key=drain-<date>`.
+  # Each drain runs on its own item, so give each a new key. A timer cannot start it,
+  # because a tick is about no item and the drain's asks need one: fire it by hand, or
+  # from the operator's own scheduler with a dated key. `overlap: skip`: one drain at a time.
+  drain:
+    workflow: drain
+    resource: drain
+    capacity: 1
+    overlap: skip
+    item: { field: key }
     inputs:
-      issue: { event: subject.number }
       repo_host: { repo: host }
       repo_path: { repo: path }
+  # The issues a drain ordered: each issue's item is recorded as part of the drain's item,
+  # and the order stage starts on each, as for a split.
+  order-after-drain:
+    workflow: order
+    resource: order
+    capacity: 3
+    overlap: queue
+    run_ended:
+      workflow: drain
+      outcome: [order, order_ask]
+      linked: { kind: part_of, holder: from, items: /start }
+    inputs:
+      members: { result: /start }
+      part_of: { item: key }
+  # Answers to a drain's asks start it again on the same item, with the answers: it orders
+  # an approved or edited list, closes what was approved to close, and ends.
+  drain-after-answers:
+    workflow: drain
+    resource: drain
+    capacity: 1
+    overlap: queue
+    asks_settled:
+      workflow: drain
+      settled: any
+    inputs:
+      answers: { answers: true }
+      repo_host: { input: repo_host }
+      repo_path: { input: repo_path }
   triage-after-order:
     workflow: triage
     resource: triage

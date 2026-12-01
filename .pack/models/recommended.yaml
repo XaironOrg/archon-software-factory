@@ -18,12 +18,19 @@ aliases:
   # Same bench: 6.2 cost 2.2 times the tokens for about 3 defects the 6.2 reviewer did not
   # already find, so it stays on 6.1.
   '@product-reviewer': { provider: codex, model: gpt-6.1-sol }
+  # What a change could do without. Added 2026-12-01; not benched yet. On the reviewer's
+  # model and provider, so it reads the builder's work from another provider too.
+  '@simplifier': { provider: codex, model: gpt-6.2-sol }
   # Reads CI logs and review comments. Not on the bench: it reads live pull request state.
   '@host': { provider: codex, model: gpt-6.1-sol }
   # Short judgments from a policy and a few facts, run often: triage, the land gate, the
   # landed check, the recommendation when rounds are used up. Triage eval 2026-11-13: models
   # scored 19 to 23 of 28 against the maintainer's calls. The gate and landed check are not measured yet.
   '@judge': { provider: claude, model: sonnet }
+  # The land gate decides whether a change merges without an operator, and once it acts on
+  # its decision a wrong call breaks the branch everyone builds on. Moved off @judge to opus
+  # on 2026-12-01, before the gate leaves shadow.
+  '@land-gate': { provider: claude, model: opus }
   '@link': { provider: claude, model: sonnet }
   # Merges the three check reports. Moved up from haiku on 2026-11-16.
   '@verdict': { provider: claude, model: sonnet }

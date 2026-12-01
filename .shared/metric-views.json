@@ -6,8 +6,9 @@
     "sf.review_rounds": "Check round number at each ending",
     "sf.landgate_would_land": "Changes the land policy would have landed without asking",
     "sf.link_would_wait": "Items that would have waited on work outside their order",
-    "sf.admit_would_start": "Items that could have started without an operator",
-    "sf.admit_would_ask": "Items an operator would have been asked about",
+    "sf.drain_proposed": "Issues the backlog drain proposed to take now",
+    "sf.drain_picked": "Times the backlog drain picked an issue",
+    "sf.drain_ordered": "Issues the backlog drain ordered",
     "sf.complexity_at_triage": "Items triage judged for complexity, by step",
     "sf.complexity_after_build": "Built changes judged for complexity, by step",
     "sf.complexity_agrees": "Built changes whose complexity matched triage's",
@@ -33,11 +34,9 @@
       "metric": "sf.landgate_would_land"
     },
     {
-      "shape": "ratio",
-      "title": "Could have started without asking",
-      "numerator": "sf.admit_would_start",
-      "denominator": "sf.admit_would_ask",
-      "denominator_label": "items an operator would be asked about"
+      "shape": "count",
+      "title": "Ordered by the backlog drain",
+      "metric": "sf.drain_ordered"
     },
     {
       "shape": "ratio",

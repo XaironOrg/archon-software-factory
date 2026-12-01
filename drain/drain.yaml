@@ -1,0 +1,565 @@
+name: drain
+description: |
+  Drain the backlog: choose which of the project's open issues the factory should take now,
+  in what order, and which to hold. Issues it has no judgment for yet are judged first, the
+  way triage judges one item; the ranking is then one judgment over the whole batch, against
+  what the project wants drained now. Already ordered work is left out. What it does with the
+  list is the `drain` setting: record it only (shadow), ask an operator to approve it, or order
+  the top picks itself (auto), never one the admit policy reserves. Issues judged to close are
+  listed as backlog hygiene and closed only on an operator's answer.
+
+model: ['@manager', large]
+
+inputs:
+  key:
+    default: ""
+    description: The key of this drain's item, such as drain-2026-12-01. The binding puts the run on that item.
+  repo_host:
+    default: ""
+    description: The host of the project's repository, such as github.com. The binding sets it.
+  repo_path:
+    default: ""
+    description: The path of the project's repository on its host, such as acme/widgets. The binding sets it.
+  answers:
+    default: "[]"
+    description: The answers to this drain's asks, as the binding that starts it again passes them. Empty for a new drain.
+  earlier:
+    result_of: drain
+    description: What the last drain on this item returned. An answer to its asks is read against it.
+  candidates:
+    default: ""
+    description: >-
+      For a backtest: the issues to consider, as a JSON list of `number`, `title`, `url` and
+      optionally `judgment` (`recommend`, `size`, `why`, `summary`, as triage's judgment
+      returns them), in place of the forge's open issues. Empty reads the open issues.
+  as_of:
+    default: ""
+    description: >-
+      For a backtest: an ISO date. Work, judgments and orders are read as they stood before it,
+      and the agents are told to judge as of then. Empty means now.
+  judge_limit:
+    default: "20"
+    description: >-
+      How many issues with no judgment yet one drain judges. The rest are listed as not judged
+      and judged by a later drain. 0 judges none.
+
+# A drain is a step on its own item (`drain-<date>`, or any key the operator fires it with).
+# `order` and `order_ask` record each ordered issue's item as part of this one, and the
+# `order-after-drain` binding orders each, so the drain's item is a work order of them.
+# `ask` and `order_ask` leave asks; their answers start the drain again on the same item
+# (`drain-after-answers`), which acts on them and ends `order` or `answered`.
+returns:
+  node: end
+  outcome: outcome
+  asks: asks
+  summary: why
+  ends: ["off", proposed, nothing, order, answered]
+  options:
+    - id: approve
+      label: approved
+      does: The ask's list is done as it stands. A list of picks is ordered as one work order; a list of issues to close is closed, each with its reason written on it.
+      cost: Each ordered issue starts its way through the factory. A closed issue leaves the backlog.
+    - id: edit
+      label: edited
+      does: Your answer names the changes, such as adding, dropping or moving an issue. The drain applies them and orders or closes the result without asking again.
+      cost: One more drain judgment.
+    - id: skip
+      label: skipped
+      does: Nothing on the ask's list is ordered or closed. The next drain proposes again.
+      cost: The backlog waits for the next drain.
+
+display:
+  label: Drain
+  short: Picks from the backlog
+  blurb: "Judges the open issues it has no judgment for, then chooses which to take now, in what order, and which to hold. It records the list, asks you to approve it, or orders the top picks itself, as the drain setting says."
+  outcomes:
+    "off": { label: drain off, story: The drain setting is off; nothing was read or proposed }
+    proposed: { label: proposed (shadow), story: The drain recorded the list it would order; nothing was ordered }
+    nothing: { label: nothing to take, story: The drain found nothing to take now and nothing to close }
+    ask: { label: asks you, story: The drain asks you to approve the list it proposes }
+    order: { label: ordered, story: The drain ordered its picks as one work order }
+    order_ask: { label: ordered and asks you, story: "The drain ordered its picks, and asks you about the ones the admit policy reserves" }
+    answered: { label: answered, story: "Your answers ordered nothing; anything you approved closing was closed" }
+  phases:
+    - label: Read
+      cards:
+        - { title: Your answers, text: "Reads the drain setting, and your answers when this drain runs again after its ask", icon: inbox, kind: script, covers: [given] }
+        - { title: Read the backlog, text: "Reads the open issues, the work already ordered and the judgments already made", icon: clipboard-list, kind: script, covers: [read, issues] }
+    - label: Judge
+      cards:
+        - { title: Judge each issue, text: "Judges each issue with no judgment yet, as triage would", icon: scale, kind: agent, covers: [judge] }
+        - { title: Gather, text: "Puts the issues and their judgments in one place", icon: database, kind: script, covers: [facts] }
+        - { title: Rank, text: "Chooses what to take now, in what order, and what to hold", icon: ruler, kind: agent, covers: [pick] }
+    - label: Hand on
+      cards:
+        - { title: "Order, ask or record", text: "Records the list, asks you, or orders the picks, as the drain setting says", icon: send, kind: script, covers: [end] }
+
+nodes:
+  # The mode and, on a start after the asks, what each answer decided. `shadows: on` runs the
+  # drain as a shadow when the drain setting is off, as it runs the factory's other shadows.
+  - id: given
+    display: { label: Reads the setting and your answers }
+    runtime: bun
+    mutates_checkout: false
+    with:
+      drain: $INPUTS.drain
+      shadows: $INPUTS.shadows
+      answers: $INPUTS.answers
+      earlier: $INPUTS.earlier
+    script: |
+      import { emit, input } from 'archon:script';
+      const parse = (name: string) => { try { return JSON.parse(input(name) || 'null'); } catch { return null; } };
+      const setting = input('drain').trim() || 'off';
+      const mode = setting !== 'off' ? setting : input('shadows').trim() === 'on' ? 'shadow' : 'off';
+      const answers: any[] = Array.isArray(parse('answers')) ? parse('answers') : [];
+      // The settled answers come in the order the drain left its asks, which it recorded.
+      const pending = parse('earlier')?.pending ?? { asks: [], order: [], close: [] };
+      const decisions = answers.map((a: any, i: number) => ({
+        about: String(pending.asks?.[i] ?? ''),
+        option: a?.closedAs === 'withdrawn' ? 'skip' : String(a?.option?.id ?? 'other'),
+        text: String(a?.answer?.text ?? '').trim(),
+      }));
+      const step = mode === 'off' ? 'off'
+        : answers.length === 0 ? 'fresh'
+        : decisions.some(d => d.option === 'edit' || d.option === 'other') ? 'edit'
+        : 'answered';
+      emit({ mode, step, decisions, pending });
+    output_format:
+      type: object
+      properties:
+        mode: { type: string, enum: ["off", shadow, ask, auto] }
+        step: { type: string, enum: ["off", fresh, edit, answered] }
+        decisions: { type: array }
+        pending: { type: object }
+      required: [mode, step, decisions, pending]
+
+  # Facts, no judgment: the open issues, the work already ordered, and every judgment already
+  # made of an issue, newest first: a drain's (its result's `judged`) and the survey stage's
+  # (on the item `survey-<n>`, before the drain took its place on 2026-12-01). Written to a
+  # file: the lists are too large for a node's output.
+  - id: read
+    display: { label: Reads the backlog }
+    depends_on: [given]
+    when: "$given.output.step != 'off'"
+    runtime: bun
+    mutates_checkout: false
+    with:
+      step: $given.output.step
+      repo_host: $INPUTS.repo_host
+      repo_path: $INPUTS.repo_path
+      candidates: $INPUTS.candidates
+      as_of: $INPUTS.as_of
+      judge_limit: $INPUTS.judge_limit
+    script: |
+      import { artifactsDir, emit, forge, input, items } from 'archon:script';
+      import { writeFileSync } from 'node:fs';
+      import { join } from 'node:path';
+      const step = input('step');
+      const asOf = input('as_of').trim();
+      const repo = { host: input('repo_host').trim(), path: input('repo_path').trim() };
+      const limit = Math.max(0, Math.floor(Number(input('judge_limit') || '0')) || 0);
+      const before = (at: string | null) => !asOf || (!!at && at < asOf);
+      const name = (workflow: string) => workflow.slice(workflow.lastIndexOf(':') + 1);
+      // A run's returned value is read with `archon workflow get`, through the host CLI.
+      const cli: string[] = (() => { try { return JSON.parse(process.env.ARCHON_CLI_COMMAND ?? '[]'); } catch { return []; } })();
+      const resultOf = (runId: string): any => {
+        if (!cli.length) return null;
+        const got = Bun.spawnSync([...cli, 'workflow', 'get', runId, '--json']);
+        if (got.exitCode !== 0) return null;
+        try { return JSON.parse(got.stdout.toString())?.terminal_record?.returns?.value ?? null; } catch { return null; }
+      };
+
+      const all: any[] = [];
+      let page = items({ since: '180d', ...(asOf ? { until: asOf } : {}), limit: 100 });
+      all.push(...page.items);
+      while (page.next) { page = items({ after: page.next }); all.push(...page.items); }
+
+      const judged = new Map<number, any>();
+      const keep = (issue: number, judgment: any, at: string) => {
+        const had = judged.get(issue);
+        if (!had || had.at < at) judged.set(issue, { ...judgment, issue, at });
+      };
+      // The order stage puts an issue's work on the item `issue-<n>`, the survey stage put
+      // its judgment on `survey-<n>`: the pack's own keys, so reading the number is safe.
+      const taken = new Map<number, string>();
+      const surveys = new Map<number, any>();
+      const work: string[] = [];
+      let unreadable = 0;
+      for (const it of all) {
+        const key = String(it.item.key);
+        const done = it.runs.filter((r: any) => r.status === 'completed' && r.hasResult && before(r.completedAt));
+        const surveyed = /^survey-(\d+)$/.exec(key);
+        if (surveyed) {
+          const run = done.filter((r: any) => name(r.workflow) === 'survey').at(-1);
+          if (run) surveys.set(Number(surveyed[1]), run);
+          continue;
+        }
+        for (const run of done.filter((r: any) => name(r.workflow) === 'drain')) {
+          const v = resultOf(run.id);
+          if (!v) { unreadable++; continue; }
+          for (const j of v.judged ?? []) keep(Number(j.issue), j, run.completedAt);
+        }
+        if (!it.runs.some((r: any) => name(r.workflow) === 'order' && before(r.startedAt))) continue;
+        const state = asOf ? 'ordered before this date' : String(it.standing.state);
+        const issue = /^issue-(\d+)$/.exec(key);
+        if (issue) taken.set(Number(issue[1]), state);
+        if (asOf || it.standing.state !== 'done') work.push(`- ${key}${it.item.title ? `: ${it.item.title}` : ''} (${state})`);
+      }
+
+      // The open issues: the list a backtest gives, or the forge's, most recently updated
+      // first, up to 300.
+      const open: { number: number; title: string; url: string }[] = [];
+      if (step === 'fresh' || step === 'edit') {
+        const given = input('candidates').trim();
+        if (given) {
+          // A backtest may give a judgment made before its date with each issue.
+          for (const c of JSON.parse(given)) {
+            open.push({ number: Number(c.number), title: String(c.title ?? ''), url: String(c.url ?? '') });
+            if (c.judgment?.recommend) keep(Number(c.number), c.judgment, String(c.judgment.at ?? ''));
+          }
+        } else {
+          if (!repo.host || !repo.path) throw new Error('A drain needs repo_host and repo_path, which its binding sets, or a candidates list.');
+          let text = 'sort:updated-desc';
+          for (let n = 0; n < 3; n++) {
+            const found = forge('workitem.search', { repo, text, kind: 'issue', state: 'open', limit: 100 });
+            for (const i of found.items) if (i.kind === 'issue') open.push({ number: i.ref.number, title: i.title, url: i.url });
+            const last = found.items.at(-1);
+            if (!found.truncated || !last) break;
+            text = `updated:<${last.updatedAt}`;
+          }
+        }
+      }
+      const seen = new Set<number>();
+      const candidates = open.filter(c => !taken.has(c.number) && !seen.has(c.number) && seen.add(c.number));
+      // A survey's result is read only for an issue still open, since reading each is a call.
+      for (const c of candidates) {
+        const run = surveys.get(c.number);
+        if (!run || (judged.get(c.number)?.at ?? '') > run.completedAt) continue;
+        const v = resultOf(run.id);
+        if (v?.recommend) keep(c.number, { recommend: v.recommend, size: v.size, why: v.why, summary: v.summary }, run.completedAt);
+        else unreadable++;
+      }
+      const unjudged = candidates.filter(c => !judged.has(c.number)).map(c => c.number);
+      const file = join(artifactsDir(), 'drain-read.json');
+      writeFileSync(file, JSON.stringify({
+        repo, as_of: asOf, work,
+        taken: [...taken.keys()],
+        candidates: candidates.map(c => ({ ...c, judgment: judged.get(c.number) ?? null })),
+        to_judge: step === 'fresh' ? unjudged.slice(0, limit) : [],
+      }));
+      emit({ file, open: candidates.length, taken: taken.size, judged: candidates.length - unjudged.length, unjudged: unjudged.length, unreadable });
+    output_format:
+      type: object
+      properties:
+        file: { type: string }
+        open: { type: integer }
+        taken: { type: integer }
+        judged: { type: integer }
+        unjudged: { type: integer }
+        unreadable: { type: integer, description: 'Earlier judgments whose run result could not be read.' }
+      required: [file, open, taken, judged, unjudged, unreadable]
+
+  # Each issue to judge as text, the way the order stage makes an item of an issue.
+  - id: issues
+    display: { label: Reads the issues to judge }
+    depends_on: [read]
+    when: "$given.output.step == 'fresh'"
+    runtime: bun
+    mutates_checkout: false
+    with:
+      read: $read.output
+    script: |
+      import { emit, forge, input } from 'archon:script';
+      import { readFileSync } from 'node:fs';
+      const read = JSON.parse(readFileSync(JSON.parse(input('read')).file, 'utf8'));
+      emit(read.to_judge.map((issue: number) => {
+        const ref = { repo: read.repo, number: issue };
+        const work = forge('workitem.view', { ref });
+        const seen = forge('workitem.comments', { subject: { kind: 'issue', ref } });
+        const talk = (seen.comments ?? [])
+          .map((c: any) => `**${c.author?.login ?? 'someone'}**:\n\n${String(c.body ?? '').trim()}`)
+          .join('\n\n');
+        return `---\nid: ${issue}\nsource: ${work.url ?? ''}\nopened_by: ${work.author?.login ?? 'unknown'}\n---\n\n` +
+          `# ${work.title}\n\n${String(work.body ?? '').trim()}\n\n## Discussion\n\n${talk || 'No comments.'}`;
+      }));
+
+  # Triage's judgment of one item, once per issue. In order: the n-th judgment is of the
+  # n-th issue `read` listed to judge.
+  - id: judge
+    display: { label: Judges each issue }
+    depends_on: [issues]
+    when: "$given.output.step == 'fresh'"
+    include: judge
+    fan_out:
+      items: "$issues.output"
+      as: item
+      max_parallel: 3
+
+  # The issues and their judgments in one document for the ranking, and the hygiene list:
+  # open issues judged to close.
+  - id: facts
+    display: { label: Gathers the issues and their judgments }
+    depends_on: [read, judge]
+    trigger_rule: none_failed_min_one_success
+    runtime: bun
+    mutates_checkout: false
+    with:
+      read: $read.output
+      judge: $judge.output
+    script: |
+      import { artifactsDir, emit, input } from 'archon:script';
+      import { readFileSync, writeFileSync } from 'node:fs';
+      import { join } from 'node:path';
+      const read = JSON.parse(readFileSync(JSON.parse(input('read')).file, 'utf8'));
+      let fresh: any[] = [];
+      try { fresh = JSON.parse(input('judge') || '[]'); } catch {}
+      const now = new Date().toISOString();
+      const judged: any[] = [];
+      read.to_judge.forEach((issue: number, i: number) => {
+        const j = fresh[i];
+        if (j && !j.archon_failed && j.recommend) judged.push({ issue, recommend: j.recommend, size: j.size, why: j.why, summary: j.summary, at: now });
+      });
+      const byIssue = new Map(judged.map(j => [j.issue, j]));
+      const list = read.candidates.map((c: any) => ({ ...c, judgment: byIssue.get(c.number) ?? c.judgment }));
+      const line = (c: any) => {
+        const j = c.judgment;
+        return `- #${c.number} ${c.title} (${c.url})\n  ${j.recommend}, ${j.size}: ${j.why}` +
+          (['build', 'narrow', 'split', 'shape'].includes(j.recommend) && j.summary ? `\n  ${String(j.summary).replace(/\s+/g, ' ')}` : '');
+      };
+      const group = (verbs: string[]) => list.filter((c: any) => c.judgment && verbs.includes(c.judgment.recommend));
+      const closing = ['close', 'decline', 'deprecate'];
+      const hygiene = group(closing).map((c: any) => ({ issue: c.number, title: c.title, url: c.url, recommend: c.judgment.recommend, why: c.judgment.why }));
+      const unjudged = list.filter((c: any) => !c.judgment);
+      const section = (title: string, rows: any[], show: (c: any) => string) => `## ${title} (${rows.length})\n\n${rows.map(show).join('\n') || 'None.'}\n`;
+      const doc = [
+        `# The backlog${read.as_of ? ` as it stood before ${read.as_of}` : ''}`,
+        `${list.length} open issues not yet ordered; ${read.taken.length} issues already ordered are left out. ${judged.length} were judged in this drain.`,
+        `## Work already ordered and not done (${read.work.length})\n\n${read.work.join('\n') || 'None.'}\n`,
+        section('Judged worth building', group(['build', 'narrow', 'split']), line),
+        section('Judged to need shaping first', group(['shape']), line),
+        section('Judged to be handled another way, folded or parked', group(['recipe', 'native', 'fold', 'park']), line),
+        section('Judged to close', group(closing), line),
+        section('Not judged yet', unjudged, (c: any) => `- #${c.number} ${c.title} (${c.url})`),
+      ].join('\n\n');
+      const facts = join(artifactsDir(), 'drain-facts.md');
+      writeFileSync(facts, doc);
+      emit({ facts, judged, hygiene, not_judged: unjudged.map((c: any) => c.number) });
+    output_format:
+      type: object
+      properties:
+        facts: { type: string }
+        judged: { type: array }
+        hygiene: { type: array }
+        not_judged: { type: array }
+      required: [facts, judged, hygiene, not_judged]
+
+  - id: pick
+    display: { label: Chooses what to take now }
+    depends_on: [facts]
+    when: "$given.output.step == 'fresh' || $given.output.step == 'edit'"
+    command: drain
+    mutates_checkout: false
+    output_format:
+      type: object
+      additionalProperties: false
+      properties:
+        picks:
+          type: array
+          description: 'What to take now, best first: at most the drain size, unless an operator''s answer names more.'
+          items:
+            type: object
+            additionalProperties: false
+            properties:
+              issue: { type: integer }
+              title: { type: string }
+              why_now: { type: string, description: 'Why it is worth taking now, in one or two sentences.' }
+              why_before: { type: string, description: 'Why it comes before the picks after it and the issues you held.' }
+              size: { type: string, enum: [xs, s, m, l, xl] }
+              reserved: { type: boolean, description: 'True when a line of the admit policy does not hold for it, or you cannot tell, or the project names no admit policy.' }
+              reserved_by: { type: string, description: 'The admit policy line that reserves it, or: no policy. Empty when it is not reserved.' }
+            required: [issue, title, why_now, why_before, size, reserved, reserved_by]
+        held:
+          type: array
+          description: 'Issues judged worth building that you did not pick, each with why it waits. The strongest candidates first; leave out ones nobody would miss.'
+          items:
+            type: object
+            additionalProperties: false
+            properties:
+              issue: { type: integer }
+              why: { type: string }
+            required: [issue, why]
+        needs_shaping:
+          type: array
+          description: 'Issues the project wants soon that cannot be taken until a maintainer settles something, with what.'
+          items:
+            type: object
+            additionalProperties: false
+            properties:
+              issue: { type: integer }
+              why: { type: string }
+            required: [issue, why]
+        duplicates:
+          type: array
+          description: 'Issues that repeat another open issue or work already ordered.'
+          items:
+            type: object
+            additionalProperties: false
+            properties:
+              issue: { type: integer }
+              of: { type: string, description: 'The other issue as #<number>, or the key of the ordered item.' }
+              why: { type: string }
+            required: [issue, of, why]
+        close:
+          type: array
+          description: 'Only when an operator''s answer edits the list of issues to close: that list with the edit applied. Otherwise empty.'
+          items:
+            type: object
+            additionalProperties: false
+            properties:
+              issue: { type: integer }
+              why: { type: string }
+            required: [issue, why]
+        summary: { type: string, description: 'One or two sentences: what this list takes on, and why that before the rest.' }
+      required: [picks, held, needs_shaping, duplicates, close, summary]
+
+  # Acts on the list as the mode says, and on the answers. Ordering an issue records its item
+  # `issue-<n>` as part of this one; the `order-after-drain` binding then orders each.
+  - id: end
+    display: { label: "Records the list, asks or orders" }
+    depends_on: [given, read, facts, pick]
+    trigger_rule: none_failed_min_one_success
+    runtime: bun
+    mutates_checkout: false
+    with:
+      given: $given.output
+      read: $read.output
+      facts: $facts.output
+      pick: $pick.output
+      drain_size: $INPUTS.drain_size
+    script: |
+      import { emit, forge, input, item, linkItem, notice } from 'archon:script';
+      import { readFileSync } from 'node:fs';
+      const parse = (name: string) => { try { return JSON.parse(input(name) || 'null'); } catch { return null; } };
+      const given = parse('given');
+      const facts = parse('facts');
+      const pick = parse('pick');
+      const read = (() => { try { return JSON.parse(readFileSync(parse('read').file, 'utf8')); } catch { return null; } })();
+      const own = item()?.item.key ?? '';
+      const size = Math.max(1, Math.floor(Number(input('drain_size'))) || 3);
+      const repo = read?.repo;
+      const taken = new Set<number>(read?.taken ?? []);
+      const known = new Map<number, any>((read?.candidates ?? []).map((c: any) => [c.number, c]));
+      const entry = (p: any) => {
+        const issue = Number(p.issue);
+        const c = known.get(issue) ?? {};
+        const url = String(c.url || p.url || '') || forge('workitem.view', { ref: { repo, number: issue } }).url;
+        return {
+          issue, url, title: String(p.title || c.title || ''), size: String(p.size ?? ''),
+          why_now: String(p.why_now ?? ''), why_before: String(p.why_before ?? ''),
+          reserved: p.reserved === true, reserved_by: String(p.reserved_by ?? ''),
+        };
+      };
+
+      const start: any[] = [];
+      const order = (list: any[]) => {
+        for (const p of list) {
+          const key = `issue-${p.issue}`;
+          if (taken.has(p.issue) || start.some(s => s.key === key)) continue;
+          linkItem({ kind: 'part_of', from: key });
+          start.push({ key, title: p.title, source: p.url, text: '', depends_on: [] });
+        }
+      };
+      const closed: number[] = [];
+      const failed: string[] = [];
+      const marker = '<!-- software-factory:drain -->';
+      const close = (list: any[]) => {
+        for (const c of list) {
+          const ref = { repo, number: Number(c.issue) };
+          try {
+            forge('workitem.comment.upsert', { subject: { kind: 'issue', ref }, marker, body: `${marker}\n\nClosed by the factory's backlog drain, on an operator's answer. ${String(c.why ?? '').trim()}` });
+            forge('workitem.close', { ref, reason: 'not_planned' });
+            closed.push(ref.number);
+          } catch (error) {
+            failed.push(`#${ref.number}: ${(error instanceof Error ? error.message : String(error)).replace(/\s+/g, ' ').slice(0, 200)}`);
+          }
+        }
+      };
+      const listed = (list: any[]) => list.map((p, i) => `${i + 1}. #${p.issue} ${p.title} (${p.size}). Now: ${p.why_now} Before the rest: ${p.why_before}` +
+        (p.reserved ? ` The admit policy reserves it: ${p.reserved_by}` : '')).join('\n');
+      const brief = (title: string, list: any[]) => list?.length ? `${title}:\n${list.map((x: any) => `- #${x.issue}${x.of ? ` (of ${x.of})` : ''}: ${x.why}`).join('\n')}` : '';
+      const orderAsk = (list: any[], context: string) => ({
+        question: `Order ${list.length === 1 ? 'this issue' : `these ${list.length} issues`} now, as one work order, in this order?`,
+        context: [context, listed(list), brief('Held', pick?.held), brief('Needs shaping first', pick?.needs_shaping), brief('Duplicates', pick?.duplicates)].filter(Boolean).join('\n\n'),
+        recommendation: { option: 'approve', why: String(pick?.summary ?? '') },
+        artifacts: [],
+      });
+      const closeAsk = (list: any[]) => ({
+        question: `Close ${list.length === 1 ? 'this open issue' : `these ${list.length} open issues`}, judged to be closed?`,
+        context: `Backlog hygiene: each was judged close, decline or deprecate, and is still open.\n\n${list.map(c => `- #${c.issue} ${c.title}: ${c.recommend}. ${c.why}`).join('\n')}`,
+        recommendation: { option: null, why: 'Each rests on one judgment of the issue, which may be old. Read them before closing.' },
+        artifacts: [],
+      });
+
+      let outcome = 'off';
+      let why = '';
+      const asks: any[] = [];
+      const pending: any = { asks: [], order: [], close: [] };
+      let picks: any[] = [];
+      const hygiene: any[] = facts?.hygiene ?? [];
+      if (given.step === 'fresh') {
+        picks = (pick?.picks ?? []).slice(0, size).map(entry);
+        why = String(pick?.summary ?? '');
+        if (given.mode === 'shadow') {
+          outcome = picks.length || hygiene.length ? 'proposed' : 'nothing';
+        } else {
+          // Ask mode asks about every pick; auto orders the ones the admit policy lets start.
+          const now = given.mode === 'auto' ? picks.filter(p => !p.reserved) : [];
+          const later = picks.filter(p => !now.includes(p));
+          order(now);
+          if (later.length) {
+            asks.push(orderAsk(later, now.length ? `The drain ordered ${now.map(p => `#${p.issue}`).join(', ')} by itself. The admit policy reserves the issues below, so they wait for you.` : ''));
+            pending.asks.push('order'); pending.order = later;
+          }
+          if (hygiene.length) { asks.push(closeAsk(hygiene)); pending.asks.push('close'); pending.close = hygiene; }
+          outcome = start.length ? (asks.length ? 'order_ask' : 'order') : (asks.length ? 'ask' : 'nothing');
+        }
+      } else if (given.step === 'edit' || given.step === 'answered') {
+        const edited = (d: any) => d.option === 'edit' || d.option === 'other';
+        for (const d of given.decisions) {
+          if (d.about === 'order' && d.option === 'approve') order(given.pending.order ?? []);
+          if (d.about === 'order' && edited(d)) order((pick?.picks ?? []).map(entry));
+          if (d.about === 'close' && d.option === 'approve') close(given.pending.close ?? []);
+          if (d.about === 'close' && edited(d)) close(pick?.close ?? []);
+        }
+        outcome = start.length ? 'order' : 'answered';
+        why = [start.length ? `Ordered ${start.map(s => s.key).join(', ')}.` : 'Nothing was ordered.',
+          closed.length ? `Closed ${closed.map(n => `#${n}`).join(', ')}.` : '',
+          failed.length ? `Closing failed for ${failed.join('; ')}; close those by hand.` : ''].filter(Boolean).join(' ');
+        if (failed.length) try { notice(`The backlog drain could not close ${failed.length} issue(s); see ${own}.`, { stage: 'drain', item: own }); } catch { /* the result says it too */ }
+      } else {
+        why = 'The drain setting is off.';
+      }
+
+      const count = (name: string, subject: string, value: number) => ({ name, unit: 'issues', subject, kind: 'count', value });
+      emit({
+        outcome, why, mode: given.mode, asks, start, picks, hygiene, pending, closed, failed,
+        held: pick?.held ?? [], needs_shaping: pick?.needs_shaping ?? [], duplicates: pick?.duplicates ?? [],
+        judged: facts?.judged ?? [], not_judged: facts?.not_judged ?? [],
+        metrics: [
+          ...(given.step === 'fresh' ? [
+            count('sf.drain_proposed', own, picks.length),
+            count('sf.drain_close_proposed', own, hygiene.length),
+            ...picks.map(p => count('sf.drain_picked', `issue-${p.issue}`, 1)),
+          ] : []),
+          ...start.map(s => count('sf.drain_ordered', s.key, 1)),
+        ],
+      });
+    output_format:
+      type: object
+      properties:
+        outcome: { type: string, enum: ["off", proposed, nothing, ask, order, order_ask, answered] }
+        why: { type: string }
+        start: { type: array, description: 'The issues this run ordered: key, title, source, text and depends_on, as the order stage reads a member.' }
+        picks: { type: array }
+        judged: { type: array, description: 'The judgments made in this drain, which later drains read.' }
+      required: [outcome, why, start, picks, judged]

@@ -5,7 +5,8 @@ description: |
   base branch, so the land gate decides whether it lands. A work order is an item other
   items are part of: an order of several items, or an item a split cut into members. It
   starts each time a member lands or ends without landing, and does nothing while a
-  member is still open. It merges nothing and changes no branch.
+  member is still open. It merges nothing and changes no branch. When the order came
+  from an issue, it puts the report there and closes it.
 
 model: ['@reporter', medium]
 
@@ -13,6 +14,9 @@ inputs:
   ordered:
     result_of: order
     description: What the item's last order returned. Its `issue` is the issue the item was ordered from, where the order showed that the item is in work.
+  split:
+    result_of: split
+    description: What the last split of this item returned, when it was split. A member it kept for later is not an item yet, so the issue stays open.
   member:
     default: ""
     description: The key of the member whose ending started this run. The binding names it; nothing reads it but whoever reads the run.
@@ -47,6 +51,7 @@ display:
     - label: Hand on
       cards:
         - { title: Hand on, text: Hands a proposed branch to the land gate, icon: send, kind: script, covers: [end] }
+        - { title: Close the issue, text: "Closes the issue the order came from, with the report on it, once every member is done", icon: check, kind: script, covers: [close] }
 
 nodes:
   # The facts the engine holds: whether every member is done, whether this order was
@@ -212,3 +217,66 @@ nodes:
       ordered_by: ""   # start only
       ordered: $INPUTS.ordered
       label: $INPUTS.in_work_label
+  # The issue the order was taken from (an epic or a PRD a split cut into members) stays
+  # open while any member is, and closes here, once every member is done and the order is
+  # reported, and the split kept no member for later. A PRD gets the report and stays
+  # open for its verdict, as the split policy says. Otherwise it closes: `completed` when a member was delivered, `not_planned` when none was. The
+  # report goes on the issue first, so a member that was dropped is closed with its reason.
+  # A `proposed` order closes its issue through the proposed change, when it lands. With
+  # `member_issues: off` the issue is left as it is. Like the in-work label, this gates
+  # nothing: a step that fails is a notice.
+  - id: close
+    display: { label: Closes the issue the order came from }
+    depends_on: [end]
+    when: "$end.output.outcome == 'reported'"
+    runtime: bun
+    mutates_checkout: false
+    with:
+      ordered: $INPUTS.ordered
+      split: $INPUTS.split
+      read: $read.output
+      done: $end.output
+    script: |
+      import { emit, forge, input, notice } from 'archon:script';
+      const parse = (name: string) => { try { return JSON.parse(input(name) || 'null'); } catch { return null; } };
+      const ref = parse('ordered')?.issue ?? null;
+      const done = parse('done') ?? {};
+      const key = String(parse('read')?.key ?? '');
+      const split = parse('split');
+      const later = (split?.members ?? []).filter((m: any) => m.start === 'later').map((m: any) => String(m.key));
+      if (!ref || input('member_issues').trim() === 'off') {
+        emit({ outcome: 'none', said: ref ? 'member_issues is off, so the issue is left open.' : 'The order came from no issue.' });
+      } else if (later.length) {
+        // The split kept these for a ruling or a signal: they are not items, so the order
+        // reads as done without them. Nothing reports the order again when they finish.
+        const said = `The issue ${ref.repo.path}#${ref.number} stays open, because members the split kept for later have not started: ${later.join(', ')}. Close it by hand when they are done.`;
+        try { notice(said, { stage: 'order-done', item: key }); } catch { /* the result says it too */ }
+        emit({ outcome: 'none', said });
+      } else {
+        const delivered = (done.members ?? []).some((m: any) => m.ended === 'landed' || m.ended === 'split' || m.state === 'merged' || m.state === 'done');
+        const reason = delivered ? 'completed' : 'not_planned';
+        // A PRD stays open for its verdict, judged on real use after release (policy/split.md).
+        const prd = split?.kind === 'prd';
+        const marker = '<!-- software-factory:order-done -->';
+        try {
+          forge('workitem.comment.upsert', {
+            subject: { kind: 'issue', ref }, marker,
+            body: `${marker}\n\nEvery piece this issue was split into is done, ${prd ? 'so it stays open only for its verdict on real use' : 'so it is closed'}.\n\n${String(done.report ?? done.summary ?? '').trim()}`,
+          });
+          if (prd) emit({ outcome: 'reported', said: 'A PRD stays open for its verdict; the report is on it.' });
+          else {
+            forge('workitem.close', { ref, reason });
+            emit({ outcome: 'closed', said: reason });
+          }
+        } catch (error) {
+          const said = `Closing the issue ${ref.repo.path}#${ref.number} failed; close it by hand: ${(error instanceof Error ? error.message : String(error)).replace(/\s+/g, ' ').slice(0, 300)}`;
+          try { notice(said, { stage: 'order-done', item: key }); } catch { /* the result says it too */ }
+          emit({ outcome: 'failed', said });
+        }
+      }
+    output_format:
+      type: object
+      properties:
+        outcome: { type: string, enum: [none, closed, reported, failed] }
+        said: { type: string }
+      required: [outcome, said]

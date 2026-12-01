@@ -29,6 +29,11 @@ inputs:
 
 # The options every ask of this stage offers. The id an operator chooses decides what starts
 # next: the pack's asks-settled bindings name them.
+  shadows:
+    default: "off"
+    description: The pack setting of the same name. `on` runs this workflow's shadow judgments; `off` skips them.
+
+
 returns:
   node: end
   outcome: outcome
@@ -144,6 +149,37 @@ nodes:
       answers: $INPUTS.answers
       base: $base.output
       product_policy: $INPUTS.product_policy
+
+  # Shadow, since 2026-12-01: the simplify check runs beside the others and is recorded
+  # (sf.simplify_would_return), but verdict does not read it and nothing is returned for
+  # it. The review's own paragraph on what a change could do without still returns.
+  # Compared later with what the review returned before it moves into the verdict.
+  - id: simplify
+    include: simplify
+    depends_on: [base]
+    when: "$INPUTS.shadows == 'on'"
+    with:
+      item: $INPUTS.item
+      answers: $INPUTS.answers
+      base: $base.output
+      review_policy: $INPUTS.review_policy
+
+  - id: simplify-record
+    display: { label: Records the simplify check }
+    depends_on: [simplify]
+    runtime: bun
+    mutates_checkout: false
+    with:
+      simplify: $simplify.output
+    script: |
+      import { emit, input } from 'archon:script';
+      let s: { outcome?: string; findings?: unknown[] } = {};
+      try { s = JSON.parse(input('simplify') || '{}'); } catch { s = {}; }
+      emit({
+        outcome: s.outcome ?? 'unread',
+        findings: (s.findings ?? []).length,
+        metrics: [{ name: 'sf.simplify_would_return', unit: 'rounds', subject: null, kind: 'count', value: s.outcome === 'return' ? 1 : 0 }],
+      });
 
   - id: verdict
     include: verdict

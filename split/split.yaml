@@ -7,7 +7,9 @@ description: |
   another member waits until that one has landed. A member that waits on a ruling or a
   signal is kept in the result with what it waits on. Triage starts
   it on an item it judged `split`; an operator can start it on an epic or a PRD directly.
-  Reads the project, changes nothing in it.
+  Reads the project and changes nothing in it. With the setting `member_issues` on (not
+  set: on when the project has a tracker), it files each member it starts as an issue
+  in the tracker and orders the member from it.
 
 model: ['@planner', large]
 
@@ -26,6 +28,9 @@ inputs:
   earlier:
     result_of: split
     description: What the last split of this item returned, so members already started are not started again.
+  ordered:
+    result_of: order
+    description: What the item's last order returned. Its `issue` is the issue the item was ordered from, which each member's issue links to.
 
 # The engine defines the `asks` property of the result, so the `members` node's output format leaves it out.
 # A split that ends `waiting` with no ask shows the item as stopped in attention, with `why`.
@@ -44,7 +49,7 @@ display:
     - label: Split
       cards:
         - { title: Cut it into pieces, text: Decides how an item that is not one change is split, icon: scissors, kind: agent, covers: [cut] }
-        - { title: Start the pieces, text: Orders each piece that can start now as an item of its own, icon: inbox, kind: script, covers: [members] }
+        - { title: Start the pieces, text: "Orders each piece that can start now as an item of its own, filed as an issue when the project has a tracker", icon: inbox, kind: script, covers: [members] }
 
 nodes:
   - id: cut
@@ -119,6 +124,15 @@ nodes:
   # recording it again leaves the one link. It starts nothing: the `order-after-split`
   # binding starts the order stage on each member listed in `start`, and the order stage
   # takes a member once.
+  #
+  # With the setting `member_issues` (not set: on when the checkout's remote has a
+  # tracker), it also files each member that starts now as an issue, with the cut's title
+  # and brief, and orders the member from that issue. The marker on the issue's first line
+  # makes a second filing of the same member return the issue that exists. A member an
+  # earlier split already started keeps what it was started with, issue or text: the order
+  # stage takes a member once, so a new issue for it would never be built. A filing that
+  # fails orders the member as text, with a notice and a line in `why`: the issue shows the
+  # work, it does not gate it, so a tracker that fails must not stop the members.
   - id: members
     display: { label: Starts the pieces }
     depends_on: [cut]
@@ -127,9 +141,13 @@ nodes:
     with:
       cut: $cut.output
       land_on: $INPUTS.land_on
+      earlier: $INPUTS.earlier
+      ordered: $INPUTS.ordered
     script: |
-      import { emit, input, item, linkItem } from 'archon:script';
+      import { emit, forge, input, item, linkItem, notice } from 'archon:script';
       const cut = JSON.parse(input('cut'));
+      const parse = (name: string) => { try { return JSON.parse(input(name) || 'null'); } catch { return null; } };
+      const message = (error: unknown) => (error instanceof Error ? error.message : String(error)).replace(/\s+/g, ' ').slice(0, 300);
       const parent = item()?.item.key;
       if (!parent) throw new Error('split: the run is on no item, so its members cannot be part of one');
       const keyOf = (id: unknown) => `${parent}-${String(id).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')}`;
@@ -151,18 +169,65 @@ nodes:
       const start = members.filter((m: any) => m.start === 'now');
       // Each member that starts now is recorded as part of this run's own item.
       for (const m of start) linkItem({ kind: 'part_of', from: m.key });
+
+      // Members as issues. `issue` is the member's issue address, empty for a member
+      // ordered as text; `said` is each filing that did not happen and why.
+      const said: string[] = [];
+      const startedBefore = new Map<string, any>((parse('earlier')?.start ?? []).map((m: any) => [String(m.key), m]));
+      for (const m of start) m.issue = String(startedBefore.get(m.key)?.source ?? '');
+      const fresh = start.filter((m: any) => !startedBefore.has(m.key));
+      const setting = input('member_issues').trim();
+      let repo: any = null;
+      if (fresh.length && setting !== 'off') {
+        try {
+          const remotes = new TextDecoder().decode(Bun.spawnSync(['git', 'remote']).stdout).split('\n').map(r => r.trim()).filter(Boolean);
+          const name = remotes.includes('origin') ? 'origin' : remotes[0];
+          const url = name ? new TextDecoder().decode(Bun.spawnSync(['git', 'remote', 'get-url', name]).stdout).trim() : '';
+          const where = forge('resolve', { remote: url || null });
+          if (where.kind === 'resolved') repo = where.repo;
+          else if (setting === 'on') said.push('member_issues is on, but the checkout\'s remote has no tracker, so no issue was filed.');
+        } catch (error) {
+          said.push(`Could not tell whether the project has a tracker, so no issue was filed: ${message(error)}`);
+        }
+      }
+      if (repo) {
+        let partOf = `This is one piece of the larger item \`${parent}\`, which was split into members that are each built on their own.`;
+        const from = parse('ordered')?.issue;
+        if (from) {
+          try {
+            partOf = `Part of ${forge('workitem.view', { ref: from }).url}, which was split into members that are each built on their own.`;
+          } catch (error) {
+            said.push(`The issue \`${parent}\` came from could not be read, so the member issues do not link to it: ${message(error)}`);
+          }
+        }
+        for (const m of fresh) {
+          const marker = `<!-- software-factory:member ${m.key} -->`;
+          try {
+            m.issue = forge('workitem.create', { repo, title: m.title, body: `${marker}\n\n${m.brief}\n\n${partOf}`, marker }).workitem.url;
+          } catch (error) {
+            said.push(`Filing ${m.key} as an issue failed, so it is ordered as text; check the tracker for an issue whose first line is ${marker} before filing it by hand: ${message(error)}`);
+          }
+        }
+      }
+      for (const line of said) {
+        try { notice(line, { stage: 'split', item: parent }); } catch { /* the result says it too */ }
+      }
+
       emit({
         outcome: whole ? 'whole' : start.length ? 'split' : 'waiting',
         kind: cut.kind,
-        why: cut.why,
+        why: said.length ? `${cut.why}\n\n${said.join('\n')}` : cut.why,
         parent,
         land_on: landOn,
         landing: cut.landing,
         members,
-        // What the order stage is given for each member: its text is the whole work item.
+        // What the order stage is given for each member: the issue it was filed as, which
+        // the order reads as the item, or else its text, which is the whole work item.
         start: start.map((m: any) => ({
           key: m.key, title: m.title, depends_on: m.depends_on,
-          text: `# ${m.title}\n\n${m.brief}\n\nThis is one piece of the larger item \`${parent}\`, which was split into members that are each built on their own.`,
+          ...(m.issue
+            ? { source: m.issue }
+            : { text: `# ${m.title}\n\n${m.brief}\n\nThis is one piece of the larger item \`${parent}\`, which was split into members that are each built on their own.` }),
         })),
         sure: cut.sure,
         for_next: cut.for_next,

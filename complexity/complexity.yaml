@@ -13,6 +13,10 @@ inputs:
   judgment:
     result_of: triage
     description: What triage concluded about the item.
+  shadows:
+    default: "off"
+    description: The pack setting of the same name. `on` runs this workflow's shadow judgments; `off` skips them.
+
 
 # `observes: true`: its runs act on an item without being steps of it, so they never
 # stop, end or move the item, and never hide a stop on it.
@@ -36,6 +40,7 @@ display:
 
 nodes:
   - id: at_triage
+    when: "$INPUTS.shadows == 'on'"
     display: { label: Judges how complex it is }
     command: at-triage
     mutates_checkout: false
@@ -54,14 +59,19 @@ nodes:
   - id: end
     display: { label: Records the judgment }
     depends_on: [at_triage]
+    # Runs when shadows are off and the judgment was skipped, so the run ends `none` rather
+    # than failed with no successful node. A judgment that failed while on still fails here.
+    trigger_rule: all_done
     runtime: bun
     mutates_checkout: false
     with:
       triage: $at_triage.output
+      shadows: $INPUTS.shadows
     script: |
       import { emit, input, item } from 'archon:script';
       let said: any = null;
       try { said = JSON.parse(input('triage') || 'null'); } catch {}
+      if (input('shadows') === 'on' && !said) throw new Error('the complexity judgment returned nothing');
       const step = String(said?.complexity ?? '');
       const metrics = step ? [{ name: 'sf.complexity_at_triage', unit: 'items', subject: item()?.item.key ?? null, kind: 'count', value: 1 }] : [];
       emit({

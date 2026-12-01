@@ -11,7 +11,7 @@
 
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License: MIT" /></a>
-  <a href="https://github.com/coleam00/Archon/releases"><img src="https://img.shields.io/badge/Archon-0.17%2B-blue" alt="Archon 0.17+" /></a>
+  <a href="https://github.com/coleam00/Archon/releases"><img src="https://img.shields.io/badge/Archon-0.17.2%2B-blue" alt="Archon 0.17.2+" /></a>
   <a href="https://archon.diy/docs/"><img src="https://img.shields.io/badge/docs-archon.diy-blue" alt="Docs" /></a>
 </p>
 
@@ -48,7 +48,7 @@ You run it with your coding agent next to you. Claude Code, Codex or Pi sets it 
 
 For a person setting it up by hand. An agent follows [Guided setup](#guided-setup) instead.
 
-You need [Archon](https://github.com/coleam00/Archon) 0.17.0 or newer, a coding agent (Claude Code, Codex or Pi), the GitHub CLI signed in, and a project on GitHub with CI.
+You need [Archon](https://github.com/coleam00/Archon) 0.17.2 or newer, a coding agent (Claude Code, Codex or Pi), the GitHub CLI signed in, and a project on GitHub with CI.
 
 1. **Install the pack and the forge plugin:**
 
@@ -108,8 +108,8 @@ These are the agent's instructions. The person you set up for may be new to Arch
    - `archon skill add --pack dynamous-community/archon-software-factory ~` installs the factory's skill: where items are, what waits on the person, ordering and answering.
 
    Both write to `~/.claude/skills` and `~/.agents/skills`. Installing into the repository instead (`archon skill add`, run in the project) means committing the folders or ignoring them.
-9. **Project settings and policies.** Before you ask anything, tell the person in your own words what policies are, at least this: *a policy is a short document in the repository that tells one stage of the factory what your project expects, for example what a review must check, which tests a change needs, or which changes may merge without asking you. Every stage already follows the project's agent guidance (`AGENTS.md` or `CLAUDE.md`) and the pack's short defaults; a policy adds your own rules where those are not enough, and a `rulings.md` file records questions you have already answered so the factory stops asking them.* Then explain the [settings file](#policy-files-and-project-settings) that names the policies. Ask whether the project has internal documents the factory should follow, such as a review checklist, testing rules, a design or architecture document, or a list of decisions already made, and offer to point a policy at each one. Ask for the command that proves a change works (`validate_command`) only when the project has no CI: the land stage runs it then, and a project with CI does not need it. The file must be committed and pushed to take effect, so it goes in through a pull request. Say that none of this is needed to start: policies are easiest to write once the factory has asked a few questions, and the skill suggests them as you go.
-10. **Optional extras.** Mention [label intake](#label-intake-a-label-is-a-work-order) (a label on an issue orders it) and [the wake timer](#the-wake-timer), and set them up only when asked. Label intake needs Archon 0.17.2 or newer: Archon carries the GitHub plugin that watches for the label, so there is nothing to install.
+9. **Project settings and policies.** Before you ask anything, tell the person in your own words what policies are, at least this: *a policy is a short document in the repository that tells one stage of the factory what your project expects, for example what a review must check, which tests a change needs, or which changes may merge without asking you. Every stage already follows the project's agent guidance (`AGENTS.md` or `CLAUDE.md`) and the pack's short defaults; a policy adds your own rules where those are not enough, and a `rulings.md` file records questions you have already answered so the factory stops asking them.* Then explain the [settings file](#policy-files-and-project-settings) that names the policies. Ask whether the project has internal documents the factory should follow, such as a review checklist, testing rules, a design or architecture document, or a list of decisions already made, and offer to point a policy at each one. Ask for the command that proves a change works (`validate_command`) only when the project has no CI: the land stage runs it then, and a project with CI does not need it. Ask once whether split pieces should become GitHub issues, in plain words, for example: *when you order something large, such as a PRD or an epic, the factory cuts it into pieces and builds each one. Should each piece also become a GitHub issue, linked to the issue you ordered, so you get a backlog you can read and each pull request closes its piece's issue? Yes is the default, because the project has a tracker; no keeps the pieces inside Archon only, and you follow them with `archon workflow runs`.* Write `member_issues` (`on` or `off`) to the settings file only when they choose differently from the default (`off` here, or `on` for a project whose remote has no tracker). The file must be committed and pushed to take effect, so it goes in through a pull request. Say that none of this is needed to start: policies are easiest to write once the factory has asked a few questions, and the skill suggests them as you go. Then ask once about landing, in plain words, for example: *every ready change waits for you before it merges. The factory can instead merge the ones your land policy allows by itself, such as small changes with green checks that touch nothing you protect. We recommend starting with that off: the factory still judges every change against the policy and tells you, in each ask, what it would have done, so you can see whether you agree before you let it act. Turning it on later is one line, `land_gate: policy`, and turning it off again is the same line.* Leave `land_gate` unset unless they choose to turn it on now, and explain shadows in plain words, for example: *a shadow runs a new judgment or workflow beside the factory without letting it act: it records what it would have done, so you can compare that with what really happened before you turn it on. The pack ships a few, which we use to test behaviour before wiring it. Turn `shadows: on` if you want to test new edges or workflows before you build or extend your factory; they cost agent runs, so the default is off.* Leave `shadows` off unless they choose it; turning it on needs a land policy, because with none the gate asks every time. When they want one, offer to write the land policy with them: which checks must be green, how large a change may be, and which paths it must not touch.
+10. **Optional extras.** Mention [label intake](#label-intake-a-label-is-a-work-order) (a label on an issue orders it) [the wake timer](#the-wake-timer) and [draining the backlog](#drain-the-backlog), and set them up only when asked. For the drain, recommend `drain: shadow` first, so its lists can be read against what the person would have ordered. Label intake needs Archon 0.17.2 or newer: Archon carries the GitHub plugin that watches for the label, so there is nothing to install.
 11. **First order.** Explain what ordering does and how to watch it ([step 5](#5-order-an-item)), and offer to order a small issue to try it. Finish with a short summary in plain words: what was installed and where, what was changed in the repository, and what the person does next.
 
 The numbered steps below are the reference the guided setup draws on. A person can follow them by hand too.
@@ -128,7 +128,7 @@ On Windows, Archon recommends WSL2 for git worktrees and shell steps ([Archon on
 archon --version
 ```
 
-- **It prints a version.** It must be 0.17.0 or newer; if it is older, [update Archon](https://archon.diy/getting-started/updating/).
+- **It prints a version.** It must be 0.17.2 or newer; if it is older, [update Archon](https://archon.diy/getting-started/updating/).
 - **The command is not found.** Archon is a prerequisite and this pack never installs it. If you are an agent, present the install options as [Guided setup](#guided-setup) step 1 says and let the person choose before installing anything. The install instructions for macOS, Linux and Windows are at [archon.diy/getting-started/installation](https://archon.diy/getting-started/installation/).
 
 Then check that Archon can run an agent:
@@ -163,7 +163,7 @@ Then check the plugin and its credential for what the pack's stages call. Save t
 {
   "repo": { "host": "github.com", "path": "<owner>/<name>" },
   "operations": [
-    "actor.self", "workitem.view", "workitem.comments", "workitem.comment.upsert", "workitem.create",
+    "actor.self", "workitem.view", "workitem.comments", "workitem.comment.upsert", "workitem.create", "workitem.close",
     "workitem.assignee.add", "workitem.label.add", "workitem.label.remove",
     "pr.view", "pr.reviews", "pr.threads", "pr.review.submit", "pr.merge-state", "pr.merge", "pr.close",
     "checks.state", "checks.logs", "checks.commit", "attachment.put"
@@ -227,18 +227,18 @@ The command needs the project's base branch, the branch changes land on. It read
 
 The command prints what it wrote in four groups. Act on each:
 
-- **Run-ended bindings** and **asks-settled bindings**: register every one. The command prints an `archon trigger add '<file>'` line for each, close to a hundred of them. Run those lines, or register them in one go: every generated file except the order file and the three event files.
+- **Run-ended bindings** and **asks-settled bindings**: register every one. The command prints an `archon trigger add '<file>'` line for each, close to a hundred of them. Run those lines, or register them in one go: every generated file except the two fire-only files and the two event files.
 
   ```bash
-  p="~/.archon/bindings/<owner>/<name>/dynamous-community.archon-software-factory-<owner>-<name>-"
-  for f in "$p"*.json; do s="${f#"$p"}"; case "${s%-*}" in order|order-on-label|inspect-on-label|survey-on-opened) ;; *) archon trigger add "$f" ;; esac; done
+  p="$HOME/.archon/bindings/<owner>/<name>/dynamous-community.archon-software-factory-<owner>-<name>-"
+  for f in "$p"*.json; do s="${f#"$p"}"; case "${s%-*}" in order|drain|order-on-label|inspect-on-label) ;; *) archon trigger add "$f" ;; esac; done
   ```
 
-  Each file is named `<pack>-<owner>-<name>-<binding>-<digest>.json`. The loop takes the binding part of each name and skips the four that are exactly `order`, `order-on-label`, `inspect-on-label` and `survey-on-opened`; every other file is registered. In PowerShell, run the printed `archon trigger add` lines instead.
+  Each file is named `<pack>-<owner>-<name>-<binding>-<digest>.json`. The loop takes the binding part of each name and skips the four that are exactly `order`, `drain`, `order-on-label` and `inspect-on-label`; every other file is registered. In PowerShell, run the printed `archon trigger add` lines instead.
 
   Registering all of them can take several minutes. It is done when the loop returns; `archon trigger check` then lists them. A file is active as soon as it is added.
-- **Fire-only bindings**: one file, the order file (`...-order-<digest>.json`). Do not add it. You fire it by hand in step 5.
-- **Event bindings**: three files, `...-order-on-label-<digest>.json`, `...-inspect-on-label-<digest>.json` and `...-survey-on-opened-<digest>.json`. Do not add them with `archon trigger add`. Leave them unless you set up [label intake](#label-intake-a-label-is-a-work-order), which says what each is for. The command's own output tells you to add it to a sources file and start a server; that is the label intake setup, and nothing else needs it.
+- **Fire-only bindings**: two files, the order file (`...-order-<digest>.json`) and the drain file (`...-drain-<digest>.json`). Do not add them. You fire the order file by hand in step 5, and the drain file when you [drain the backlog](#drain-the-backlog).
+- **Event bindings**: two files, `...-order-on-label-<digest>.json` and `...-inspect-on-label-<digest>.json`. Do not add them with `archon trigger add`. Leave them unless you set up [label intake](#label-intake-a-label-is-a-work-order), which says what each is for. The command's own output tells you to add it to a sources file and start a server; that is the label intake setup, and nothing else needs it.
 
 Then check everything that is registered:
 
@@ -246,7 +246,9 @@ Then check everything that is registered:
 archon trigger check
 ```
 
-It prints every binding as JSON and exits nonzero when one has a problem; a binding with a problem has a non-empty `problems` list, and exit 0 means there are none. Fix that before ordering anything: one invalid file in the triggers directory refuses item runs on the whole install.
+`archon validate workflows` lists a `[stops]` warning on many of the pack's workflows: an outcome that starts nothing on the item, such as `built`, leaves it stopped when no binding picks it up. The pack's bindings pick each one up, so the warnings are expected once the bindings are registered.
+
+`archon trigger check` prints every binding as JSON and exits nonzero when one has a problem; a binding with a problem has a non-empty `problems` list, and exit 0 means there are none. Fix that before ordering anything: one invalid file in the triggers directory refuses item runs on the whole install.
 
 To pass a [run config](#the-run-config-a-binding-launches-with) with your model aliases to every start, add `--config <file>` to the `pack bindings` command.
 
@@ -359,6 +361,7 @@ Four things to know:
 | Answer an ask | `archon workflow answer --ref <ask ref> --choose <option> --text "why"` |
 | See where an item is | `archon workflow runs --item <key>` |
 | Order an item | `archon trigger fire --config <the order file> --input key=issue-123 --input source=<issue URL>` |
+| Put an urgent item or work order first | `archon workflow priority --item <key>` (`--clear` takes it back) |
 | Watch it in a browser | `ARCHON_TRIGGER_HOST=<host> archon serve`, then the Factory section of the Console |
 | Stop new work for a while | `archon hold set`, then `archon hold lift` |
 
@@ -412,18 +415,20 @@ Everything in this section has a working default. Change a setting when its "cha
 
 | Alias | Role | Falls back to |
 |---|---|---|
-| `@judge` | Triage's judgment, the admit and complexity shadows, the land gate, the landed check, and the recommendation when an item's rounds are used up | `medium` |
+| `@judge` | Triage's judgment, the judgment of each issue in a backlog drain, the complexity shadow, the landed check, and the recommendation when an item's rounds are used up | `medium` |
+| `@land-gate` | The land gate: whether a change may merge without asking you | `large` |
 | `@link` | The link stage: whether an item can be built now, and how it relates to other work | `medium` |
 | `@planner` | Plan, and the split | `large` |
 | `@builder` | Build, and every fix round | `large` |
 | `@reviewer` | The review: is the change right against the item | `large` |
 | `@test-checker` | The test check: do the tests the change adds earn their place | `large` |
 | `@product-reviewer` | The product review: is the change right for the product's users | `large` |
+| `@simplifier` | The simplify check: what the change could do without. Runs in `inspect`; in the factory's own checks it is recorded only, for now | `large` |
 | `@verdict` | Merging the three check reports into one verdict | `medium` |
 | `@host` | Reading what the host's own checks and reviews say | `large` |
 | `@lander` | The land stage | `medium` |
 | `@reporter` | Writing the report on the pull request, and the report of a work order that is done | `medium` |
-| `@manager` | The discoveries drain, and the attend stage's advice | `large` |
+| `@manager` | The discoveries drain, the backlog drain's choice of what to take now, and the attend stage's advice | `large` |
 
 **How.** Define aliases for the whole install:
 
@@ -440,9 +445,10 @@ Copy the file you choose to a file of your own and give the copy to `--config` o
 | Role | Recommendation | Reason |
 |---|---|---|
 | `@planner`, `@builder` | Your strongest coding model | The plan and the first build decide how many rounds follow. A weaker model here costs more in fix rounds than it saves. |
-| `@manager` | Your strongest model | It decides what becomes new work in the project's tracker, and it runs at most once per landed change. The attend stage runs on it once for each run that leaves asks. |
-| `@reviewer`, `@test-checker`, `@product-reviewer` | A strong model from a different provider than the builder | A check that shares the builder's model tends to share its blind spots. The bench results behind each model are in the file's comments. |
+| `@manager` | Your strongest model | It decides what becomes new work in the project's tracker, and it runs at most once per landed change. The attend stage runs on it once for each run that leaves asks, and the backlog drain once for each drain. |
+| `@reviewer`, `@test-checker`, `@product-reviewer`, `@simplifier` | A strong model from a different provider than the builder | A check that shares the builder's model tends to share its blind spots. The bench results behind each model are in the file's comments. |
 | `@host` | A strong model | It reads CI logs and review comments and decides what goes back to the builder. |
+| `@land-gate` | Your strongest model | Once the gate acts on its decision, a wrong one merges a change into the branch everyone builds on. |
 | `@judge`, `@link` | A mid-size model | Short judgments from a policy and a few facts. They run often. |
 | `@verdict` | A mid-size model | It merges the three check reports into one verdict. |
 | `@lander`, `@reporter` | Leave unset | The medium tier does this work. |
@@ -477,7 +483,7 @@ An item keeps the config its most recent run started with, so editing the file c
 
 **What it does.** What a stage holds a change to is not in its prompt. Each stage reads the pack's default in [`policy/`](policy/) first, then the project's own file when the project names one, and the project's line wins where they differ.
 
-**Default.** No project policy, no `validate_command` and no `in_work_label`; `land_gate` is `shadow`. The pack's defaults are short on purpose: a project with no policy of its own is held to its own guidance, the agent guidance file at its root and the documents that file points to.
+**Default.** No project policy, no `validate_command` and no `in_work_label`; `land_gate` is `shadow`; `shadows` and `drain` are `off`; `drain_size` is 3; `member_issues` is not set, so split pieces are filed as issues when the project has a tracker. The pack's defaults are short on purpose: a project with no policy of its own is held to its own guidance, the agent guidance file at its root and the documents that file points to.
 
 **Change it when** the factory keeps asking something your maintainers have already decided, holds changes to the wrong bar, or should land some changes without asking.
 
@@ -505,15 +511,21 @@ The paths are examples. Create each file before you name it, or leave its key ou
 | `host_policy` | Which checks a change needs that the host does not start by itself, and how to start them | Host round |
 | `land_policy` | Which ready changes may land without an ask, how a change is merged, what must hold after | Land gate, land, landed check |
 | `discoveries_policy` | What maintainers want filed from what agents notice | Discoveries drain |
-| `admit_policy` | Which items may start without an operator being asked | Triage's admit shadow. Recorded; nothing acts on it. |
+| `admit_policy` | Which items may start without an operator being asked | The backlog drain with `drain: auto`: a pick the policy reserves is asked about, not ordered. No policy reserves every pick. |
+| `drain_policy` | What the backlog drain should take now and what never, or which direction document and open epics say so | The backlog drain |
 | `attend_policy` | What an agent may do with an ask: which are always the operator's, which kinds it may answer alone, the rulings already made | The attend stage. It advises; nothing acts on its answers. |
 | `validate_command` | Not a document: the command that proves a change works, run from the project's root | The land stage when the project has no host |
 | `in_work_label` | Not a document: the label an issue carries while its item is in work | The order stage, and every stage that ends an item |
 | `land_gate` | Not a document: `shadow` (the default) or `policy`. Whether the land gate acts on the land policy | Land gate |
+| `reviewers` | A JSON list of forge logins, such as `["octocat"]`: who may start a review of a pull request by putting the `factory-review` label on it. Empty: label reviews are off. A review started by hand is not affected | Inspect |
+| `shadows` | Not a document: `off` (the default) or `on`. Whether the factory runs its shadows: judgments and workflows that run beside the factory and record what they would have done, to test behaviour before it is turned on (complexity, attend's advice, the simplify check, and the backlog drain as a shadow when `drain` is `off`). Use it to test new edges or workflows before you build or extend your factory | Complexity, attend, check, drain |
+| `drain` | Not a document: `off` (the default), `shadow`, `ask` or `auto`. What the [backlog drain](#drain-the-backlog) does with its list: nothing runs, record it, ask you to approve it, or order its picks itself except the ones the admit policy reserves | Drain |
+| `drain_size` | Not a document: how many issues one drain may pick, and so order. Default 3 | Drain |
+| `member_issues` | Not a document: `on` or `off`. Whether each piece a split orders is filed as an issue too. Not set: `on` when the checkout's remote has a tracker, `off` otherwise ([items that are not one change](#items-that-are-not-one-change)) | Split, order done |
 
 Two settings matter most:
 
-- **`land_policy` and `land_gate`.** A land policy names which ready changes may land by themselves, for example by size, by green checks and by paths the change must not touch, and what must hold on the branch after a landing. The land gate judges every ready change against it. With `land_gate: shadow`, the default, nothing acts on that judgment: the gate asks an operator before every merge, and the ask's context says what the policy would have done ("the land policy would have landed this without asking", or "would have asked, because ..."). The gate's result carries the same as `would` (`land` or `ask`), and the metric `sf.landgate_would_land` counts it, so you can compare the policy with your own answers before you trust it. Set `land_gate: policy` to let it act: a change the policy lets land then starts the land stage with no ask. The landed check reads the policy's after-landing part either way.
+- **`land_policy` and `land_gate`.** A land policy names which ready changes may land by themselves, for example by size, by green checks and by paths the change must not touch, and what must hold on the branch after a landing. Protected paths are written in the policy itself, as a list of what a change must not touch (a database schema, a public API, CI workflows, a folder); there is no separate setting for them, and the gate judges each one by reading the change. The land gate judges every ready change against it. With `land_gate: shadow`, the default, nothing acts on that judgment: the gate asks an operator before every merge, and the ask's context says what the policy would have done ("the land policy would have landed this without asking", or "would have asked, because ..."). The gate's result carries the same as `would` (`land` or `ask`), with `failed`, the policy lines that did not hold, each named as the policy names it, and the metric `sf.landgate_would_land` counts it, so you can compare the policy with your own answers before you trust it. Set `land_gate: policy` to let it act: a change the policy lets land then starts the land stage with no ask. The landed check reads the policy's after-landing part either way.
 - **Rulings.** Keep a file named `rulings.md` beside your policy files: one entry per question your maintainers have already answered, with the answer. Every stage reads it before it leaves an ask, and a question a ruling answers is not asked again. [`policy/rulings.md`](policy/rulings.md) says how it is kept.
 
 For an example from a mature project, see [Archon's own policy files](https://github.com/coleam00/Archon/tree/dev/.archon/factory/policy).
@@ -571,9 +583,7 @@ Things to know before you rely on it:
 - **The forge plugin must support `workitem.label.added`.** Check it with `archon forge check` as in step 2 of the setup.
 - Each start is an ordinary binding start, so the `order` capacity and the run limit decide when it runs.
 
-**A label on a pull request asks for a review.** The generated `...-inspect-on-label-<digest>.json` file is a second binding for the same `bindings` array: adding the label `factory-review` to a pull request starts [`inspect`](#review-someone-elses-pull-request) on the item `pr-<number>`, which posts its report on the pull request and changes nothing in it. The same rules hold: only adding the label counts, once per add. `archon trigger check` says when a binding is not observed.
-
-**Every new issue can be judged as a shadow.** The generated `...-survey-on-opened-<digest>.json` file is a third binding for the same `bindings` array. With it, each newly opened issue is judged once by the survey stage on the item `survey-<number>`: triage's judgment, and for an issue that should be built, whether the admit judgment would have started it with no operator. It starts nothing and writes nothing on the issue; it is a measurement, read with `archon metrics sf.admit_would_start`. Leave it out unless you want that measurement: each new issue costs one judgment.
+**A label on a pull request asks for a review.** The generated `...-inspect-on-label-<digest>.json` file is a second binding for the same `bindings` array: adding the label `factory-review` to a pull request starts [`inspect`](#review-someone-elses-pull-request) on the item `pr-<number>`, which posts its report on the pull request and changes nothing in it. Only a login named in the project's `reviewers` file starts a review this way; a label put on by anyone else is read and refused, and nothing is reviewed. With no `reviewers` file, label reviews are off. The same rules hold: only adding the label counts, once per add; to review a pull request again after its author pushes, remove the label and add it again. `archon trigger check` says when a binding is not observed.
 
 **On an install that receives webhooks,** the same binding object goes into the same `bindings` array of a source with `webhookSecretEnv`, and a server started with `ARCHON_TRIGGER_HOST=<host-id>` starts the runs. Archon's guide covers the server side: [configure GitHub event starts](https://archon.diy/guides/workflow-triggers/#configure-github-event-starts).
 
@@ -646,7 +656,8 @@ Remove and install the job again after you change its `PATH`, after `brew upgrad
 |---|---|
 | Order, triage, link, plan, split, land gate, landed check | 3 each |
 | Build, check, host round | 5 each; catchup shares the host round's slots |
-| Discoveries drain, close, order-done, attend, complexity, survey, inspect | 2 each |
+| Discoveries drain, close, order-done, attend, complexity, inspect | 2 each |
+| Backlog drain | 1 |
 | Land | 1 |
 
 **Change it when** the machine or your provider limits cannot carry the defaults, or when you want a slower factory while you measure it. Leave land at 1: one landing at a time means the second change is read against a branch that already has the first.
@@ -708,7 +719,36 @@ archon workflow run dynamous-community/archon-software-factory:inspect --input c
 
 ## Beyond one item
 
-One item is one change. These cover bigger work, items that depend on each other, and how a change gets to its branch.
+One item is one change. These cover bigger work, items that depend on each other, how a change gets to its branch, and choosing what to take from the backlog.
+
+<details>
+<summary><b>Drain the backlog</b></summary>
+<a name="drain-the-backlog"></a>
+
+**What it does.** The `drain` stage chooses which of the project's open issues the factory should take now, in what order, and which to hold. It reads the open issues on the forge (up to 300, most recently updated first), leaves out every issue already ordered (an item `issue-<number>`), and reads the judgments already made of each issue. It judges each issue that has none yet, the way triage judges one item, up to 20 a drain; the rest are judged by later drains. Then one agent ranks the batch against the project's drain policy and the documents it points to, such as a direction document or open epics. Its result lists the picks, each with why now, why before the others and its size; the strong candidates it held, with why; what needs a maintainer first; duplicates; and, as backlog hygiene, the open issues judged to close, decline or deprecate.
+
+**What it does with the list** is the `drain` setting:
+
+| `drain` | What happens |
+|---|---|
+| `off` (default) | Nothing runs, unless `shadows` is `on`, which runs it as `shadow`. |
+| `shadow` | The list is recorded in the result and as metrics. Nothing is ordered or closed. |
+| `ask` | One ask with the picks, and a second with the issues to close when there are any. `approve` orders the picks as one work order, or closes the listed issues with the reason written on each. `edit`, or an answer in your own words, names the changes; the drain applies them and acts without asking again. `skip` does nothing. |
+| `auto` | It orders its picks itself, except a pick the [admit policy](#policy-files-and-project-settings) reserves (a protected path, an unsettled question, a direction call), which goes into an ask. With no admit policy every pick is reserved, so `auto` asks as `ask` does. Issues to close are only ever closed on an answer. Not meant to be on for a real project yet. |
+
+`drain_size` (default 3) is how many issues one drain may pick. An ordered pick becomes a member of the drain's item, like a member of any work order: it goes through order, triage and the rest, and the [order-done stage](#when-a-work-order-is-done) reports the drain when the last one is done.
+
+**How.** Set `drain` (and `drain_policy`, when the project has one) in the [settings file](#policy-files-and-project-settings), then fire the drain file `archon pack bindings` wrote, with a new key for each drain:
+
+```bash
+archon trigger fire --config ~/.archon/bindings/<owner>/<name>/dynamous-community.archon-software-factory-<owner>-<name>-drain-<digest>.json --input key=drain-$(date +%Y-%m-%d)
+```
+
+The drain's run and its asks are on that item: `archon workflow runs --item drain-<date>`. Register the `order-after-drain` and `drain-after-answers` files with the others; the loop in step 4 does. A drain is not started on a timer: a tick is about no item, and a drain needs one. Run the command above from your own scheduler (cron, a launchd job) with the dated key when you want it regular.
+
+**Measure it.** `archon metrics sf.drain_picked` counts the issues drains picked, one record per issue, and `sf.drain_ordered` the ones a drain ordered. [`evals/drain`](evals/drain/) has a backtest: what a drain would have picked on a past date, against what the maintainers ordered in the three days after.
+
+</details>
 
 <details>
 <summary><b>Items that are not one change</b></summary>
@@ -723,6 +763,10 @@ Triage ends `narrow` when part of an item should not be built: the smaller part 
 | `waiting` | Nothing. Every member waits on a ruling or a signal. |
 
 A split's members are the members of a work order: each is recorded as part of the item and ordered like any other item. A member whose only reason to wait is another member is a work item from the start, with its brief: it is ordered with that dependency, the link stage holds it ([items that wait](#items-that-wait)), and it goes on by itself when the other lands. A member that waits on a ruling or a signal starts later and has no brief yet. It stays in the run's result with what it waits on (`archon workflow get <run-id> --json`). A ruling is an ask on the item, and answering it starts the split again, which starts the member. Nothing watches a signal: start the split again when it has happened.
+
+**Pieces as issues.** With `member_issues` on, which it is when the setting is not set and the checkout's remote has a tracker, the split files each member that starts now as an issue: the member's title, its brief, and a link to the issue the split item came from, or the item's key when it came from none. The forge has no sub-issue operation, so the link is that line in the body. The member is then ordered from its issue, so its item reads the issue and its pull request closes it. The first line of each issue is a marker, `<!-- software-factory:member <member key> -->`, so a split that runs again gets the issue that exists rather than a second one; a member an earlier split already started keeps what it was started with. When an issue cannot be filed, the member is ordered as text, as with the setting off, and the split says so in its result's `why` and in a notice: an issue shows the work and does not hold it up. With `member_issues: off` members are work items inside Archon only.
+
+The issue the split item came from stays open while its members work. When the last one is done and the order is reported, [order done](#when-a-work-order-is-done) writes the report on that issue, dropped members with their reason, and closes it, except a PRD, which stays open for its verdict. It stays open with a notice, when the split kept members for later.
 
 To split an epic or a PRD without triage, start the stage on its item. With the bindings registered, its outcome starts what the table says.
 
@@ -774,6 +818,8 @@ When no member is open, it runs once. An agent (`@reporter`) reads the order and
 | `proposed` | The report is written, and the branch the members landed on together is proposed against the project's base branch as one change, with the report as its description. | The land gate, on the work order's item, with the base branch as the branch the change lands on. |
 | `already` | An earlier run reported this order. | Nothing. |
 | `unknown` | No member is open, but the engine could not read one member's state. | Nothing. |
+
+When the order was taken from an issue, as an epic or a PRD that was split is, a `reported` order also puts the report on that issue and closes it: completed when a member was delivered, not planned when none was. A PRD gets the report and stays open, because its verdict is judged on real use after release ([`policy/split.md`](policy/split.md)). It leaves the issue open, with a notice, when the split kept members for later, since those are not members yet, and when `member_issues` is `off`. A `proposed` change says in its description that it closes the issue, a PRD's excepted, so the issue closes when it lands.
 
 Read the report in the run's result (`archon workflow get <run-id> --json`, under `terminal_record.returns.value.report`). One line of it is a notice: `archon workflow attention --watch --notices` prints it, and `archon workflow attention --notices --since 1d` lists it afterwards. It is not an ask, because it asks nothing.
 
@@ -891,7 +937,7 @@ Work through these in order, from the project's checkout.
 3. **The hold is set.** `archon workflow status` says so. Lift it with `archon hold lift`.
 4. **A binding is broken or missing.** `archon trigger check` exits nonzero and names the file. `archon pack graph dynamous-community.archon-software-factory` shows every arrow between stages, whether it is active on this install, and which outcomes start nothing.
 5. **The item waits on another item.** Its last link run ended `waiting`. The item read lists what it depends on under `Links`, and the run's result names it in `waits_on`. See [items that wait](#items-that-wait).
-6. **The item stopped, or it is finished.** `archon workflow attention` lists an item as `stopped`, with the stage, the outcome and one line of why, when its last run ended where nothing starts and left no ask: an order that was `refused`; a plan that ended `stop`; a split that ended `waiting`; a host round that ended `waiting`; a link run that ended `none`; a close step that ended `reshape` or `not_closed`. It needs an operator, takes no answer, and stays listed until a run starts on the item again. An item that is finished is not listed: each stage declares the outcomes that finish its item (`returns.ends`). Those are an order that ended `work_order`, a split that ended `split`, a link run that ended `dropped` and a close step that ended `dropped`. The stages that only observe an item (`observes: true`: attend, complexity, landed, inspect, survey, order-done) never stop, end or move it, whatever they end with. A link run that ended `waiting` is not listed either: the item holds a `depends_on` the engine counts as a wait, and it is woken when what it waits on ends. Read any run's result with `archon workflow get <run-id> --json`.
+6. **The item stopped, or it is finished.** `archon workflow attention` lists an item as `stopped`, with the stage, the outcome and one line of why, when its last run ended where nothing starts and left no ask: an order that was `refused`; a plan that ended `stop`; a split that ended `waiting`; a host round that ended `waiting`; a link run that ended `none`; a close step that ended `reshape` or `not_closed`. It needs an operator, takes no answer, and stays listed until a run starts on the item again. An item that is finished is not listed: each stage declares the outcomes that finish its item (`returns.ends`). Those are an order that ended `work_order`, a split that ended `split`, a link run that ended `dropped`, a close step that ended `dropped`, and a backlog drain that ended `off`, `proposed`, `nothing`, `order` or `answered`. The stages that only observe an item (`observes: true`: attend, complexity, landed, inspect, order-done) never stop, end or move it, whatever they end with. A link run that ended `waiting` is not listed either: the item holds a `depends_on` the engine counts as a wait, and it is woken when what it waits on ends. Read any run's result with `archon workflow get <run-id> --json`.
 7. **Its stage is full.** The item read says what the start waits behind. See [how many items run at once](#how-many-items-run-at-once).
 8. **A start was admitted and nothing runs it.** The item read shows its state as `unowned`. Run it once with `archon trigger execute <request-id> --host <host-id>`.
 9. **A run on the item lost its process.** One run of a stage works an item at a time, so a dead run holds the item. The item read says when a run's owner is gone and prints `archon workflow resume <run-id>` and `archon workflow abandon <run-id>`.
@@ -962,10 +1008,11 @@ Items that were under way keep their history. A stage that was waiting on an ask
 - **A link run that ends `fold` or `dropped` starts nothing.** `fold` leaves an ask; `dropped` ends the item.
 - **A work order's last stage is not measured yet.** Since 2026-11-26 the [order-done stage](#when-a-work-order-is-done) reports a work order when its last member is done, and proposes a shared branch against the base branch. It has run on scratch orders only: the report on members that landed on the base branch. The path from a shared branch to a merged change has not run on a real order. Not tried either: `send-back` on the land gate's ask for such a change, which starts a builder on the work order's item in a checkout cut from the shared branch. And a member ended by hand, or one ordered into an order that was already reported, starts no report.
 - **The label orders one item.** `depends_on` and `items` reach the order stage only through an order file.
-- **Nothing enters on its own.** Every item starts because an operator ordered it, by hand or with the label. As a shadow, since 2026-11-26, the `survey-on-opened` binding judges every newly opened issue once, on the item `survey-<number>`: triage's judgment, and for one that should be built, whether the admit judgment would have started it with no operator (`sf.admit_would_start`, `sf.admit_would_ask`, and `sf.admit_no_policy` when the project names no admit policy). It starts nothing and writes nothing on the issue. What settles it is what the maintainers then did with each issue: ordered it, closed it, or left it. An earlier measure, on items an operator had already ordered, could not answer that.
+- **Nothing enters on its own by default.** Every item starts because an operator ordered it: by hand, with the label, or by approving a [backlog drain](#drain-the-backlog)'s list. `drain: auto` lets a drain order its own picks; it is not meant to be on for a real project yet. Since 2026-12-01 a drain records what it proposed (`sf.drain_proposed`, and `sf.drain_picked` for each issue it picked), so its picks can be compared with what the maintainers then ordered ([`evals/drain`](evals/drain/)). It replaced the survey stage and triage's admit shadow: the admit judgment asked of one issue whether it was safe to start, and on 141 new issues said start for 65, of which the maintainer ordered 1. What to take is a choice among issues, so the drain makes it over the batch.
 - **Rounds that run out over one small finding still ask.** When the check or host rounds are used up, the ask is raised whatever is left, even a fix of a few lines. As a shadow, since 2026-11-30, the agent that writes that ask also records whether one more round, narrowed to the findings left, would have settled it without asking ([`.shared/last-round.md`](.shared/last-round.md)): `last_round` in the stage's result, counted as `sf.last_round_would_narrow`. The ask does not show it. What settles it is the operator's answer to each such ask and what the round after it changed: a `narrowed-round` that the operator answered with one more round (or a send-back carrying every finding), followed by a round that changed about the lines it expected and was approved.
 - **There is no shorter path for simple work.** Every item that is built goes through plan, build and the full check rounds. As of 2026-11-25 the `complexity` shadow judges how complex an item is to get right (`plain`, `ordinary` or `involved`, defined in [`.shared/complexity.md`](.shared/complexity.md)): after triage, from the item alone, with what a shorter path could skip. It starts nothing and acts on nothing; it is counted as `sf.complexity_at_triage`, to find out whether a triage-time judgment can be trusted to route an item onto a shorter path. The comparison that settles it is against outcomes: for each item, what its later check rounds actually found that a shorter path would have skipped.
-- **The drain files only on a tracker.** The discoveries drain starts when a change has landed and decides what should become a work item. It files what is worth a maintainer's attention now, however many or few that is, and holds or drops the rest with a reason; its result says where each was filed. With no tracker it writes nothing and an operator files them.
+- **Split pieces become issues only on a tracker.** With `member_issues` not set, a split files its pieces as issues when the checkout's remote has a tracker, and orders them as text when it has none.
+- **The discoveries drain files only on a tracker.** The discoveries drain starts when a change has landed and decides what should become a work item. It files what is worth a maintainer's attention now, however many or few that is, and holds or drops the rest with a reason; its result says where each was filed. With no tracker it writes nothing and an operator files them.
 - **A split member that waits on a ruling or a signal starts only when the split runs again,** by an answer or by hand. A member that waits on another member starts by itself. The members' landing branch reaches them as `land_on`; the split does not create the branch or record it on the item.
 - **Changes built side by side can conflict.** A change that was ready stops merging when a sibling lands first. The land gate names the other open changes that touch the same files and the order it would land them in; nothing brings the later one up to date before its land is refused and it goes back to its builder. Nothing builds members of one work order on the same files one after the other yet: the link stage names the ones it would build first as a shadow (`would_follow`), and the order-done report sets that beside the conflicts that happened. It acts once it names most of the pairs that conflicted and few that did not. (The landed check used to name such siblings as a shadow. It named one in 41 runs and missed six of seven real conflicts, so it was removed.)
 - **The landing branch is enforced at the merge, not before it.** `land_on` reaches every stage, and the land stage merges only a change proposed against it: one proposed against another branch stops with an ask. Unless an operator records the branch on the item first ([landing branch](#landing-branch-and-work-that-is-part-of-a-larger-item)), the engine cuts the first worktree from the base branch, and only the build prompt moves the builder onto `land_on`. When the land stage merges through the forge, the engine records the merge and the branch on the item, so later work on the item is cut from it.

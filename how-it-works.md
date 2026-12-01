@@ -1,9 +1,9 @@
 ---
 groups:
   - name: Intake
-    blurb: Order, triage, split and link, and surveying new issues
+    blurb: Order, triage, split and link, and draining the backlog
     kind: intake
-    stages: [order, triage, split, link, complexity, survey]
+    stages: [drain, order, triage, split, link, complexity]
   - name: Plan and build
     blurb: Plan, then build
     kind: build
@@ -36,6 +36,7 @@ You are asked only when a decision is yours. Each ask comes with its options, wh
 
 - **A work order.** Handed to the factory by an operator: one item, or several that belong together.
 - **A label (optional).** Once label intake is set up, adding the `factory` label to an issue orders it.
+- **A drain (optional).** The drain stage chooses which open issues to take now and in what order. It records the list, asks you to approve it, or orders it, as the `drain` setting says.
 - **Found by agents.** Noticed outside their own task, and filed as new work after a change lands.
 
 ## Triage
@@ -91,7 +92,7 @@ The host round reads what the project's own CI and the reviewers on the pull req
 - **Landed check.** Looks at the branch after the landing, and starts a fix when the change broke it.
 - **Discoveries.** What the agents noticed along the way becomes new work.
 - **Close.** A change you dropped is closed with your reason; one you sent back to shaping is closed too, its branch kept, and the item waits to be shaped again.
-- **Order done.** When the last member of a work order is done, the order is reported: each member and how it ended. Members that landed together on a branch of their own are proposed against the base branch as one change, which goes to the land gate.
+- **Order done.** When the last member of a work order is done, the order is reported: each member and how it ended. An issue the order came from gets the report and is closed; a PRD stays open for its verdict. Members that landed together on a branch of their own are proposed against the base branch as one change, which goes to the land gate.
 
 ## You
 
