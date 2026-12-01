@@ -412,7 +412,8 @@ Everything in this section has a working default. Change a setting when its "cha
 
 | Alias | Role | Falls back to |
 |---|---|---|
-| `@judge` | Triage's judgment, the admit and complexity shadows, the land gate, the landed check, and the recommendation when an item's rounds are used up | `medium` |
+| `@judge` | Triage's judgment, the admit and complexity shadows, the landed check, and the recommendation when an item's rounds are used up | `medium` |
+| `@land-gate` | The land gate: whether a change may merge without asking you | `large` |
 | `@link` | The link stage: whether an item can be built now, and how it relates to other work | `medium` |
 | `@planner` | Plan, and the split | `large` |
 | `@builder` | Build, and every fix round | `large` |
@@ -443,6 +444,7 @@ Copy the file you choose to a file of your own and give the copy to `--config` o
 | `@manager` | Your strongest model | It decides what becomes new work in the project's tracker, and it runs at most once per landed change. The attend stage runs on it once for each run that leaves asks. |
 | `@reviewer`, `@test-checker`, `@product-reviewer` | A strong model from a different provider than the builder | A check that shares the builder's model tends to share its blind spots. The bench results behind each model are in the file's comments. |
 | `@host` | A strong model | It reads CI logs and review comments and decides what goes back to the builder. |
+| `@land-gate` | Your strongest model | Once the gate acts on its decision, a wrong one merges a change into the branch everyone builds on. |
 | `@judge`, `@link` | A mid-size model | Short judgments from a policy and a few facts. They run often. |
 | `@verdict` | A mid-size model | It merges the three check reports into one verdict. |
 | `@lander`, `@reporter` | Leave unset | The medium tier does this work. |

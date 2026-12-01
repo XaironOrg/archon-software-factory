@@ -7,7 +7,7 @@ description: |
   the ask and the result say what the policy would have done. `policy`: a change the
   policy lets land starts the land stage with no ask.
 
-model: ['@judge', medium]
+model: ['@land-gate', large]
 
 inputs:
   item:

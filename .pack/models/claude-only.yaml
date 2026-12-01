@@ -10,5 +10,6 @@ aliases:
   '@product-reviewer': { provider: claude, model: opus }
   '@host': { provider: claude, model: opus }
   '@judge': { provider: claude, model: sonnet }
+  '@land-gate': { provider: claude, model: opus }
   '@link': { provider: claude, model: sonnet }
   '@verdict': { provider: claude, model: sonnet }
