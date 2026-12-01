@@ -86,16 +86,16 @@ inputs:
       operator every time, and its ask, its result and the metric
       `sf.landgate_would_land` say what the policy would have done. `policy`: a
       change the policy lets land starts the land stage with no ask.
-  reviewers:
+  maintainers:
     section: Policies
     file: true
     default: ""
     description: >-
-      Path to a JSON list of the forge logins allowed to start a review by putting the
-      `factory-review` label on a pull request, such as ["octocat"]. A label put on by
-      anyone else starts nothing beyond reading who put it. Empty means no one: label
-      reviews are off until the project names its reviewers. A review started by hand is
-      not affected.
+      Path to a JSON list of the forge logins allowed to start factory work with a label,
+      such as ["octocat"]: ordering an issue with the `factory` label, and a review of a
+      pull request with the `factory-review` label. A label put on by anyone else starts
+      nothing beyond reading who put it. Empty means no one: both labels are off until the
+      project names its maintainers. Work started by hand is not affected.
   shadows:
     type: enum
     values: ["off", "on"]

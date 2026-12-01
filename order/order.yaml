@@ -51,6 +51,9 @@ inputs:
   ordered_by:
     default: ""
     description: The forge login of whoever ordered the item. The label binding sets it to who added the label. An order by hand leaves it empty, and the issue is assigned to the account the factory acts as.
+  maintainers:
+    default: ""
+    description: The pack setting of the same name. A label order from a login not in it is refused.
   earlier:
     result_of: order
     description: What the last order on this item returned. An order that names no work is the item's last order again.
@@ -92,6 +95,8 @@ nodes:
       items: $INPUTS.items
       members: $INPUTS.members
       earlier: $INPUTS.earlier
+      ordered_by: $INPUTS.ordered_by
+      maintainers: $INPUTS.maintainers
     script: |
       import { emit, forge, input, item, linkItem, recordLanding } from 'archon:script';
       const parse = (name: string) => { try { return JSON.parse(input(name) || 'null'); } catch { return null; } };
@@ -123,8 +128,17 @@ nodes:
         outcome, item: '', land_on: order?.land_on ?? '', part_of: order?.part_of ?? '', depends_on: order?.depends_on ?? [],
         why: '', order, members, start: [], issue: null, ...more,
       });
+      // A label orders work only for a login the project names in its maintainers file:
+      // anyone who can label could otherwise spend the project's agent runs. An order by
+      // hand names no one and is not checked.
+      const by = input('ordered_by').trim();
+      const file = input('maintainers').trim();
+      let allowed: string[] = [];
+      if (file) { try { allowed = JSON.parse(require('node:fs').readFileSync(file, 'utf8')); } catch { allowed = []; } }
       const listed = parse('items');
-      if (Array.isArray(listed)) {
+      if (by && !allowed.map(String).map(s => s.toLowerCase()).includes(by.toLowerCase())) {
+        end('refused', { why: `The factory label was put on by ${by}, who is not in the project's maintainers file${file ? '' : ' (none is named)'}; nothing was ordered.` });
+      } else if (Array.isArray(listed)) {
         // An order of several items. This run's item is the work order, and each member is
         // recorded as part of it: a fact the order states, which needs no judgment.
         // Recording the link writes the member's item. The `order-after-work-order` binding

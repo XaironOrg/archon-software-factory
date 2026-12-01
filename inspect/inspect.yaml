@@ -22,7 +22,7 @@ inputs:
   labelled_by:
     default: ""
     description: Who put the review label on, when a label started this review. Empty for a review started by hand.
-  reviewers:
+  maintainers:
     default: ""
     description: The pack setting of the same name.
   answers:
@@ -79,21 +79,21 @@ nodes:
       repo_host: $INPUTS.repo_host
       repo_path: $INPUTS.repo_path
       labelled_by: $INPUTS.labelled_by
-      reviewers: $INPUTS.reviewers
+      maintainers: $INPUTS.maintainers
     script: |
       import { emit, forge, input } from 'archon:script';
       // A label binding names the pull request by its number on the project's repository.
       const change = input('change').trim() ||
         (input('number').trim() ? `https://${input('repo_host').trim()}/${input('repo_path').trim()}/pull/${input('number').trim()}` : '');
       const refused = (why: string) => emit({ outcome: 'refused', item: '', head: '', number: '', onto: '', why });
-      // A label starts a review only for a login the project names in its reviewers file.
+      // A label starts a review only for a login the project names in its maintainers file.
       // Anyone who can label could otherwise spend the project's agent runs.
       const by = input('labelled_by').trim();
       let allowed: string[] = [];
-      const listed = input('reviewers').trim();
+      const listed = input('maintainers').trim();
       if (listed) { try { allowed = JSON.parse(require('node:fs').readFileSync(listed, 'utf8')); } catch { allowed = []; } }
       if (by && !allowed.map(String).map(s => s.toLowerCase()).includes(by.toLowerCase())) {
-        refused(`The review label was put on by ${by}, who is not in the project's reviewers file${listed ? '' : ' (none is named)'}; nothing was reviewed.`);
+        refused(`The review label was put on by ${by}, who is not in the project's maintainers file${listed ? '' : ' (none is named)'}; nothing was reviewed.`);
       } else try {
         const where = forge('resolve', { remote: change, web: true });
         if (where.kind !== 'resolved' || where.subject?.kind !== 'pr') {
