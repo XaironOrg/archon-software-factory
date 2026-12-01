@@ -11,7 +11,7 @@
 
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License: MIT" /></a>
-  <a href="https://github.com/coleam00/Archon/releases"><img src="https://img.shields.io/badge/Archon-0.17%2B-blue" alt="Archon 0.17+" /></a>
+  <a href="https://github.com/coleam00/Archon/releases"><img src="https://img.shields.io/badge/Archon-0.17.2%2B-blue" alt="Archon 0.17.2+" /></a>
   <a href="https://archon.diy/docs/"><img src="https://img.shields.io/badge/docs-archon.diy-blue" alt="Docs" /></a>
 </p>
 
@@ -48,7 +48,7 @@ You run it with your coding agent next to you. Claude Code, Codex or Pi sets it 
 
 For a person setting it up by hand. An agent follows [Guided setup](#guided-setup) instead.
 
-You need [Archon](https://github.com/coleam00/Archon) 0.17.0 or newer, a coding agent (Claude Code, Codex or Pi), the GitHub CLI signed in, and a project on GitHub with CI.
+You need [Archon](https://github.com/coleam00/Archon) 0.17.2 or newer, a coding agent (Claude Code, Codex or Pi), the GitHub CLI signed in, and a project on GitHub with CI.
 
 1. **Install the pack and the forge plugin:**
 
@@ -128,7 +128,7 @@ On Windows, Archon recommends WSL2 for git worktrees and shell steps ([Archon on
 archon --version
 ```
 
-- **It prints a version.** It must be 0.17.0 or newer; if it is older, [update Archon](https://archon.diy/getting-started/updating/).
+- **It prints a version.** It must be 0.17.2 or newer; if it is older, [update Archon](https://archon.diy/getting-started/updating/).
 - **The command is not found.** Archon is a prerequisite and this pack never installs it. If you are an agent, present the install options as [Guided setup](#guided-setup) step 1 says and let the person choose before installing anything. The install instructions for macOS, Linux and Windows are at [archon.diy/getting-started/installation](https://archon.diy/getting-started/installation/).
 
 Then check that Archon can run an agent:
@@ -230,7 +230,7 @@ The command prints what it wrote in four groups. Act on each:
 - **Run-ended bindings** and **asks-settled bindings**: register every one. The command prints an `archon trigger add '<file>'` line for each, close to a hundred of them. Run those lines, or register them in one go: every generated file except the two fire-only files and the two event files.
 
   ```bash
-  p="~/.archon/bindings/<owner>/<name>/dynamous-community.archon-software-factory-<owner>-<name>-"
+  p="$HOME/.archon/bindings/<owner>/<name>/dynamous-community.archon-software-factory-<owner>-<name>-"
   for f in "$p"*.json; do s="${f#"$p"}"; case "${s%-*}" in order|drain|order-on-label|inspect-on-label) ;; *) archon trigger add "$f" ;; esac; done
   ```
 
@@ -246,7 +246,9 @@ Then check everything that is registered:
 archon trigger check
 ```
 
-It prints every binding as JSON and exits nonzero when one has a problem; a binding with a problem has a non-empty `problems` list, and exit 0 means there are none. Fix that before ordering anything: one invalid file in the triggers directory refuses item runs on the whole install.
+`archon validate workflows` lists a `[stops]` warning on many of the pack's workflows: an outcome that starts nothing on the item, such as `built`, leaves it stopped when no binding picks it up. The pack's bindings pick each one up, so the warnings are expected once the bindings are registered.
+
+`archon trigger check` prints every binding as JSON and exits nonzero when one has a problem; a binding with a problem has a non-empty `problems` list, and exit 0 means there are none. Fix that before ordering anything: one invalid file in the triggers directory refuses item runs on the whole install.
 
 To pass a [run config](#the-run-config-a-binding-launches-with) with your model aliases to every start, add `--config <file>` to the `pack bindings` command.
 
