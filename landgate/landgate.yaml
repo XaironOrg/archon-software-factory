@@ -72,8 +72,17 @@ nodes:
       type: object
       additionalProperties: false
       properties:
-        land: { type: string, enum: [auto, ask] }
-        criterion: { type: string, description: 'The line of the policy that decided it, or: all hold. When there is no policy: no policy.' }
+        policy: { type: string, enum: [named, none], description: 'named: the project names a land policy and you read it. none: it names none, or you could not read it.' }
+        failed:
+          type: array
+          description: 'Each line of the land policy that does not hold for this change, or that you could not establish. Empty when every line holds. The change may land without an ask only when the policy is named and this is empty.'
+          items:
+            type: object
+            additionalProperties: false
+            properties:
+              line: { type: string, description: 'The line, by the name the policy gives it (its heading or bold lead), as written there.' }
+              why: { type: string, description: 'One sentence: what you read that fails it, or what you could not establish.' }
+            required: [line, why]
         why: { type: string, description: 'One or two sentences.' }
         facts:
           type: object
@@ -118,7 +127,7 @@ nodes:
             files: { type: array, items: { type: string }, description: 'The files with new logic. Empty unless new_logic is yes.' }
             why: { type: string, description: 'One sentence: what the resolution wrote.' }
           required: [new_logic, files, why]
-      required: [land, criterion, why, facts, asks, sure, resolution]
+      required: [policy, failed, why, facts, asks, sure, resolution]
 
   # The outcome the bindings route on, and what the land policy would have done.
   # The engine defines the `asks` property of the result, so the output format leaves it out.

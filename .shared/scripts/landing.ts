@@ -18,15 +18,20 @@ const gate = stage === 'landgate';
 // The gate's judgment under the land policy, and the one switch that decides whether it is
 // acted on: with `land_gate: policy` a change the policy lets land starts the land stage.
 // With anything else the gate is a shadow: it asks every time and records the judgment.
-const would = gate ? (last.land === 'auto' ? 'land' : 'ask') : '';
+// The gate lists the policy lines that fail; the verdict is derived from that list, so the
+// two can never disagree. No policy named, or any line failed or unestablished: ask.
+const failed: { line?: string; why?: string }[] = Array.isArray(last.failed) ? last.failed : [];
+const would = gate ? (last.policy === 'named' && failed.length === 0 ? 'land' : 'ask') : '';
+const failedText = last.policy !== 'named' ? 'no land policy is named'
+  : failed.map(f => `${String(f.line ?? '').trim()}: ${String(f.why ?? '').trim()}`).join('; ');
 const shadow = gate && input('land_gate').trim() !== 'policy';
 const outcome = gate ? (shadow ? 'ask' : would) : String(last.outcome ?? '');
 // An outcome that a binding hands on to the next stage leaves no ask.
 const handsOn = ['land', 'landed', 'behind', 'returned'].includes(outcome);
 const summary = String(gate ? last.why ?? '' : last.summary || last.stop || '');
 const shadowed = !shadow ? ''
-  : would === 'land' ? `Shadow: the land policy would have landed this without asking (${String(last.criterion ?? '')}). ${summary}`
-  : `Shadow: the land policy would have asked, because: ${summary || String(last.criterion ?? '')}`;
+  : would === 'land' ? `Shadow: the land policy would have landed this without asking: every line holds. ${summary}`
+  : `Shadow: the land policy would have asked, because: ${failedText || summary}`;
 
 // An ask as the engine takes it. The stage names no option with `none` and says why it
 // cannot choose; that reason goes in the recommendation's place (`option: null`).
