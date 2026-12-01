@@ -107,7 +107,18 @@ nodes:
                 required: [option, why]
             required: [question, context, recommendation]
         sure: { type: string, enum: [high, medium, low] }
-      required: [land, criterion, why, facts, asks, sure]
+        # Shadow, since 2026-12-01: what a catch-up's conflict resolution wrote that no review
+        # read. Recorded as sf.landgate_resolution_new_logic; nothing reads it, and it stays
+        # off the ask. Compared later with what operators sent back.
+        resolution:
+          type: object
+          additionalProperties: false
+          properties:
+            new_logic: { type: string, enum: ['yes', 'no', no_catchup], description: 'yes: a catch-up since the last check changed what the change itself does, beyond tests, docs, lockfiles and formatting. no: it changed only those, or nothing. no_catchup: no catch-up found the change differing since it was last checked.' }
+            files: { type: array, items: { type: string }, description: 'The files with new logic. Empty unless new_logic is yes.' }
+            why: { type: string, description: 'One sentence: what the resolution wrote.' }
+          required: [new_logic, files, why]
+      required: [land, criterion, why, facts, asks, sure, resolution]
 
   # The outcome the bindings route on, and what the land policy would have done.
   # The engine defines the `asks` property of the result, so the output format leaves it out.
