@@ -86,6 +86,16 @@ inputs:
       operator every time, and its ask, its result and the metric
       `sf.landgate_would_land` say what the policy would have done. `policy`: a
       change the policy lets land starts the land stage with no ask.
+  reviewers:
+    section: Policies
+    file: true
+    default: ""
+    description: >-
+      Path to a JSON list of the forge logins allowed to start a review by putting the
+      `factory-review` label on a pull request, such as ["octocat"]. A label put on by
+      anyone else starts nothing beyond reading who put it. Empty means no one: label
+      reviews are off until the project names its reviewers. A review started by hand is
+      not affected.
   shadows:
     type: enum
     values: ["off", "on"]
@@ -228,6 +238,7 @@ bindings:
       number: { event: subject.number }
       repo_host: { repo: host }
       repo_path: { repo: path }
+      labelled_by: { event: label.actor.login }
   # The backlog drain, fire-only: `archon trigger fire --config <this file> --input key=drain-<date>`.
   # Each drain runs on its own item, so give each a new key. A timer cannot start it,
   # because a tick is about no item and the drain's asks need one: fire it by hand, or
