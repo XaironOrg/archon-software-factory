@@ -421,6 +421,7 @@ Everything in this section has a working default. Change a setting when its "cha
 | `@reviewer` | The review: is the change right against the item | `large` |
 | `@test-checker` | The test check: do the tests the change adds earn their place | `large` |
 | `@product-reviewer` | The product review: is the change right for the product's users | `large` |
+| `@simplifier` | The simplify check: what the change could do without. Runs in `inspect`; in the factory's own checks it is recorded only, for now | `large` |
 | `@verdict` | Merging the three check reports into one verdict | `medium` |
 | `@host` | Reading what the host's own checks and reviews say | `large` |
 | `@lander` | The land stage | `medium` |
@@ -443,7 +444,7 @@ Copy the file you choose to a file of your own and give the copy to `--config` o
 |---|---|---|
 | `@planner`, `@builder` | Your strongest coding model | The plan and the first build decide how many rounds follow. A weaker model here costs more in fix rounds than it saves. |
 | `@manager` | Your strongest model | It decides what becomes new work in the project's tracker, and it runs at most once per landed change. The attend stage runs on it once for each run that leaves asks. |
-| `@reviewer`, `@test-checker`, `@product-reviewer` | A strong model from a different provider than the builder | A check that shares the builder's model tends to share its blind spots. The bench results behind each model are in the file's comments. |
+| `@reviewer`, `@test-checker`, `@product-reviewer`, `@simplifier` | A strong model from a different provider than the builder | A check that shares the builder's model tends to share its blind spots. The bench results behind each model are in the file's comments. |
 | `@host` | A strong model | It reads CI logs and review comments and decides what goes back to the builder. |
 | `@land-gate` | Your strongest model | Once the gate acts on its decision, a wrong one merges a change into the branch everyone builds on. |
 | `@judge`, `@link` | A mid-size model | Short judgments from a policy and a few facts. They run often. |

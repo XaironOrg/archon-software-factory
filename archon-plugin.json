@@ -18,6 +18,7 @@
     "build": "build/build.yaml",
     "review": "review/review.yaml",
     "tests": "tests/tests.yaml",
+    "simplify": "simplify/simplify.yaml",
     "discoveries": "discoveries/discoveries.yaml",
     "catchup": "catchup/catchup.yaml",
     "land": "land/land.yaml",

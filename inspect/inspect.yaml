@@ -2,7 +2,7 @@ name: inspect
 description: |
   Review a change someone else proposed, such as a contributor's pull request, and post the
   report where the change is proposed. It reads the change's own description as the item,
-  checks out the proposed commit, runs the review and the test check side by side, sorts
+  checks out the proposed commit, runs the review, the test check and the simplify check side by side, sorts
   what they found, and posts one formatted report with findings on their lines. It changes
   nothing in the change and decides nothing for the maintainer: the report is what they read.
 
@@ -143,9 +143,18 @@ nodes:
       base: $base.output
       test_policy: $INPUTS.test_policy
 
+  - id: simplify
+    include: simplify
+    depends_on: [base]
+    with:
+      item: $read.output.item
+      answers: $INPUTS.answers
+      base: $base.output
+      review_policy: $INPUTS.review_policy
+
   - id: verdict
     include: verdict
-    depends_on: [review, tests]
+    depends_on: [review, tests, simplify]
     with:
       item: $read.output.item
       answers: $INPUTS.answers
@@ -156,6 +165,9 @@ nodes:
 
         ## From the test check (do the tests the change adds or edits earn their place)
         $tests.output
+
+        ## From the simplify check (what the change could do without)
+        $simplify.output
 
   # The report where the change is proposed, written by the pack's report stage: one
   # comment, and what must change and the notes on their lines. Nothing reads the posted

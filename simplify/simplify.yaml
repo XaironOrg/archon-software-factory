@@ -1,0 +1,85 @@
+name: simplify
+description: |
+  Check one change for what it could do without: machinery no requirement asks for,
+  a second owner of something that already has one, a shape that a smaller one or an
+  existing primitive would serve. Changes nothing in the change.
+
+model: ['@simplifier', large]
+
+inputs:
+  item:
+    description: The work item as text.
+  answers:
+    default: "None."
+    description: Decisions an operator already made on this item.
+  base:
+    description: The commit the change was built on.
+  review_policy:
+    default: ""
+    description: The pack setting of the same name, declared here so a workflow that includes this stage can pass it through.
+
+returns: { node: simplify, outcome: outcome }
+
+nodes:
+  - id: simplify
+    display: { label: Simplify check }
+    command: simplify
+    mutates_checkout: false
+    retry: { max_attempts: 2, on_error: schema_unmet }
+    output_format:
+      type: object
+      additionalProperties: false
+      properties:
+        outcome: { type: string, enum: [sound, return, ask] }
+        summary: { type: string, description: 'For a maintainer deciding whether to land it.' }
+        findings:
+          type: array
+          description: 'With return: each part of the change it could do without. Empty with sound.'
+          items:
+            type: object
+            additionalProperties: false
+            properties:
+              where: { type: string, description: 'File and lines, or the symbol.' }
+              kind: { type: string, enum: [unneeded, duplicate_owner, smaller_exists, weak_shape] }
+              asks_for_it: { type: string, description: 'What asks for this part: a line of the item, a failure someone meets in ordinary use, or nothing. Say which you looked for.' }
+              do: { type: string, enum: [remove, replace, merge, reshape] }
+              how: { type: string, description: 'What to do instead, concretely: the smaller shape, or the existing primitive by file and name.' }
+              still_holds: { type: string, description: 'What the item needs that still holds after it, and how you know.' }
+            required: [where, kind, asks_for_it, do, how, still_holds]
+        noted:
+          type: array
+          items: { type: string }
+          description: 'Each thing you would mention and not return the change for. A note returns nothing. Empty when there is none.'
+        checked:
+          type: array
+          items: { type: string }
+          description: 'Each thing you read or ran to decide, and what it showed.'
+        asks:
+          type: array
+          description: 'Each decision that belongs to a maintainer. Empty when there is none.'
+          items:
+            type: object
+            additionalProperties: false
+            properties:
+              question: { type: string }
+              context: { type: string }
+              options:
+                type: array
+                items:
+                  type: object
+                  additionalProperties: false
+                  properties:
+                    id: { type: string, description: 'kebab-case, one token, such as keep-the-flag. The answer names it.' }
+                    does: { type: string }
+                    cost: { type: string }
+                  required: [id, does, cost]
+              recommendation:
+                type: object
+                additionalProperties: false
+                properties:
+                  option: { type: string, description: 'The id of the option you would take. It is one of the options above.' }
+                  why: { type: string, description: 'Why that one. If you are not sure, say what would change your mind.' }
+                required: [option, why]
+            required: [question, context, options, recommendation]
+        notes: { type: string, description: 'Anything worth saying that has no field here: caveats, doubts, things noticed.' }
+      required: [outcome, summary, findings, noted, checked, asks, notes]

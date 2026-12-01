@@ -8,6 +8,7 @@ aliases:
   '@reviewer': { provider: claude, model: opus }
   '@test-checker': { provider: claude, model: opus }
   '@product-reviewer': { provider: claude, model: opus }
+  '@simplifier': { provider: claude, model: opus }
   '@host': { provider: claude, model: opus }
   '@judge': { provider: claude, model: sonnet }
   '@land-gate': { provider: claude, model: opus }
