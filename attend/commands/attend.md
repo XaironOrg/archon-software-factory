@@ -8,7 +8,7 @@ $INPUTS.asks
 
 ## Read the whole item
 
-The stage saw only its own run. You can see the item. `archon workflow runs --item-of $WORKFLOW_ID --json` lists its runs, its open asks with their refs and options, every answer given on it and the rulings recorded on it. `archon workflow get <run id> --json` holds what a run returned: each earlier round of a stage, what was sent back and what the builder replied. Read the asking run and every earlier run of the item that bears on the asks, and the project's rulings: `rulings.md` beside the project's policy files, when there is one.
+The stage saw only its own run. You can see the item. `archon workflow runs --item-of $WORKFLOW_ID --json` lists its runs, its open asks with their refs and options, every answer given on it and the rulings recorded on it. `archon workflow get <run id> --json --verbose` holds what a run returned: each earlier round of a stage, what was sent back and what the builder replied. Read the asking run and every earlier run of the item that bears on the asks, and the project's rulings: `rulings.md` beside the project's policy files, when there is one.
 
 An ask chooses among the options it offers. Choose one of those ids; `other` means none of them fits, so it is an escalation.
 
