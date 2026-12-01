@@ -27,6 +27,11 @@ inputs:
 # the next stage: `build` the link stage, `split` the split stage, `drop` and `reshape`
 # the close stage, which ends the item or leaves it waiting to be shaped. An answer in the
 # operator's own words starts this stage again with it.
+  shadows:
+    default: "off"
+    description: The pack setting of the same name. `on` runs this workflow's shadow judgments; `off` skips them.
+
+
 returns:
   node: verdict
   outcome: outcome
@@ -88,6 +93,7 @@ nodes:
       depends_on: $INPUTS.depends_on
       answers: $INPUTS.answers
       admit_policy: $INPUTS.admit_policy
+      shadows: $INPUTS.shadows
 
   # Builds the ask for a judgment that does not start the next stage by itself.
   - id: verdict

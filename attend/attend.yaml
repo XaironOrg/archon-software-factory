@@ -16,6 +16,10 @@ inputs:
   asks:
     default: "[]"
     description: The asks that run left, as its result holds them.
+  shadows:
+    default: "off"
+    description: The pack setting of the same name. `on` runs this workflow's shadow judgments; `off` skips them.
+
 
 # `observes: true`: its runs act on an item without being steps of it, so they never
 # stop, end or move the item, and never hide a stop on it.
@@ -58,7 +62,7 @@ nodes:
   - id: attend
     display: { label: Advises on each ask }
     depends_on: [given]
-    when: "$given.output.asks > 0"
+    when: "$given.output.asks > 0 && $INPUTS.shadows == 'on'"
     command: attend
     mutates_checkout: false
     output_format:

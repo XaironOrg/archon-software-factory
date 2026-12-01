@@ -29,6 +29,11 @@ inputs:
 
 # The options every ask of this stage offers. The id an operator chooses decides what starts
 # next: the pack's asks-settled bindings name them.
+  shadows:
+    default: "off"
+    description: The pack setting of the same name. `on` runs this workflow's shadow judgments; `off` skips them.
+
+
 returns:
   node: end
   outcome: outcome
@@ -152,6 +157,7 @@ nodes:
   - id: simplify
     include: simplify
     depends_on: [base]
+    when: "$INPUTS.shadows == 'on'"
     with:
       item: $INPUTS.item
       answers: $INPUTS.answers

@@ -29,6 +29,11 @@ inputs:
     description: Not used by a survey; triage's judgment reads it. Leave it empty.
 
 # A survey records a judgment to read; it is never a step of the item.
+  shadows:
+    default: "off"
+    description: The pack setting of the same name. `on` runs this workflow's shadow judgments; `off` skips them.
+
+
 observes: true
 returns:
   node: judge
@@ -65,6 +70,7 @@ nodes:
   # The item as text: what a run by hand gave, or the issue the binding names, read
   # through the forge. An issue that cannot be read fails the run with the reason.
   - id: read
+    when: "$INPUTS.shadows == 'on'"
     display: { label: Reads the issue }
     runtime: bun
     mutates_checkout: false
@@ -107,3 +113,4 @@ nodes:
       members: $INPUTS.members
       depends_on: $INPUTS.depends_on
       admit_policy: $INPUTS.admit_policy
+      shadows: $INPUTS.shadows
