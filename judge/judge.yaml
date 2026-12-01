@@ -22,13 +22,6 @@ inputs:
   answers:
     default: "None."
     description: Decisions an operator already made on this item, oldest first.
-  admit_policy:
-    default: ""
-    description: The pack setting of the same name, declared here so a workflow that includes this block can pass it through.
-
-  shadows:
-    default: "off"
-    description: The pack setting of the same name. `on` runs this workflow's shadow judgments; `off` skips them.
 returns: judge
 
 nodes:
@@ -72,81 +65,3 @@ nodes:
           description: 'For shape: what a maintainer has to decide before this can be planned, the questions that decide the most first. Otherwise empty.'
         for_next: { type: string, description: 'Anything the engineer who plans this item needs from you that has no field here. Write it to them.' }
       required: [recommend, why, options, summary, size, cites, notes, open_questions, for_next]
-
-  # Shadow measurement, 2026-11-16: may this item start without an operator? Recorded in the
-  # run and read by nothing. It is not part of what triage returns and starts no stage.
-  # Nothing is admitted automatically: every item starts because an operator ordered it.
-  # The `admitted` node below records what the judgment would have done, so the prompt
-  # and the project's admit policy can be tuned against what then happened to the item.
-  - id: admit
-    display: { label: Would it start on its own }
-    command: admit
-    model: ['@judge', medium]
-    mutates_checkout: false
-    depends_on: [judge]
-    when: "$INPUTS.shadows == 'on' && $judge.output.recommend == 'build' || $INPUTS.shadows == 'on' && $judge.output.recommend == 'narrow'"
-    output_format:
-      type: object
-      additionalProperties: false
-      properties:
-        admit: { type: string, enum: [auto, ask] }
-        criterion: { type: string, description: 'The line of the policy that decided it, or: all hold. When there is no policy: no policy.' }
-        why: { type: string, description: 'One or two sentences.' }
-        asks:
-          type: array
-          description: 'When it is an ask: the one question you would put to the operator. Empty when auto.'
-          items:
-            type: object
-            additionalProperties: false
-            properties:
-              question: { type: string }
-              context: { type: string }
-              options:
-                type: array
-                items:
-                  type: object
-                  additionalProperties: false
-                  properties:
-                    id: { type: string, description: 'kebab-case, one token, such as keep-the-flag. The answer names it.' }
-                    does: { type: string }
-                    cost: { type: string }
-                  required: [id, does, cost]
-              recommendation:
-                type: object
-                additionalProperties: false
-                properties:
-                  option: { type: string, description: 'The id of the option you would take. It is one of the options above.' }
-                  why: { type: string, description: 'Why that one. If you are not sure, say what would change your mind.' }
-                required: [option, why]
-            required: [question, context, options, recommendation]
-        sure: { type: string, enum: [high, medium, low] }
-      required: [admit, criterion, why, asks, sure]
-
-  # What admit would have done, as records for `archon metrics`: one per item, latest wins.
-  - id: admitted
-    display: { label: Records the admit measurement }
-    depends_on: [admit]
-    runtime: bun
-    mutates_checkout: false
-    with:
-      admit: $admit.output
-    script: |
-      import { emit, input, item } from 'archon:script';
-      let said = '';
-      let unjudged = false;
-      try {
-        const admit = JSON.parse(input('admit') || '{}');
-        said = admit.admit ?? '';
-        // With no policy the answer is an ask by rule, not a judgment of the item: counted
-        // by itself, so it does not read as "the judgment would have asked".
-        unjudged = String(admit.criterion ?? '').trim().toLowerCase() === 'no policy';
-      } catch {}
-      const subject = item()?.item.key ?? null;
-      const count = (name: string, value: number) => ({ name, unit: 'items', subject, kind: 'count', value });
-      emit({
-        would: said,
-        metrics: !said ? []
-          : unjudged ? [count('sf.admit_no_policy', 1)]
-          : [count('sf.admit_would_start', said === 'auto' ? 1 : 0), count('sf.admit_would_ask', said === 'ask' ? 1 : 0)],
-      });
-    output_format: { type: object }

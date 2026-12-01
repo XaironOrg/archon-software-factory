@@ -119,6 +119,11 @@ these, suggest how to improve it; edit it only when the person agrees.
 - **The label as a review.** With the `inspect-on-label` binding set up the same way, adding
   the label `factory-review` to a pull request someone else proposed starts `inspect` on
   `pr-<number>`: it posts its report on the pull request and changes nothing in it.
+- **A backlog drain.** Fire the drain file with a new key, such as
+  `--input key=drain-<date>`. It judges the open issues it has no judgment for, chooses what
+  to take now, and records the list, asks (`approve`, `edit` with the changes in the answer,
+  `skip`) or orders it, as the `drain` setting says. Approved picks are ordered as members
+  of the drain's item. A second ask lists open issues judged to close; approving it closes them.
 - **`depends_on`** in an order, or on a member, states what the person already knows must
   land first. The link stage takes it as given: the item waits and goes on by itself when
   it has landed.
@@ -157,7 +162,8 @@ Runs that started before the update finish on the pack revision they started wit
 
 ## What the pack does not do yet
 
-- Nothing enters on its own: every item is ordered by an operator, by hand or by label.
+- Nothing enters on its own unless the project sets `drain: auto`: every item is ordered by
+  an operator, by hand, by label, or by approving a drain's list.
 - The link stage waits only on a member of the item's work order or on what its order
   states; an outside item it names as `would_wait` and does not wait on. A member on the
   same files as another it names as `would_follow` (shadow) and does not wait on.

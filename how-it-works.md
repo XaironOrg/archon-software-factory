@@ -1,9 +1,9 @@
 ---
 groups:
   - name: Intake
-    blurb: Order, triage, split and link, and surveying new issues
+    blurb: Order, triage, split and link, and draining the backlog
     kind: intake
-    stages: [order, triage, split, link, complexity, survey]
+    stages: [drain, order, triage, split, link, complexity]
   - name: Plan and build
     blurb: Plan, then build
     kind: build
@@ -36,6 +36,7 @@ You are asked only when a decision is yours. Each ask comes with its options, wh
 
 - **A work order.** Handed to the factory by an operator: one item, or several that belong together.
 - **A label (optional).** Once label intake is set up, adding the `factory` label to an issue orders it.
+- **A drain (optional).** The drain stage chooses which open issues to take now and in what order. It records the list, asks you to approve it, or orders it, as the `drain` setting says.
 - **Found by agents.** Noticed outside their own task, and filed as new work after a change lands.
 
 ## Triage

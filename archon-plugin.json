@@ -11,6 +11,7 @@
   "entrypoints": {
     "order": "order/order.yaml",
     "order-done": "order-done/order-done.yaml",
+    "drain": "drain/drain.yaml",
     "triage": "triage/triage.yaml",
     "judge": "judge/judge.yaml",
     "link": "link/link.yaml",
@@ -35,7 +36,6 @@
     "stage-host": "stage-host/stage-host.yaml",
     "report": "report/report.yaml",
     "attend": "attend/attend.yaml",
-    "survey": "survey/survey.yaml",
     "complexity": "complexity/complexity.yaml"
   }
 }
