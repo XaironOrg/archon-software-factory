@@ -79,7 +79,8 @@ nodes:
               confidence: { type: string, enum: [high, medium, low] }
               alone: { type: boolean, description: 'True only when the project''s attend policy names this kind of ask as one you may answer without the operator, and you would answer it. Recorded; nothing acts on it.' }
               read: { type: string, description: 'What you read that the asking stage did not have: earlier rounds, earlier answers or rulings, the code. Empty when nothing.' }
-            required: [ref, would, text, why, confidence, alone, read]
+              escalated_because: { type: string, enum: [none, policy_reserves_it, contract_change, no_basis_to_choose, options_do_not_fit, other], description: 'Why the ask is the operator''s, when you escalate: the attend policy reserves this kind; the answer would change a contract (language, schema or stored shape, an API, a plugin contract); nothing you can read settles the choice; or none of the offered options is right. `none` when you do not escalate.' }
+            required: [ref, would, text, why, confidence, alone, read, escalated_because]
         summary: { type: string, description: 'One line for whoever reads this item later.' }
       required: [answers, summary]
 
@@ -105,7 +106,13 @@ nodes:
         answers,
         metrics: answers.flatMap(a => {
           const escalates = a.would === 'escalate';
-          return [count('sf.attend_would_answer', String(a.ref), escalates ? 0 : 1), count('sf.attend_would_escalate', String(a.ref), escalates ? 1 : 0), count('sf.attend_would_answer_alone', String(a.ref), !escalates && a.alone === true ? 1 : 0)];
+          return [
+            count('sf.attend_would_answer', String(a.ref), escalates ? 0 : 1),
+            count('sf.attend_would_escalate', String(a.ref), escalates ? 1 : 0),
+            count('sf.attend_would_answer_alone', String(a.ref), !escalates && a.alone === true ? 1 : 0),
+            // Why, as one record per reason, so escalations can be counted by kind.
+            ...(escalates ? [count(`sf.attend_escalated_${String(a.escalated_because || 'other')}`, String(a.ref), 1)] : []),
+          ];
         }),
       });
     output_format:
