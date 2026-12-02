@@ -161,7 +161,12 @@ nodes:
       // The report asks nothing of anyone, so it is a notice, as is an order nobody can
       // call done. A run that found a member open, or the order reported, says nothing.
       if (outcome !== 'open' && outcome !== 'already')
-        notice(`Work order ${read.key}: ${summary}`.replace(/\s+/g, ' ').slice(0, 400), { stage: 'order-done', outcome });
+        // A notice is at most 300 characters (the engine refuses a longer one); the full
+        // summary is in this run's result.
+        try {
+          const line = `Work order ${read.key}: ${summary}`.replace(/\s+/g, ' ');
+          notice(line.length > 300 ? `${line.slice(0, 299)}…` : line, { stage: 'order-done', outcome });
+        } catch { /* the result says it too */ }
       // The conflicts the order had, set beside the link stage's shadow: a pair of members
       // that conflicted is one the shadow named when either names the other in `would_follow`.
       const sequence = Array.isArray(said?.sequence) ? said.sequence : [];
