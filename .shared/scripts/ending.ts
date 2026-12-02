@@ -64,7 +64,7 @@ const own = (written: any) => {
 // Rounds used up: the question, its context and the recommendation are the `exhausted`
 // node's judgment. It names a declared option by schema, or `none`.
 const judged = parse('exhausted');
-const left = judged?.asks?.[0];
+const left = judged?.ask;
 const asks = left
   ? [ask(left.question, [`Round ${round}: the rounds this item is allowed without an operator are used up.`, left.context, judged.same_kind],
       left.recommendation?.option === 'none' ? '' : String(left.recommendation?.option ?? ''), left.recommendation?.why)]
