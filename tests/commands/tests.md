@@ -26,7 +26,7 @@ What the builder says it did about that:
 
 $INPUTS.builder_reply
 
-When something was returned before, the builder's account of the fix is a claim. First find out whether each thing returned is fixed. Then read what the fix changed, and what that now touches, with the same care as a first reading. An earlier round already read the rest and passed it. Go back to it when the fix changes what it means, or when you see a test that cannot fail, or fails for other reasons, that was missed. A real fault that was missed is still a finding; say that it was missed. What you would only do differently on a second reading is not.
+When something was returned before, the builder's account of the fix is a claim. First find out whether each thing returned is fixed. Then read what the fix changed, and what that now touches, with the same care as a first reading. An earlier round already read the rest and passed it. Go back to it only when the fix changes what it means. A fault you now see in a test an earlier round passed and the fix did not touch is a note: say that it was missed. It is a finding only when the test fails on its own, which every later run pays for. What you would only do differently on a second reading is neither.
 
 When you run the project's own software, give it scratch data and a scratch home of its own. A database or other server you need is one you start yourself, reachable only through a socket in a directory you made, and you stop it when you are done. Never connect to a server you did not start, whatever port answers: it holds someone's real data. It must not read or change the operator's real data, configuration or databases: software under work can change what it opens.
 
@@ -39,5 +39,5 @@ Read `$PACK_DIR/.shared/ask.md` before you end: it says when a decision is yours
 End in one of three outcomes:
 
 - **sound**: every test this change leaves behind earns its place.
-- **return**: one or more do not. For each, say which it is: it cannot fail, it fails for other reasons, it guards nothing that matters, or another test already guards the same thing. Show what you ran. Say whether to remove it, simplify it or repair it. For something the item asks for that nothing guards, say what you broke and that nothing failed.
+- **return**: one or more do not. For each, say which it is: it cannot fail, it fails for other reasons, it guards nothing that matters, or another test already guards the same thing. Show what you ran. Say whether to remove it, simplify it or repair it; repair only a test that would then guard something that matters, as the test policy says, and remove the rest. For something the item asks for that nothing guards, say what you broke and that nothing failed.
 - **ask**: finishing needs a decision that is not yours. Leave it as an ask and end here; nothing that follows your work starts until it is answered, and then this work runs again.

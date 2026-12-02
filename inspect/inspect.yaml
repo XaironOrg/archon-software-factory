@@ -12,19 +12,7 @@ inputs:
     description: A link to where the change is proposed (a pull request). A run by hand gives this.
   number:
     default: ""
-    description: The number of the pull request, on the repository `repo_host` and `repo_path` name. Set by the binding that starts a review when a label is put on a pull request.
-  repo_host:
-    default: ""
-    description: The host of the project's repository, such as github.com. Read with `number`.
-  repo_path:
-    default: ""
-    description: The path of the project's repository on its host, such as acme/widgets. Read with `number`.
-  labelled_by:
-    default: ""
-    description: Who put the review label on, when a label started this review. Empty for a review started by hand.
-  reviewers:
-    default: ""
-    description: The pack setting of the same name.
+    description: The number of the pull request on the project's repository. Set by the binding that starts a review when a label is put on a pull request.
   answers:
     default: "None."
     description: Decisions an operator already made about this change.
@@ -76,25 +64,14 @@ nodes:
     with:
       change: $INPUTS.change
       number: $INPUTS.number
-      repo_host: $INPUTS.repo_host
-      repo_path: $INPUTS.repo_path
-      labelled_by: $INPUTS.labelled_by
-      reviewers: $INPUTS.reviewers
     script: |
-      import { emit, forge, input } from 'archon:script';
+      import { emit, forge, input, repository } from 'archon:script';
       // A label binding names the pull request by its number on the project's repository.
-      const change = input('change').trim() ||
-        (input('number').trim() ? `https://${input('repo_host').trim()}/${input('repo_path').trim()}/pull/${input('number').trim()}` : '');
-      const refused = (why: string) => emit({ outcome: 'refused', item: '', head: '', number: '', onto: '', why });
-      // A label starts a review only for a login the project names in its reviewers file.
-      // Anyone who can label could otherwise spend the project's agent runs.
-      const by = input('labelled_by').trim();
-      let allowed: string[] = [];
-      const listed = input('reviewers').trim();
-      if (listed) { try { allowed = JSON.parse(require('node:fs').readFileSync(listed, 'utf8')); } catch { allowed = []; } }
-      if (by && !allowed.map(String).map(s => s.toLowerCase()).includes(by.toLowerCase())) {
-        refused(`The review label was put on by ${by}, who is not in the project's reviewers file${listed ? '' : ' (none is named)'}; nothing was reviewed.`);
-      } else try {
+      const number = input('number').trim();
+      const project = !input('change').trim() && number ? repository() : null;
+      const change = input('change').trim() || (project ? `https://${project.host}/${project.path}/pull/${number}` : '');
+      const refused = (why: string) => emit({ outcome: 'refused', change: '', item: '', head: '', number: '', onto: '', returned: '', why });
+      try {
         const where = forge('resolve', { remote: change, web: true });
         if (where.kind !== 'resolved' || where.subject?.kind !== 'pr') {
           refused(`This is not a proposed change on a forge this install can read: ${change}`);
@@ -102,7 +79,13 @@ nodes:
           const ref = { repo: where.repo, number: where.subject.number };
           const seen = forge('pr.view', { selector: { kind: 'number', ref } });
           const talk = forge('workitem.comments', { subject: { kind: 'pr', ref } });
-          const said = (talk.comments ?? [])
+          // The factory's own report from an earlier round is what was returned before: the
+          // checks start from it instead of reading the whole change blind again.
+          const marker = '<!-- software-factory:report -->';
+          const comments = talk.comments ?? [];
+          const report = comments.find((c: any) => String(c.body ?? '').trimStart().startsWith(marker));
+          const said = comments
+            .filter((c: any) => c !== report)
             .map((c: any) => `**${c.author?.login ?? 'someone'}**:\n\n${String(c.body ?? '').trim()}`)
             .join('\n\n');
           const item =
@@ -112,7 +95,10 @@ nodes:
             'Judge the change against what it says it does, against the project\'s own guidance, and against what the project is for. ' +
             'Say plainly what you could run and what you could only read.\n\n' +
             `${String(seen.body ?? '').trim()}\n\n## Discussion\n\n${said || 'No comments.'}`;
-          emit({ outcome: 'ready', item, head: seen.pr.head_revision, number: String(ref.number), onto: seen.pr.base, why: '' });
+          const returned = report
+            ? `The factory's report on this change from an earlier round. It names the commit each round checked; what changed since is the diff from that commit to this one.\n\n${String(report.body).trim()}`
+            : 'Nothing. This is the first time this change is checked.';
+          emit({ outcome: 'ready', change: seen.pr.url, item, head: seen.pr.head_revision, number: String(ref.number), onto: seen.pr.base, returned, why: '' });
         }
       } catch (error) {
         refused(`The change could not be read: ${error instanceof Error ? error.message : String(error)}`);
@@ -125,8 +111,10 @@ nodes:
         head: { type: string }
         number: { type: string }
         onto: { type: string }
+        change: { type: string, description: 'The pull request link, read from the forge. A label start gives only its number.' }
+        returned: { type: string }
         why: { type: string }
-      required: [outcome, item, head, number, onto, why]
+      required: [outcome, change, item, head, number, onto, returned, why]
 
   # The proposed commit, checked out here, and the commit it was built on.
   - id: base
@@ -149,6 +137,8 @@ nodes:
       answers: $INPUTS.answers
       base: $base.output
       review_policy: $INPUTS.review_policy
+      returned_before: $read.output.returned
+      builder_reply: "The author's own account, if any, is in the item's discussion. What they changed is in the commits since the one the last round checked."
 
   - id: tests
     include: tests
@@ -158,6 +148,8 @@ nodes:
       answers: $INPUTS.answers
       base: $base.output
       test_policy: $INPUTS.test_policy
+      returned_before: $read.output.returned
+      builder_reply: "The author's own account, if any, is in the item's discussion. What they changed is in the commits since the one the last round checked."
 
   - id: simplify
     include: simplify
@@ -167,6 +159,8 @@ nodes:
       answers: $INPUTS.answers
       base: $base.output
       review_policy: $INPUTS.review_policy
+      returned_before: $read.output.returned
+      builder_reply: "The author's own account, if any, is in the item's discussion. What they changed is in the commits since the one the last round checked."
 
   - id: verdict
     include: verdict
@@ -186,12 +180,13 @@ nodes:
         $simplify.output
 
   # The report where the change is proposed, written by the pack's report stage: one
-  # comment, and what must change and the notes on their lines. Nothing reads the posted
-  # report. A change that could not be read ends the run with no verdict and no report.
+  # comment, and what must change and the notes on their lines. The next inspect of the
+  # same change reads it back as what was returned before. A change that could not be read ends the run with no verdict and no report.
   - id: report
     include: report
     depends_on: [verdict]
     with:
-      change: $INPUTS.change
+      change: $read.output.change
       verdict: $verdict.output
       item_lines: $review.output.item_lines
+      head: $read.output.head

@@ -18,13 +18,7 @@ inputs:
     description: A link to the work item on the project's forge (an issue, for example). Empty when the work lives in no tracker.
   issue:
     default: ""
-    description: The number of the issue this order is about, on the repository `repo_host` and `repo_path` name. Set by the binding that orders an issue when a label is put on it; an order by hand gives `source`.
-  repo_host:
-    default: ""
-    description: The host of the project's repository, such as github.com. Read with `issue`.
-  repo_path:
-    default: ""
-    description: The path of the project's repository on its host, such as acme/widgets. Read with `issue`.
+    description: The number of the issue this order is about, on the project's repository. Set by the binding that orders an issue when a label is put on it; an order by hand gives `source`.
   text:
     default: ""
     description: The work as text. With a source, it is added below what the source says, as the operator's own words.
@@ -83,8 +77,6 @@ nodes:
     with:
       source: $INPUTS.source
       issue: $INPUTS.issue
-      repo_host: $INPUTS.repo_host
-      repo_path: $INPUTS.repo_path
       text: $INPUTS.text
       land_on: $INPUTS.land_on
       part_of: $INPUTS.part_of
@@ -92,8 +84,9 @@ nodes:
       items: $INPUTS.items
       members: $INPUTS.members
       earlier: $INPUTS.earlier
+      ordered_by: $INPUTS.ordered_by
     script: |
-      import { emit, forge, input, item, linkItem, recordLanding } from 'archon:script';
+      import { emit, forge, input, item, linkItem, recordLanding, repository } from 'archon:script';
       const parse = (name: string) => { try { return JSON.parse(input(name) || 'null'); } catch { return null; } };
       const keys = (value: unknown) => (Array.isArray(value) ? value : String(value ?? '').split(',')).map(key => String(key).trim()).filter(Boolean);
       const read = item();
@@ -105,10 +98,11 @@ nodes:
       const mine = Array.isArray(started) ? started.find((m: any) => m.key === own) : null;
       // A label binding names the issue by its number on the project's repository.
       const issue = Number(input('issue').trim());
+      const project = Number.isInteger(issue) && issue > 0 ? repository() : null;
       const given = {
         source: String(mine ? mine.source ?? '' : input('source')).trim(),
         text: String(mine ? mine.text ?? '' : input('text')).trim(),
-        issue: Number.isInteger(issue) && issue > 0 ? { repo: { host: input('repo_host').trim(), path: input('repo_path').trim() }, number: issue } : null,
+        issue: project ? { repo: project, number: issue } : null,
         land_on: input('land_on').trim(),
         part_of: input('part_of').trim(),
         depends_on: keys(mine ? mine.depends_on : input('depends_on')),

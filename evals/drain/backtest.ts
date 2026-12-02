@@ -106,7 +106,7 @@ if (argv.includes('--run')) {
   const key = `backtest-${date}-${Date.now()}`;
   archon(['workflow', 'run', 'drain', '--workflow-source', pack, '--no-worktree', '--item', key,
     '--input', 'drain=shadow', '--input', `as_of=${date}`, '--input', `drain_size=${size}`, '--input', `judge_limit=${judge}`,
-    '--input', `repo_host=${repo.host}`, '--input', `repo_path=${repo.path}`, '--input-file', `candidates=${join(out, 'candidates.json')}`,
+    '--input-file', `candidates=${join(out, 'candidates.json')}`,
     ...(config ? ['--config', resolve(config)] : []), '--json'], { ARCHON_HOME: home });
   const runs = json(archon(['workflow', 'runs', '--item', key, '--json'], { ARCHON_HOME: home })).runs;
   const id = runs.at(-1).id;
