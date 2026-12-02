@@ -70,7 +70,7 @@ nodes:
       const number = input('number').trim();
       const project = !input('change').trim() && number ? repository() : null;
       const change = input('change').trim() || (project ? `https://${project.host}/${project.path}/pull/${number}` : '');
-      const refused = (why: string) => emit({ outcome: 'refused', item: '', head: '', number: '', onto: '', returned: '', why });
+      const refused = (why: string) => emit({ outcome: 'refused', change: '', item: '', head: '', number: '', onto: '', returned: '', why });
       try {
         const where = forge('resolve', { remote: change, web: true });
         if (where.kind !== 'resolved' || where.subject?.kind !== 'pr') {
@@ -98,7 +98,7 @@ nodes:
           const returned = report
             ? `The factory's report on this change from an earlier round. It names the commit each round checked; what changed since is the diff from that commit to this one.\n\n${String(report.body).trim()}`
             : 'Nothing. This is the first time this change is checked.';
-          emit({ outcome: 'ready', item, head: seen.pr.head_revision, number: String(ref.number), onto: seen.pr.base, returned, why: '' });
+          emit({ outcome: 'ready', change: seen.pr.url, item, head: seen.pr.head_revision, number: String(ref.number), onto: seen.pr.base, returned, why: '' });
         }
       } catch (error) {
         refused(`The change could not be read: ${error instanceof Error ? error.message : String(error)}`);
@@ -111,9 +111,10 @@ nodes:
         head: { type: string }
         number: { type: string }
         onto: { type: string }
+        change: { type: string, description: 'The pull request link, read from the forge. A label start gives only its number.' }
         returned: { type: string }
         why: { type: string }
-      required: [outcome, item, head, number, onto, returned, why]
+      required: [outcome, change, item, head, number, onto, returned, why]
 
   # The proposed commit, checked out here, and the commit it was built on.
   - id: base
@@ -185,7 +186,7 @@ nodes:
     include: report
     depends_on: [verdict]
     with:
-      change: $INPUTS.change
+      change: $read.output.change
       verdict: $verdict.output
       item_lines: $review.output.item_lines
       head: $read.output.head
