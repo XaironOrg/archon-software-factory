@@ -16,8 +16,8 @@
 </p>
 
 <p align="center">
-  <a href="#quick-start">Quick start</a> ·
   <a href="#set-it-up-with-your-coding-agent">Set it up with your agent</a> ·
+  <a href="#quick-start">Quick start</a> ·
   <a href="#how-it-works">How it works</a> ·
   <a href="#run-it-day-to-day">Day to day</a> ·
   <a href="#when-nothing-starts">Troubleshooting</a>
@@ -31,6 +31,19 @@ You run it with your coding agent next to you. Claude Code, Codex or Pi sets it 
 
 > [!IMPORTANT]
 > **For agents.** When someone asks you to set up this factory, do not follow the Quick start. Follow [Guided setup](#guided-setup) and walk them through it step by step: one decision at a time, in plain words, with the options and your recommendation. Do not make their choices for them, and do not skip a choice because a default exists.
+
+## Set it up with your coding agent
+
+Open your project in Claude Code, Codex or Pi and ask:
+
+```text
+Set up https://github.com/dynamous-community/archon-software-factory for this project.
+```
+
+The agent reads this README and walks you through [Guided setup](#guided-setup).
+
+> [!TIP]
+> **Joining the Dynamous AI Software Factory bootcamp?** Use the [bootcamp kit](https://github.com/dynamous-community/factory-bootcamp-kit) instead (Dynamous members): it pins the Archon and pack versions, sets up your machine, and gets your PRD ready with one skill.
 
 ## How it works
 
@@ -46,7 +59,7 @@ You run it with your coding agent next to you. Claude Code, Codex or Pi sets it 
 
 ## Quick start
 
-For a person setting it up by hand. An agent follows [Guided setup](#guided-setup) instead.
+For a person setting it up by hand. (Setting it up with your coding agent is the easiest: follow [the instructions above](#set-it-up-with-your-coding-agent).) An agent follows [Guided setup](#guided-setup) instead.
 
 You need [Archon](https://github.com/coleam00/Archon) 0.18.0 or newer, a coding agent (Claude Code, Codex or Pi), the GitHub CLI signed in, and a project on GitHub with CI.
 
@@ -62,20 +75,7 @@ You need [Archon](https://github.com/coleam00/Archon) 0.18.0 or newer, a coding 
 2. **Hand the rest to your agent.** Open your project in your coding agent and paste the prompt from [Set it up with your coding agent](#set-it-up-with-your-coding-agent). It checks Archon and your forge, writes the factory's bindings for your repository and registers them.
 3. **Order your first item** and watch it move: `archon workflow runs --item <key>`, or the Factory section of the Console (`archon serve`).
 
-> [!TIP]
-> **Joining the Dynamous AI Software Factory bootcamp?** Use the [bootcamp kit](https://github.com/dynamous-community/factory-bootcamp-kit) instead (Dynamous members): it pins the Archon and pack versions, sets up your machine, and gets your PRD ready with one skill.
-
-## Set it up with your coding agent
-
-Open your project in Claude Code, Codex or Pi and ask:
-
-```text
-Set up https://github.com/dynamous-community/archon-software-factory for this project.
-```
-
-The agent reads this README and walks you through [Guided setup](#guided-setup).
-
-### Guided setup
+## Guided setup
 
 <a name="guided-setup"></a>
 
