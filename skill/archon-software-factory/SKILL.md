@@ -149,7 +149,7 @@ Follow "Update the pack" in the README, in this order:
    shows no start queued. If the pack was already updated without a hold, set it now and go on.
 2. `archon plugin update dynamous-community/archon-software-factory`.
 3. `archon pack bindings dynamous-community.archon-software-factory --repo <the same repo> --force`,
-   from the project's checkout, with any other flag setup passed (`--host`, `--config` and so on).
+   from the project's checkout, with any other flag setup passed (`--host`, `--config`, `--labellers` and so on).
    The binding files setup wrote show the host and config they carry; if you cannot tell, ask.
 4. Run every `archon trigger add` line it prints. A file with the same name replaces the old one.
 5. Delete from Archon's triggers directory only the files an earlier `pack bindings` run

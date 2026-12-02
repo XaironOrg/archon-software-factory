@@ -11,7 +11,7 @@
 
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License: MIT" /></a>
-  <a href="https://github.com/coleam00/Archon/releases"><img src="https://img.shields.io/badge/Archon-0.17.2%2B-blue" alt="Archon 0.17.2+" /></a>
+  <a href="https://github.com/coleam00/Archon/releases"><img src="https://img.shields.io/badge/Archon-0.18.0%2B-blue" alt="Archon 0.18.0+" /></a>
   <a href="https://archon.diy/docs/"><img src="https://img.shields.io/badge/docs-archon.diy-blue" alt="Docs" /></a>
 </p>
 
@@ -48,7 +48,7 @@ You run it with your coding agent next to you. Claude Code, Codex or Pi sets it 
 
 For a person setting it up by hand. An agent follows [Guided setup](#guided-setup) instead.
 
-You need [Archon](https://github.com/coleam00/Archon) 0.17.2 or newer, a coding agent (Claude Code, Codex or Pi), the GitHub CLI signed in, and a project on GitHub with CI.
+You need [Archon](https://github.com/coleam00/Archon) 0.18.0 or newer, a coding agent (Claude Code, Codex or Pi), the GitHub CLI signed in, and a project on GitHub with CI.
 
 1. **Install the pack and the forge plugin:**
 
@@ -102,14 +102,14 @@ These are the agent's instructions. The person you set up for may be new to Arch
 4. **Archon settings.** Show what `archon doctor` reports for the install and explain the settings that change how the factory behaves on this machine: the default provider and tiers, and how many items may run at once ([How many items run at once](#how-many-items-run-at-once)). Change only what the person chooses.
 5. **Forge access.** Every GitHub project needs this, not only label intake: the forge plugin is how the factory reads issues and opens, checks and merges pull requests. Install it and run the check in [step 2 of Set it up](#2-check-forge-access). The check names only where the credential came from, so run `gh auth status` and tell the person which GitHub account the factory will act as.
 6. **The pack.** `archon plugin add dynamous-community/archon-software-factory`.
-7. **Bindings.** Before you ask anything about them, tell the person in your own words what they do, at least this: *bindings are the rules that let the factory run by itself. Each one says "when this stage ends this way, start that stage", so once they are registered an issue you order goes from triage to plan, build, checks and the land gate on its own, and comes to you only with a question. Without them, an order runs one stage and stops.* Then follow [step 4 of Set it up](#4-write-the-bindings-for-your-repository-and-register-them): run the command in the project's checkout with only `--repo`. It chooses the machine's name, the Archon user, the checkout and a folder outside the repository by itself and prints each; tell the person what it chose in plain words rather than asking them to pick values they have never seen. Ask only whether this machine should have a fixed name, which matters when the bindings will be written again later.
+7. **Bindings.** Before you ask anything about them, tell the person in your own words what they do, at least this: *bindings are the rules that let the factory run by itself. Each one says "when this stage ends this way, start that stage", so once they are registered an issue you order goes from triage to plan, build, checks and the land gate on its own, and comes to you only with a question. Without them, an order runs one stage and stops.* Then follow [step 4 of Set it up](#4-write-the-bindings-for-your-repository-and-register-them): run the command in the project's checkout with only `--repo`. It chooses the machine's name, the Archon user, the checkout and a folder outside the repository by itself and prints each; tell the person what it chose in plain words rather than asking them to pick values they have never seen. Ask only whether this machine should have a fixed name, which matters when the bindings will be written again later, and who may start work by label, in plain words, for example: *adding the `factory` label to an issue orders it, and `factory-review` on a pull request starts a review, and both spend this machine's agent runs and accounts. Who should be able to start work that way?* The default is the person's own forge login (`gh api user --jq .login`); add others only when they name them. Pass the answer as `--labellers <login,...>`: the label bindings then start only for those logins. Without `--labellers`, anyone who can label an issue or a pull request in the repository starts work on this machine.
 8. **Skills.** Recommend installing both skills for the person's user, so every project and every new session has them, rather than into this repository:
    - `archon skill add ~` installs `archon-cli`, which teaches an agent Archon's own commands.
    - `archon skill add --pack dynamous-community/archon-software-factory ~` installs the factory's skill: where items are, what waits on the person, ordering and answering.
 
    Both write to `~/.claude/skills` and `~/.agents/skills`. Installing into the repository instead (`archon skill add`, run in the project) means committing the folders or ignoring them.
 9. **Project settings and policies.** Before you ask anything, tell the person in your own words what policies are, at least this: *a policy is a short document in the repository that tells one stage of the factory what your project expects, for example what a review must check, which tests a change needs, or which changes may merge without asking you. Every stage already follows the project's agent guidance (`AGENTS.md` or `CLAUDE.md`) and the pack's short defaults; a policy adds your own rules where those are not enough, and a `rulings.md` file records questions you have already answered so the factory stops asking them.* Then explain the [settings file](#policy-files-and-project-settings) that names the policies. Ask whether the project has internal documents the factory should follow, such as a review checklist, testing rules, a design or architecture document, or a list of decisions already made, and offer to point a policy at each one. Ask for the command that proves a change works (`validate_command`) only when the project has no CI: the land stage runs it then, and a project with CI does not need it. Ask once whether split pieces should become GitHub issues, in plain words, for example: *when you order something large, such as a PRD or an epic, the factory cuts it into pieces and builds each one. Should each piece also become a GitHub issue, linked to the issue you ordered, so you get a backlog you can read and each pull request closes its piece's issue? Yes is the default, because the project has a tracker; no keeps the pieces inside Archon only, and you follow them with `archon workflow runs`.* Write `member_issues` (`on` or `off`) to the settings file only when they choose differently from the default (`off` here, or `on` for a project whose repository has no tracker). The file must be committed and pushed to take effect, so it goes in through a pull request. Say that none of this is needed to start: policies are easiest to write once the factory has asked a few questions, and the skill suggests them as you go. Then ask once about landing, in plain words, for example: *every ready change waits for you before it merges. The factory can instead merge the ones your land policy allows by itself, such as small changes with green checks that touch nothing you protect. We recommend starting with that off: the factory still judges every change against the policy and tells you, in each ask, what it would have done, so you can see whether you agree before you let it act. Turning it on later is one line, `land_gate: policy`, and turning it off again is the same line.* Leave `land_gate` unset unless they choose to turn it on now, and explain shadows in plain words, for example: *a shadow runs a new judgment or workflow beside the factory without letting it act: it records what it would have done, so you can compare that with what really happened before you turn it on. The pack ships a few, which we use to test behaviour before wiring it. Turn `shadows: on` if you want to test new edges or workflows before you build or extend your factory; they cost agent runs, so the default is off.* Leave `shadows` off unless they choose it; turning it on needs a land policy, because with none the gate asks every time. When they want one, offer to write the land policy with them: which checks must be green, how large a change may be, and which paths it must not touch.
-10. **Optional extras.** Mention [label intake](#label-intake-a-label-is-a-work-order) (a label on an issue orders it) [the wake timer](#the-wake-timer) and [draining the backlog](#drain-the-backlog), and set them up only when asked. For the drain, recommend `drain: shadow` first, so its lists can be read against what the person would have ordered. Label intake needs Archon 0.17.2 or newer: Archon carries the GitHub plugin that watches for the label, so there is nothing to install.
+10. **Optional extras.** Mention [label intake](#label-intake-a-label-is-a-work-order) (a label on an issue orders it) [the wake timer](#the-wake-timer) and [draining the backlog](#drain-the-backlog), and set them up only when asked. For the drain, recommend `drain: shadow` first, so its lists can be read against what the person would have ordered. Label intake needs Archon 0.18.0 or newer, for `--labellers`: Archon carries the GitHub plugin that watches for the label, so there is nothing to install.
 11. **First order.** Explain what ordering does and how to watch it ([step 5](#5-order-an-item)), and offer to order a small issue to try it. Finish with a short summary in plain words: what was installed and where, what was changed in the repository, and what the person does next.
 
 The numbered steps below are the reference the guided setup draws on. A person can follow them by hand too.
@@ -128,7 +128,7 @@ On Windows, Archon recommends WSL2 for git worktrees and shell steps ([Archon on
 archon --version
 ```
 
-- **It prints a version.** It must be 0.17.2 or newer; if it is older, [update Archon](https://archon.diy/getting-started/updating/).
+- **It prints a version.** It must be 0.18.0 or newer; if it is older, [update Archon](https://archon.diy/getting-started/updating/).
 - **The command is not found.** Archon is a prerequisite and this pack never installs it. If you are an agent, present the install options as [Guided setup](#guided-setup) step 1 says and let the person choose before installing anything. The install instructions for macOS, Linux and Windows are at [archon.diy/getting-started/installation](https://archon.diy/getting-started/installation/).
 
 Then check that Archon can run an agent:
@@ -205,7 +205,7 @@ Run this in the project's checkout:
 archon pack bindings dynamous-community.archon-software-factory --repo github.com/<owner>/<name>
 ```
 
-It needs Archon 0.17.2 or newer, and fills in the rest itself, printing each value it chose:
+It needs Archon 0.18.0 or newer, and fills in the rest itself, printing each value it chose:
 
 | Flag | Default | Give it when |
 |---|---|---|
@@ -214,6 +214,7 @@ It needs Archon 0.17.2 or newer, and fills in the rest itself, printing each val
 | `--run-as` | The Archon user `archon trigger whoami` prints. Runs act as this user. | Runs should act as another Archon user. |
 | `--cwd` | The checkout you run it in, when one of its remotes is `--repo`. | You run it from somewhere else; it then refuses until you pass the checkout. |
 | `--out` | `~/.archon/bindings/<owner>/<name>`, outside the repository. You fire the order file from here. | You want the files elsewhere. Keep them out of the repository: they name this machine's paths. |
+| `--labellers` | None: anyone who can label in the repository starts work with the [labels](#label-intake-a-label-is-a-work-order). | Always, when you set up label intake: the forge logins, separated by commas, that may start work by adding a label, usually only your own. It needs Archon 0.18.0 or newer. |
 
 The command needs the project's base branch, the branch changes land on. It reads it from the checkout's remote, so on a fresh setup check two things first:
 
@@ -352,7 +353,7 @@ Four things to know:
 
 - **Where to look.** `archon workflow attention` lists everything that waits on you: an ask to answer, an item that stopped, a run whose owner is gone. `archon workflow attention --watch` keeps the list open and prints each new one as it comes. When it is empty, nothing waits on you. The web UI (`archon serve`) shows the same and can answer asks; it is optional, and nothing starts it for you. To answer from the web UI, start it with the host your bindings name: `ARCHON_TRIGGER_HOST=<host> archon serve`, where `<host>` is the `--host` you gave `archon pack bindings`, or the host name it printed when it chose one. Without it the answer is recorded but the next stage does not start until you run `archon trigger drain --host <host>`.
 - **Bindings** are the rules that start the next stage when a run ends or an ask is answered. The pack declares them; step 4 writes them for your repository and registers them. Two of the files it writes are not rules but ways in: the order file (`archon trigger fire`) and the label file.
-- **The label is optional.** With [label intake](#label-intake-a-label-is-a-work-order) set up, adding the label `factory` to an issue orders it. It needs Archon 0.17.2 or newer.
+- **The label is optional.** With [label intake](#label-intake-a-label-is-a-work-order) set up, adding the label `factory` to an issue orders it. It needs Archon 0.18.0 or newer.
 - **Every stage ends in something you can see.** A stage that will not go on by itself (triage judging that an item should be shaped, closed or parked, a check that used up its rounds) leaves an ask in attention with its reason and its options. Answering it starts what you chose.
 
 | You want to | Run |
@@ -517,7 +518,6 @@ The paths are examples. Create each file before you name it, or leave its key ou
 | `validate_command` | Not a document: the command that proves a change works, run from the project's root | The land stage when the project has no host |
 | `in_work_label` | Not a document: the label an issue carries while its item is in work | The order stage, and every stage that ends an item |
 | `land_gate` | Not a document: `shadow` (the default) or `policy`. Whether the land gate acts on the land policy | Land gate |
-| `maintainers` | A JSON list of forge logins, such as `["octocat"]`: who may start factory work with a label, ordering an issue with `factory` or a review of a pull request with `factory-review`. Empty: both labels are off. Work started by hand is not affected | Order, inspect |
 | `shadows` | Not a document: `off` (the default) or `on`. Whether the factory runs its shadows: judgments and workflows that run beside the factory and record what they would have done, to test behaviour before it is turned on (complexity, attend's advice, the simplify check, and the backlog drain as a shadow when `drain` is `off`). Use it to test new edges or workflows before you build or extend your factory | Complexity, attend, check, drain |
 | `drain` | Not a document: `off` (the default), `shadow`, `ask` or `auto`. What the [backlog drain](#drain-the-backlog) does with its list: nothing runs, record it, ask you to approve it, or order its picks itself except the ones the admit policy reserves | Drain |
 | `drain_size` | Not a document: how many issues one drain may pick, and so order. Default 3 | Drain |
@@ -544,7 +544,7 @@ For an example from a mature project, see [Archon's own policy files](https://gi
 
 **How, on an install that receives no webhooks** (a laptop, a machine behind NAT). Archon reads the label from the forge on a timer.
 
-1. Check that Archon is 0.17.2 or newer (`archon --version`). It carries the GitHub plugin that reads the label, named `archon:github` in the sources file below; nothing is built or copied.
+1. Check that Archon is 0.18.0 or newer (`archon --version`). It carries the GitHub plugin that reads the label, named `archon:github` in the sources file below; nothing is built or copied. Write the bindings with `--labellers <your login>` ([step 4](#4-write-the-bindings-for-your-repository-and-register-them)), so only you start work by label.
 2. Write a sources file, for example `~/.archon/bindings/<owner>/<name>/sources.json`. Paste the whole content of the generated `...-order-on-label-<digest>.json` file as the one entry of `bindings`:
 
    ```json
@@ -579,12 +579,12 @@ Things to know before you rely on it:
 - **Labels already on issues start nothing.** The first pass records every issue that carries the label and starts none. Only a label added after that pass orders the issue.
 - **Once per add.** Removing the label and adding it again orders the issue again.
 - **A label added and removed between two passes is never seen.**
-- **Only maintainers order.** The order stage refuses a label put on by a login that is not in the project's `maintainers` file, and the item shows as stopped with why. With no `maintainers` file, label orders are off.
+- **Only the logins you name start work.** Who may start work by label belongs to the install, not the project: `archon pack bindings --labellers <login,...>` writes a `label.actor.login` predicate into both label bindings, so a label anyone else adds starts nothing and leaves no receipt. Without `--labellers`, anyone who can label in the repository starts work on your machine.
 - **Only issues are ordered.** The binding selects issues, so the label on a pull request starts nothing.
 - **The forge plugin must support `workitem.label.added`.** Check it with `archon forge check` as in step 2 of the setup.
 - Each start is an ordinary binding start, so the `order` capacity and the run limit decide when it runs.
 
-**A label on a pull request asks for a review.** The generated `...-inspect-on-label-<digest>.json` file is a second binding for the same `bindings` array: adding the label `factory-review` to a pull request starts [`inspect`](#review-someone-elses-pull-request) on the item `pr-<number>`, which posts its report on the pull request and changes nothing in it. Only a login named in the project's `maintainers` file starts a review this way; a label put on by anyone else is read and refused, and nothing is reviewed. With no `maintainers` file, label reviews are off. The same rules hold: only adding the label counts, once per add; to review a pull request again after its author pushes, remove the label and add it again. `archon trigger check` says when a binding is not observed.
+**A label on a pull request asks for a review.** The generated `...-inspect-on-label-<digest>.json` file is a second binding for the same `bindings` array: adding the label `factory-review` to a pull request starts [`inspect`](#review-someone-elses-pull-request) on the item `pr-<number>`, which posts its report on the pull request and changes nothing in it. The same rules hold, including who may start it (`--labellers`): only adding the label counts, once per add; to review a pull request again after its author pushes, remove the label and add it again. `archon trigger check` says when a binding is not observed.
 
 **On an install that receives webhooks,** the same binding object goes into the same `bindings` array of a source with `webhookSecretEnv`, and a server started with `ARCHON_TRIGGER_HOST=<host-id>` starts the runs. Archon's guide covers the server side: [configure GitHub event starts](https://archon.diy/guides/workflow-triggers/#configure-github-event-starts).
 
