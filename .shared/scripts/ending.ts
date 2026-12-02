@@ -11,7 +11,7 @@
 // `limit` node's round and whether the start this ending needs is used up; `exhausted`,
 // check and host stages, what the `exhausted` node judged when the rounds are used up,
 // with its `last_round` shadow, passed on as `last_round` and the `sf.last_round_would_narrow` metric.
-import { emit, input } from 'archon:script';
+import { emit, input, recordChange } from 'archon:script';
 const parse = (name: string) => { try { return JSON.parse(input(name) || 'null'); } catch { return null; } };
 const stage = input('stage').trim();
 const last = parse('last') ?? {};
@@ -19,6 +19,10 @@ const said = String(last.outcome ?? '');
 const change = input('change').trim();
 const given = input('returned').trim();
 const returned = given === 'null' ? '' : given;
+// The change a build proposed, recorded on the item. The engine then reads its merge from
+// the forge when a run on the item ends, however it was merged (by the land stage, by hand,
+// or with `gh pr merge`). Recording again replaces it.
+if (stage === 'stage-build' && change) recordChange(change);
 const { round, state } = parse('limit') ?? {};
 // The binding this ending would start has no starts left on the item, so it ends in an ask.
 const usedUp = state === 'used_up';

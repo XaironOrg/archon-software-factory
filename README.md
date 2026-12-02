@@ -155,7 +155,7 @@ The pack reads and writes issues and pull requests through Archon's forge plugin
 archon plugin add coleam00/Archon/plugins/forge-github
 ```
 
-Keep the plugin as new as Archon: `archon plugin update <id>`, with the id `archon plugin list` shows. When the land stage merges a change, the engine records the merge and the landing branch on the item (`archon workflow runs --item <key>` shows both) from the merge time the plugin reports. A plugin from before that reports none: the change still merges, nothing is recorded on the item, and the merge command says to update the plugin. A change that was already merged when the land stage ran, by hand for example, is recorded the same way when the land stage finds it merged; one merged where no land stage runs is recorded with `archon workflow merged`.
+Keep the plugin as new as Archon: `archon plugin update <id>`, with the id `archon plugin list` shows. The build stage records the pull request it opened on the item, and when a run on the item ends the engine reads the forge and records the merge and its landing branch, however the change was merged: by the land stage, by hand, or with `gh pr merge` (`archon workflow runs --item <key>` shows both). It needs a plugin that reports a pull request's merge commit; update it if the merge is not recorded.
 
 Then check the plugin and its credential for what the pack's stages call. Save this as `forge-check.json`:
 

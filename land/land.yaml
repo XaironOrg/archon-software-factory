@@ -114,25 +114,11 @@ nodes:
         for_next: { type: string, description: 'Anything whoever works on this project next needs from you that has no field here. Write it to them.' }
       required: [outcome, summary, landing_branch, from, to, checked, returned, stop, asks, notes, for_next]
 
-  # Records the merge on the item whatever the agent merged with; see the script.
-  - id: record
-    display: { label: Records the merge on the item }
-    depends_on: [land]
-    when: "$land.output.outcome == 'landed'"
-    runtime: bun
-    mutates_checkout: false
-    script: record
-    with:
-      change: $INPUTS.change
-
   # The outcome the bindings route on.
   # The engine defines the `asks` property of the result, so the output format leaves it out.
   - id: end
     display: { label: Hands on the merge's answer }
-    depends_on: [land, record]
-    # Runs when `record` succeeded or was skipped (the stage did not land). When `record`
-    # failed, the run fails here too, so a landing with no merge is seen, never routed on.
-    trigger_rule: none_failed_min_one_success
+    depends_on: [land]
     runtime: bun
     script: landing
     with:
