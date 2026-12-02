@@ -14,12 +14,6 @@ inputs:
   key:
     default: ""
     description: The key of this drain's item, such as drain-2026-12-01. The binding puts the run on that item.
-  repo_host:
-    default: ""
-    description: The host of the project's repository, such as github.com. The binding sets it.
-  repo_path:
-    default: ""
-    description: The path of the project's repository on its host, such as acme/widgets. The binding sets it.
   answers:
     default: "[]"
     description: The answers to this drain's asks, as the binding that starts it again passes them. Empty for a new drain.
@@ -145,18 +139,17 @@ nodes:
     mutates_checkout: false
     with:
       step: $given.output.step
-      repo_host: $INPUTS.repo_host
-      repo_path: $INPUTS.repo_path
       candidates: $INPUTS.candidates
       as_of: $INPUTS.as_of
       judge_limit: $INPUTS.judge_limit
     script: |
-      import { artifactsDir, emit, forge, input, items, runResult } from 'archon:script';
+      import { artifactsDir, emit, forge, input, items, repository, runResult } from 'archon:script';
       import { writeFileSync } from 'node:fs';
       import { join } from 'node:path';
       const step = input('step');
       const asOf = input('as_of').trim();
-      const repo = { host: input('repo_host').trim(), path: input('repo_path').trim() };
+      // The project's repository, as the engine resolves it for this run's forge calls.
+      const repo = repository();
       const limit = Math.max(0, Math.floor(Number(input('judge_limit') || '0')) || 0);
       const before = (at: string | null) => !asOf || (!!at && at < asOf);
       const name = (workflow: string) => workflow.slice(workflow.lastIndexOf(':') + 1);
@@ -215,7 +208,7 @@ nodes:
             if (c.judgment?.recommend) keep(Number(c.number), c.judgment, String(c.judgment.at ?? ''));
           }
         } else {
-          if (!repo.host || !repo.path) throw new Error('A drain needs repo_host and repo_path, which its binding sets, or a candidates list.');
+          if (!repo) throw new Error('A drain needs the project\'s repository, registered with a forge plugin that claims it, or a candidates list.');
           let text = 'sort:updated-desc';
           for (let n = 0; n < 3; n++) {
             const found = forge('workitem.search', { repo, text, kind: 'issue', state: 'open', limit: 100 });

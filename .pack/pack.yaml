@@ -146,7 +146,7 @@ inputs:
       project's tracker. `on`: each member is filed as an issue, linked to the
       issue the split item came from, and ordered from that issue, so its pull
       request closes it. `off`: members are work items inside Archon only. Not
-      set: `on` when the checkout's remote has a tracker, `off` otherwise.
+      set: `on` when the project's repository has a tracker, `off` otherwise.
   discoveries_policy:
     section: Policies
     file: true
@@ -218,8 +218,6 @@ bindings:
     item: { field: subject.number, prefix: issue- }
     inputs:
       issue: { event: subject.number }
-      repo_host: { repo: host }
-      repo_path: { repo: path }
       ordered_by: { event: label.actor.login }
   # A label on a pull request asks for a review of it: adding the label `factory-review` to
   # a pull request someone else proposed starts the inspect stage on the item `pr-<number>`,
@@ -236,8 +234,6 @@ bindings:
     item: { field: subject.number, prefix: pr- }
     inputs:
       number: { event: subject.number }
-      repo_host: { repo: host }
-      repo_path: { repo: path }
       labelled_by: { event: label.actor.login }
   # The backlog drain, fire-only: `archon trigger fire --config <this file> --input key=drain-<date>`.
   # Each drain runs on its own item, so give each a new key. A timer cannot start it,
@@ -249,9 +245,6 @@ bindings:
     capacity: 1
     overlap: skip
     item: { field: key }
-    inputs:
-      repo_host: { repo: host }
-      repo_path: { repo: path }
   # The issues a drain ordered: each issue's item is recorded as part of the drain's item,
   # and the order stage starts on each, as for a split.
   order-after-drain:
@@ -278,8 +271,6 @@ bindings:
       settled: any
     inputs:
       answers: { answers: true }
-      repo_host: { input: repo_host }
-      repo_path: { input: repo_path }
   triage-after-order:
     workflow: triage
     resource: triage

@@ -12,13 +12,7 @@ inputs:
     description: A link to where the change is proposed (a pull request). A run by hand gives this.
   number:
     default: ""
-    description: The number of the pull request, on the repository `repo_host` and `repo_path` name. Set by the binding that starts a review when a label is put on a pull request.
-  repo_host:
-    default: ""
-    description: The host of the project's repository, such as github.com. Read with `number`.
-  repo_path:
-    default: ""
-    description: The path of the project's repository on its host, such as acme/widgets. Read with `number`.
+    description: The number of the pull request on the project's repository. Set by the binding that starts a review when a label is put on a pull request.
   labelled_by:
     default: ""
     description: Who put the review label on, when a label started this review. Empty for a review started by hand.
@@ -76,15 +70,14 @@ nodes:
     with:
       change: $INPUTS.change
       number: $INPUTS.number
-      repo_host: $INPUTS.repo_host
-      repo_path: $INPUTS.repo_path
       labelled_by: $INPUTS.labelled_by
       maintainers: $INPUTS.maintainers
     script: |
-      import { emit, forge, input } from 'archon:script';
+      import { emit, forge, input, repository } from 'archon:script';
       // A label binding names the pull request by its number on the project's repository.
-      const change = input('change').trim() ||
-        (input('number').trim() ? `https://${input('repo_host').trim()}/${input('repo_path').trim()}/pull/${input('number').trim()}` : '');
+      const number = input('number').trim();
+      const project = !input('change').trim() && number ? repository() : null;
+      const change = input('change').trim() || (project ? `https://${project.host}/${project.path}/pull/${number}` : '');
       const refused = (why: string) => emit({ outcome: 'refused', item: '', head: '', number: '', onto: '', returned: '', why });
       // A label starts a review only for a login the project names in its maintainers file.
       // Anyone who can label could otherwise spend the project's agent runs.

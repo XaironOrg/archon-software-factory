@@ -125,7 +125,7 @@ nodes:
   # binding starts the order stage on each member listed in `start`, and the order stage
   # takes a member once.
   #
-  # With the setting `member_issues` (not set: on when the checkout's remote has a
+  # With the setting `member_issues` (not set: on when the project's repository has a
   # tracker), it also files each member that starts now as an issue, with the cut's title
   # and brief, and orders the member from that issue. The marker on the issue's first line
   # makes a second filing of the same member return the issue that exists. A member an
@@ -144,7 +144,7 @@ nodes:
       earlier: $INPUTS.earlier
       ordered: $INPUTS.ordered
     script: |
-      import { emit, forge, input, item, linkItem, notice } from 'archon:script';
+      import { emit, forge, input, item, linkItem, notice, repository } from 'archon:script';
       const cut = JSON.parse(input('cut'));
       const parse = (name: string) => { try { return JSON.parse(input(name) || 'null'); } catch { return null; } };
       const message = (error: unknown) => (error instanceof Error ? error.message : String(error)).replace(/\s+/g, ' ').slice(0, 300);
@@ -180,12 +180,9 @@ nodes:
       let repo: any = null;
       if (fresh.length && setting !== 'off') {
         try {
-          const remotes = new TextDecoder().decode(Bun.spawnSync(['git', 'remote']).stdout).split('\n').map(r => r.trim()).filter(Boolean);
-          const name = remotes.includes('origin') ? 'origin' : remotes[0];
-          const url = name ? new TextDecoder().decode(Bun.spawnSync(['git', 'remote', 'get-url', name]).stdout).trim() : '';
-          const where = forge('resolve', { remote: url || null });
-          if (where.kind === 'resolved') repo = where.repo;
-          else if (setting === 'on') said.push('member_issues is on, but the checkout\'s remote has no tracker, so no issue was filed.');
+          // The project's repository, as the engine resolves it for this run's forge calls.
+          repo = repository();
+          if (!repo && setting === 'on') said.push('member_issues is on, but the project has no repository a forge plugin claims, so no issue was filed.');
         } catch (error) {
           said.push(`Could not tell whether the project has a tracker, so no issue was filed: ${message(error)}`);
         }
