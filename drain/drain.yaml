@@ -151,7 +151,7 @@ nodes:
       as_of: $INPUTS.as_of
       judge_limit: $INPUTS.judge_limit
     script: |
-      import { artifactsDir, emit, forge, input, items } from 'archon:script';
+      import { artifactsDir, emit, forge, input, items, runResult } from 'archon:script';
       import { writeFileSync } from 'node:fs';
       import { join } from 'node:path';
       const step = input('step');
@@ -160,13 +160,10 @@ nodes:
       const limit = Math.max(0, Math.floor(Number(input('judge_limit') || '0')) || 0);
       const before = (at: string | null) => !asOf || (!!at && at < asOf);
       const name = (workflow: string) => workflow.slice(workflow.lastIndexOf(':') + 1);
-      // A run's returned value is read with `archon workflow get`, through the host CLI.
-      const cli: string[] = (() => { try { return JSON.parse(process.env.ARCHON_CLI_COMMAND ?? '[]'); } catch { return []; } })();
+      // A run's returned value, as a `result_of` input would read it; null when it has none.
       const resultOf = (runId: string): any => {
-        if (!cli.length) return null;
-        const got = Bun.spawnSync([...cli, 'workflow', 'get', runId, '--json']);
-        if (got.exitCode !== 0) return null;
-        try { return JSON.parse(got.stdout.toString())?.terminal_record?.returns?.value ?? null; } catch { return null; }
+        const read = runResult(runId);
+        return read.result.kind === 'result' ? read.result.value : null;
       };
 
       const all: any[] = [];
