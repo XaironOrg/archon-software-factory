@@ -163,6 +163,8 @@ nodes:
       answers: $INPUTS.answers
       base: $base.output
       review_policy: $INPUTS.review_policy
+      returned_before: $INPUTS.returned_before
+      builder_reply: $INPUTS.builder_reply
 
   - id: simplify-record
     display: { label: Records the simplify check }

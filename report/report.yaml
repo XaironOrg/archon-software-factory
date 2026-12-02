@@ -16,6 +16,9 @@ inputs:
   item_lines:
     default: ""
     description: The review's reading of what the item asks for, line by line. Empty when no review ran now.
+  head:
+    default: ""
+    description: The commit this round checked. Empty when the caller does not name it.
   builder_reply:
     default: ""
     description: What the builder says it did about what was returned before this round. Empty in the first round.

@@ -85,7 +85,7 @@ nodes:
       // A label binding names the pull request by its number on the project's repository.
       const change = input('change').trim() ||
         (input('number').trim() ? `https://${input('repo_host').trim()}/${input('repo_path').trim()}/pull/${input('number').trim()}` : '');
-      const refused = (why: string) => emit({ outcome: 'refused', item: '', head: '', number: '', onto: '', why });
+      const refused = (why: string) => emit({ outcome: 'refused', item: '', head: '', number: '', onto: '', returned: '', why });
       // A label starts a review only for a login the project names in its maintainers file.
       // Anyone who can label could otherwise spend the project's agent runs.
       const by = input('labelled_by').trim();
@@ -102,7 +102,13 @@ nodes:
           const ref = { repo: where.repo, number: where.subject.number };
           const seen = forge('pr.view', { selector: { kind: 'number', ref } });
           const talk = forge('workitem.comments', { subject: { kind: 'pr', ref } });
-          const said = (talk.comments ?? [])
+          // The factory's own report from an earlier round is what was returned before: the
+          // checks start from it instead of reading the whole change blind again.
+          const marker = '<!-- software-factory:report -->';
+          const comments = talk.comments ?? [];
+          const report = comments.find((c: any) => String(c.body ?? '').trimStart().startsWith(marker));
+          const said = comments
+            .filter((c: any) => c !== report)
             .map((c: any) => `**${c.author?.login ?? 'someone'}**:\n\n${String(c.body ?? '').trim()}`)
             .join('\n\n');
           const item =
@@ -112,7 +118,10 @@ nodes:
             'Judge the change against what it says it does, against the project\'s own guidance, and against what the project is for. ' +
             'Say plainly what you could run and what you could only read.\n\n' +
             `${String(seen.body ?? '').trim()}\n\n## Discussion\n\n${said || 'No comments.'}`;
-          emit({ outcome: 'ready', item, head: seen.pr.head_revision, number: String(ref.number), onto: seen.pr.base, why: '' });
+          const returned = report
+            ? `The factory's report on this change from an earlier round. It names the commit each round checked; what changed since is the diff from that commit to this one.\n\n${String(report.body).trim()}`
+            : 'Nothing. This is the first time this change is checked.';
+          emit({ outcome: 'ready', item, head: seen.pr.head_revision, number: String(ref.number), onto: seen.pr.base, returned, why: '' });
         }
       } catch (error) {
         refused(`The change could not be read: ${error instanceof Error ? error.message : String(error)}`);
@@ -125,8 +134,9 @@ nodes:
         head: { type: string }
         number: { type: string }
         onto: { type: string }
+        returned: { type: string }
         why: { type: string }
-      required: [outcome, item, head, number, onto, why]
+      required: [outcome, item, head, number, onto, returned, why]
 
   # The proposed commit, checked out here, and the commit it was built on.
   - id: base
@@ -149,6 +159,8 @@ nodes:
       answers: $INPUTS.answers
       base: $base.output
       review_policy: $INPUTS.review_policy
+      returned_before: $read.output.returned
+      builder_reply: "The author's own account, if any, is in the item's discussion. What they changed is in the commits since the one the last round checked."
 
   - id: tests
     include: tests
@@ -158,6 +170,8 @@ nodes:
       answers: $INPUTS.answers
       base: $base.output
       test_policy: $INPUTS.test_policy
+      returned_before: $read.output.returned
+      builder_reply: "The author's own account, if any, is in the item's discussion. What they changed is in the commits since the one the last round checked."
 
   - id: simplify
     include: simplify
@@ -167,6 +181,8 @@ nodes:
       answers: $INPUTS.answers
       base: $base.output
       review_policy: $INPUTS.review_policy
+      returned_before: $read.output.returned
+      builder_reply: "The author's own account, if any, is in the item's discussion. What they changed is in the commits since the one the last round checked."
 
   - id: verdict
     include: verdict
@@ -186,8 +202,8 @@ nodes:
         $simplify.output
 
   # The report where the change is proposed, written by the pack's report stage: one
-  # comment, and what must change and the notes on their lines. Nothing reads the posted
-  # report. A change that could not be read ends the run with no verdict and no report.
+  # comment, and what must change and the notes on their lines. The next inspect of the
+  # same change reads it back as what was returned before. A change that could not be read ends the run with no verdict and no report.
   - id: report
     include: report
     depends_on: [verdict]
@@ -195,3 +211,4 @@ nodes:
       change: $INPUTS.change
       verdict: $verdict.output
       item_lines: $review.output.item_lines
+      head: $read.output.head

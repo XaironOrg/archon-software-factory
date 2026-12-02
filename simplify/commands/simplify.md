@@ -16,6 +16,16 @@ A decision is part of the item. What it settles is not yours to reopen.
 
 The change is the commit checked out in front of you, against the commit it was built on: $INPUTS.base
 
+This change may have been checked before. What was returned then:
+
+$INPUTS.returned_before
+
+What the builder says it did about that:
+
+$INPUTS.builder_reply
+
+When something was returned before, first find out whether each thing returned is fixed or answered. Then read what the fix changed with the same care as a first reading. An earlier round already read the rest and passed it: what you now see there that it could do without is a note, not a finding. What you would only do differently on a second reading is neither.
+
 The review policy says what this project's maintainers hold a change to. Read the pack's default at `$PACK_DIR/policy/review.md`. Then read the project's own at `$INPUTS.review_policy`, when one is named there. Where they differ, the project's wins. The project's agent guidance (`AGENTS.md` or `CLAUDE.md`) applies too.
 
 Start with the approach, before the lines. Ask whether a different shape would make most of the change unnecessary: one owner or identity that several places derive from instead of code that reconciles them, a key computed once instead of a search that finds it, a constraint at creation instead of handling the cases it lets in. When the change is mostly code that copes with a problem a different shape would not have, that is the finding, and it comes first: name the shape and what it removes. The four kinds below are then for what is left.
