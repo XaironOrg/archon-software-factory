@@ -217,7 +217,7 @@ bindings:
   inspect-on-label:
     workflow: inspect
     resource: inspect
-    capacity: 2
+    capacity: 5
     overlap: queue
     event:
       kind: label.changed

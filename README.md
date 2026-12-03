@@ -656,8 +656,8 @@ Remove and install the job again after you change its `PATH`, after `brew upgrad
 | Stage | Runs at once |
 |---|---|
 | Order, triage, link, plan, split, land gate, landed check | 3 each |
-| Build, check, host round | 5 each; catchup shares the host round's slots |
-| Discoveries drain, close, order-done, attend, complexity, inspect | 2 each |
+| Build, check, host round, inspect | 5 each; catchup shares the host round's slots |
+| Discoveries drain, close, order-done, attend, complexity | 2 each |
 | Backlog drain | 1 |
 | Land | 1 |
 
