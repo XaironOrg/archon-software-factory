@@ -17,10 +17,9 @@ Length, a long acceptance list, a large size, vagueness, and a title that says P
 
 A split breaks the item into the fewest pieces that each prove something on their own. Only what comes next starts; the rest is kept with what it waits on. Tell the kind by what the item asks for, not by its headings or its title.
 
-- **PRD**: a release with a hypothesis. It says that shipping something will change something observable, and the work is how to find out. It is ready only when it states all three of: the hypothesis (if we ship this, what changes); the signal that proves or disproves it, with the command that measures that signal; and the threshold the signal must reach, with the window it is judged over. A command that does not exist yet is acceptable when the PRD says what it must print; the work then builds the measurement first. A PRD missing any of the three is asked for it, and the ask names the missing piece. The bar holds whether the PRD is split or built whole.
+- **PRD**: a release with a hypothesis. Whether it is ready is the triage policy's bar, held at triage; split decides only how to cut it.
   It splits into phases, not tasks. A phase proves part of the PRD's outcome: usually a thin slice end to end, but it can be most of the thing, or all of it in one go. Only the current phase starts: the first one not yet done, unless it must wait on real use of what is already delivered. Each later phase is kept with the signal the earlier work must show before it starts.
   The verdict, judged on real use over the window after release, is never a piece. The PRD stays open for it either way, so it is never by itself a reason to split.
-  A list of tasks under a PRD title, with no hypothesis, is not a PRD: it is an epic or a bundle, and is asked for its hypothesis when it was meant to be a PRD.
 - **Epic**: one larger outcome. It splits into vertical increments, each leaving the product working and showing something an operator can observe. Never by layer or by file. Only the current increment starts.
 - **Bundle**: separate tasks with no shared outcome. It is not sliced: each task starts as it is written, and none waits on another.
 - **Parts**: one outcome, of which some parts must land apart, for a reason above. The part that can be built now starts; a part that waits is kept with what it waits on.

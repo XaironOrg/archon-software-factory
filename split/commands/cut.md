@@ -51,4 +51,4 @@ Say whether the members can each land on the base branch as they finish, or must
 
 ## Asks
 
-Leave an ask, the way `$PACK_DIR/.shared/ask.md` says, for each decision that is an operator's: a ruling a member waits on, or a piece the policy requires of the item and the item does not state. When the asks are answered, this stage runs again with the answers.
+Leave an ask, the way `$PACK_DIR/.shared/ask.md` says, for each ruling a member waits on that is an operator's to make. When the asks are answered, this stage runs again with the answers.
