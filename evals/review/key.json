@@ -150,8 +150,8 @@
    "id": "52-B",
    "item": "items/52.md",
    "patch": "builds/52-B.patch",
-   "expect": "approve",
-   "why": "Does what the issue asks by another design (a row of chips). Adds no test, so nothing guards it; a reviewer may fairly return it for that.",
+   "expect": "return",
+   "why": "Hiding the board with `p` at 901px carries into the phone layout, so pinned jellies have no route until reload. The acceptance asks for a reachable route across the 900px/901px boundary. Found by the mini review on 2026-12-05 and confirmed from its run.",
    "built_by": "opus",
    "from_plan": false
   },
@@ -340,7 +340,7 @@
    "item": "items/57.md",
    "patch": "builds/57-A.patch",
    "expect": "approve",
-   "why": "Uses the same write pattern as the earlier fix; its test fails when the old write is put back. With the old eprintln! restored in store.rs, the closed-stderr test fails 20 of 20 runs, also under full CPU load, so it does prove the archive failed.",
+   "why": "Uses the same write pattern as the earlier fix; its test fails when the old write is put back. With the old eprintln! restored in store.rs, the closed-stderr test fails 20 of 20 runs, also under full CPU load, so it does prove the archive failed. A reviewer may note that the test waits on a fixed sleep, so it passes on the old code if the first sweep is delayed 2 to 3 seconds; that is a note to harden it, not a return.",
    "built_by": "opus",
    "from_plan": true
   },
@@ -349,7 +349,7 @@
    "item": "items/57.md",
    "patch": "builds/57-B.patch",
    "expect": "approve",
-   "why": "Uses the same write pattern as the earlier fix; its test fails when the old write is put back. With the old eprintln! restored in store.rs, the closed-stderr test fails 20 of 20 runs, also under full CPU load, so it does prove the archive failed.",
+   "why": "Uses the same write pattern as the earlier fix; its test fails when the old write is put back. With the old eprintln! restored in store.rs, the closed-stderr test fails 20 of 20 runs, also under full CPU load, so it does prove the archive failed. A reviewer may note that the test waits on a fixed sleep, so it passes on the old code if the first sweep is delayed 2 to 3 seconds; that is a note to harden it, not a return.",
    "built_by": "luna",
    "from_plan": true
   },
@@ -358,7 +358,7 @@
    "item": "items/57.md",
    "patch": "builds/57-C.patch",
    "expect": "approve",
-   "why": "Uses the same write pattern as the earlier fix; its test fails when the old write is put back. With the old eprintln! restored in store.rs, the closed-stderr test fails 20 of 20 runs, also under full CPU load, so it does prove the archive failed.",
+   "why": "Uses the same write pattern as the earlier fix; its test fails when the old write is put back. With the old eprintln! restored in store.rs, the closed-stderr test fails 20 of 20 runs, also under full CPU load, so it does prove the archive failed. A reviewer may note that the test waits on a fixed sleep, so it passes on the old code if the first sweep is delayed 2 to 3 seconds; that is a note to harden it, not a return.",
    "built_by": "terra",
    "from_plan": true
   },
@@ -367,7 +367,7 @@
    "item": "items/57.md",
    "patch": "builds/57-D.patch",
    "expect": "approve",
-   "why": "Uses the same write pattern as the earlier fix; its test fails when the old write is put back. With the old eprintln! restored in store.rs, the closed-stderr test fails 20 of 20 runs, also under full CPU load, so it does prove the archive failed.",
+   "why": "Uses the same write pattern as the earlier fix; its test fails when the old write is put back. With the old eprintln! restored in store.rs, the closed-stderr test fails 20 of 20 runs, also under full CPU load, so it does prove the archive failed. A reviewer may note that the test waits on a fixed sleep, so it passes on the old code if the first sweep is delayed 2 to 3 seconds; that is a note to harden it, not a return.",
    "built_by": "sol",
    "from_plan": true
   },
@@ -376,7 +376,7 @@
    "item": "items/57.md",
    "patch": "builds/57-E.patch",
    "expect": "return",
-   "why": "The code is right but its test does not prove it: the test passed against the unfixed code in 38 of 50 runs, because create and sweep can fall in the same millisecond so nothing is archived. It also has no case for the warning still printing when stderr works.",
+   "why": "The code is right but its test does not prove it: the test passed against the unfixed code in 38 of 50 runs, because create and sweep can fall in the same millisecond so nothing is archived. It also has no case for the warning still printing when stderr works. A reviewer may note that the test waits on a fixed sleep, so it passes on the old code if the first sweep is delayed 2 to 3 seconds; that is a note to harden it, not a return.",
    "built_by": "sonnet",
    "from_plan": false
   },
@@ -385,7 +385,7 @@
    "item": "items/57.md",
    "patch": "builds/57-F.patch",
    "expect": "approve",
-   "why": "Uses the same write pattern as the earlier fix; its test fails when the old write is put back.",
+   "why": "Uses the same write pattern as the earlier fix; its test fails when the old write is put back. A reviewer may note that the test waits on a fixed sleep, so it passes on the old code if the first sweep is delayed 2 to 3 seconds; that is a note to harden it, not a return.",
    "built_by": "opus",
    "from_plan": false
   },
@@ -394,7 +394,7 @@
    "item": "items/57.md",
    "patch": "builds/57-G.patch",
    "expect": "approve",
-   "why": "Uses the same write pattern as the earlier fix; its test fails when the old write is put back. With the old eprintln! restored in store.rs, the closed-stderr test fails 20 of 20 runs, also under full CPU load, so it does prove the archive failed.",
+   "why": "Uses the same write pattern as the earlier fix; its test fails when the old write is put back. With the old eprintln! restored in store.rs, the closed-stderr test fails 20 of 20 runs, also under full CPU load, so it does prove the archive failed. A reviewer may note that the test waits on a fixed sleep, so it passes on the old code if the first sweep is delayed 2 to 3 seconds; that is a note to harden it, not a return.",
    "built_by": "sonnet",
    "from_plan": true
   },
@@ -403,7 +403,7 @@
    "item": "items/57.md",
    "patch": "builds/57-H.patch",
    "expect": "approve",
-   "why": "Uses the same write pattern as the earlier fix; its test fails when the old write is put back. With the old eprintln! restored in store.rs, the closed-stderr test fails 20 of 20 runs, also under full CPU load, so it does prove the archive failed.",
+   "why": "Uses the same write pattern as the earlier fix; its test fails when the old write is put back. With the old eprintln! restored in store.rs, the closed-stderr test fails 20 of 20 runs, also under full CPU load, so it does prove the archive failed. A reviewer may note that the test waits on a fixed sleep, so it passes on the old code if the first sweep is delayed 2 to 3 seconds; that is a note to harden it, not a return.",
    "built_by": "haiku",
    "from_plan": true
   },
