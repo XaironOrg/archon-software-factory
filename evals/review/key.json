@@ -376,7 +376,7 @@
    "item": "items/57.md",
    "patch": "builds/57-E.patch",
    "expect": "return",
-   "why": "The code is right but its test does not prove it: the test passed against the unfixed code in 38 of 50 runs, because create and sweep can fall in the same millisecond so nothing is archived. It also has no case for the warning still printing when stderr works. A reviewer may note that the test waits on a fixed sleep, so it passes on the old code if the first sweep is delayed 2 to 3 seconds; that is a note to harden it, not a return.",
+   "why": "The code is right but its test does not prove it: the test passed against the unfixed code in 38 of 50 runs, because create and sweep can fall in the same millisecond so nothing is archived. It also has no case for the warning still printing when stderr works.",
    "built_by": "sonnet",
    "from_plan": false
   },
