@@ -535,9 +535,11 @@ bindings:
       item: { input: item }
       land_on: { input: land_on }
       answers: { item: answers }
-  # After a change landed: when the landed stage finds the change broke its branch and
-  # writes a work order, the order starts as new work on the landed check's own item.
-  # An empty work order (roll back, ask) is refused by the order stage and starts nothing.
+  # After a change landed: when the landed check finds the change broke its branch, or an
+  # operator ordered the fix, the fix is an item of its own, `<key>-fix-<n>`, which the
+  # check recorded as depending on the landed item. The order stage starts on each item
+  # the check lists in `fix`, so the fix stops, merges and starts clean on its own item,
+  # and the landed item's history stays as it was.
   order-after-landed:
     workflow: order
     resource: order
@@ -545,14 +547,16 @@ bindings:
     overlap: queue
     run_ended:
       workflow: landed
-      outcome: broken_here
+      outcome: [broken_here, fix]
+      linked: { kind: depends_on, holder: from, items: /fix }
     inputs:
       text: { result: /work_order }
       land_on: { input: land_on }
-  # An ask the check after a merge left (see landed.yaml): `fix` orders the fix.
-  order-after-landed-answers:
-    workflow: order
-    resource: order
+  # An ask the check after a merge left (see landed.yaml): `fix` starts the check again,
+  # which ends `fix` and orders the fix as above.
+  landed-after-answers:
+    workflow: landed
+    resource: landed
     capacity: 3
     overlap: queue
     asks_settled:
@@ -560,8 +564,10 @@ bindings:
       settled: answered
       option: fix
     inputs:
-      text: { result: /work_order }
+      item: { input: item }
+      change: { input: change }
       land_on: { input: land_on }
+      answers: { answers: true }
   plan-after-answers:
     workflow: plan
     resource: plan

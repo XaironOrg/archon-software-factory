@@ -2,10 +2,11 @@ name: landed
 description: |
   After a change of ours merged: is the branch it landed on still sound, and if not,
   whose failure is it and what should happen? It reads the host and the project's land
-  policy. It merges, reverts and writes nothing itself. When the change broke the branch
-  and the stage writes a work order, a binding starts that order as new work on this run's
-  item. When it cannot tell, or the break is older, it leaves an ask; `clear` and `none`
-  are only recorded.
+  policy. It merges, reverts and writes nothing itself. When the change broke the branch,
+  the fix becomes an item of its own, `<key>-fix-<n>`, recorded as depending on this one,
+  and a binding orders it. When it cannot tell, or the break is older, it leaves an ask;
+  its `fix` answer starts this check again, which orders the fix the same way. `clear`
+  and `none` are only recorded.
 
 model: ['@judge', medium]
 
@@ -16,13 +17,21 @@ inputs:
     description: Where the change was proposed.
   land_on:
     default: ""
-    description: The branch this item's change landed on. Empty means the project's base branch. Passed on to the work order a break starts.
+    description: The branch this item's change landed on. Empty means the project's base branch. Passed on to the fix a break orders.
+  answers:
+    default: "None."
+    description: The answers to the asks the last check on this item left. Set by the binding that starts this check again when they are answered.
+  earlier:
+    result_of: landed
+    description: What the last check on this item returned. Null on the first.
 
-# The check after a merge. `broken_here` starts a fix through a binding. The item's merge
-# is recorded, so the engine never lists it as stopped: every other outcome that needs an
+# The check after a merge. `broken_here`, and `fix` when an operator ordered the fix, order
+# it as an item of its own through a binding: the landed item's merge is recorded, so the
+# engine never lists it as stopped and keeps its first merge, and a fix run on it would be
+# invisible when it stalled and its merge never recorded. Every other outcome that needs an
 # operator (unclear, broken_before, not_landed, waiting) leaves an ask, made by the
-# `verdict` node, so it shows in attention. `fix` orders the work order as new work;
-# `dismiss` leaves it.
+# `verdict` node, so it shows in attention. `fix` starts this check again, which ends
+# `fix`; `dismiss` leaves it.
 # `observes: true`: its runs act on an item without being steps of it, so they never
 # stop, end or move the item, and never hide a stop on it. It can still leave asks.
 observes: true
@@ -34,7 +43,7 @@ returns:
   options:
     - id: fix
       label: fix ordered
-      does: The work order this check wrote (or its finding, when it wrote none) is ordered as new work.
+      does: The work order this check wrote (or its finding, when it wrote none) is ordered as a new item, linked to this one.
       cost: A new item goes through triage and the rest of the factory.
     - id: dismiss
       label: dismissed
@@ -50,6 +59,7 @@ display:
     broken_before: { label: broken before the merge }
     broken_here: { label: broke the branch }
     clear: { label: branch sound }
+    fix: { label: fix ordered by you }
     none: { label: nothing to check }
     not_landed: { label: not merged }
     unclear: { label: unclear }
@@ -68,7 +78,7 @@ nodes:
       type: object
       additionalProperties: false
       properties:
-        outcome: { type: string, enum: [clear, broken_here, broken_before, unclear, waiting, not_landed, none] }
+        outcome: { type: string, enum: [clear, broken_here, broken_before, unclear, waiting, not_landed, none, fix] }
         would: { type: string, enum: [nothing, fix_forward, roll_back, report, ask, wait] }
         why: { type: string, description: 'Two or three sentences.' }
         facts:
@@ -101,7 +111,9 @@ nodes:
         for_next: { type: string, description: 'Anything the operator who reads this needs from you that has no field here.' }
       required: [outcome, would, why, facts, failures, candidates, work_order, for_next]
 
-  # Turns an outcome that needs an operator into an ask, so it shows in attention.
+  # Turns an outcome that needs an operator into an ask, so it shows in attention. A fix is
+  # its own item, `<key>-fix-<n>`, recorded as depending on this one: recording the link
+  # writes the item, and `order-after-landed` orders each item `fix` lists.
   - id: verdict
     display: { label: Asks you when the branch needs a decision }
     depends_on: [landed]
@@ -110,14 +122,25 @@ nodes:
     with:
       found: $landed.output
     script: |
-      import { emit, input } from 'archon:script';
+      import { emit, input, item, linkItem } from 'archon:script';
       const f = JSON.parse(input('found'));
       const needs = ['unclear', 'broken_before', 'not_landed', 'waiting'].includes(f.outcome);
       const order = f.work_order || [f.why, ...(f.failures ?? []).map((x: any) => `${x.check}: ${x.what}`)].filter(Boolean).join('\n');
+      const fix: { key: string }[] = [];
+      if ((f.outcome === 'broken_here' || f.outcome === 'fix') && order) {
+        const read = item();
+        const key = read?.item.key;
+        if (!key) throw new Error('landed: the run is on no item, so its fix cannot be linked to one');
+        const before = (read?.links ?? []).filter(link => link.kind === 'depends_on' && link.direction === 'incoming' && link.other.key.startsWith(`${key}-fix-`));
+        const fixKey = `${key}-fix-${before.length + 1}`;
+        linkItem({ kind: 'depends_on', from: fixKey });
+        fix.push({ key: fixKey });
+      }
       const failures = (f.failures ?? []).map((x: any) => `- ${x.check}: ${x.what} (${x.whose})`).join('\n');
       emit({
         ...f,
         work_order: order,
+        fix,
         asks: needs ? [{
           question: `After this change merged, the check reads "${f.outcome}": ${f.why} Order a fix, or leave it?`,
           context: [
@@ -135,7 +158,8 @@ nodes:
     output_format:
       type: object
       properties:
-        outcome: { type: string, enum: [clear, broken_here, broken_before, unclear, waiting, not_landed, none] }
+        outcome: { type: string, enum: [clear, broken_here, broken_before, unclear, waiting, not_landed, none, fix] }
         why: { type: string }
         work_order: { type: string }
-      required: [outcome, why, work_order]
+        fix: { type: array, description: 'The fix item this check ordered, as `{ key }`. Empty when it ordered none.' }
+      required: [outcome, why, work_order, fix]

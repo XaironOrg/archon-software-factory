@@ -1,6 +1,6 @@
 # Did this change break the branch it landed on?
 
-A change of ours was merged. An item is not done at the merge: it is done when the branch it landed on is still sound with the change in it. Find out, and say what should happen next. You change nothing yourself. You say what should happen, and when this change broke the branch, the work order you write is started as new work.
+A change of ours was merged. An item is not done at the merge: it is done when the branch it landed on is still sound with the change in it. Find out, and say what should happen next. You change nothing yourself. You say what should happen, and when this change broke the branch, the work order you write is ordered as a new item.
 
 The item:
 
@@ -9,6 +9,16 @@ $INPUTS.item
 The change:
 
 $INPUTS.change
+
+An operator's answers to the asks the last check on this item left (`None.` when this is the first check):
+
+$INPUTS.answers
+
+What that check returned (`null` when this is the first):
+
+$INPUTS.earlier
+
+When the answer chose `fix`, the operator has ordered the fix: do not check again. End `fix`, with `would` set to `fix_forward`, the facts and failures of the last check, and its work order, or one written from its finding when it wrote none.
 
 The project's land policy says what must hold on the branch after a change lands, and what to do when it does not. Read it at `$INPUTS.land_policy`, when one is named there, and look for what it says about after landing. A project that says nothing there waits for nothing: the answer is then `none`.
 
@@ -32,5 +42,6 @@ End in one of these:
 - **waiting**: you gave up waiting: the checks are still not finished after that time. Say which, and how long you waited.
 - **not_landed**: the change is not merged.
 - **none**: the policy names nothing to wait for after landing.
+- **fix**: only when an operator's answer ordered the fix, as above.
 
-Then say what you would do, following the policy: nothing; start a fix as new work on the same item; roll the merge back; report it as something the project should hear of; or ask an operator. Write a work order only when you end `broken_here` and would start a fix; leave it empty in every other case, because a work order you write for `broken_here` is started. Before you write one, look whether the branch is already sound again at its newest commit: a break that is already fixed needs no order, and you say so instead. The work order is a text that stands alone, with the failing check, the test or step, the lines of the log that show it, the commit it failed at, and what must be true when the fix lands. State behaviour, not a solution.
+Then say what you would do, following the policy: nothing; start a fix as new work; roll the merge back; report it as something the project should hear of; or ask an operator. Write a work order only when you end `broken_here` and would start a fix, or end `fix`; leave it empty in every other case, because a work order you write for either is started. Before you write one, look whether the branch is already sound again at its newest commit: a break that is already fixed needs no order, and you say so instead. The work order is a text that stands alone, with the failing check, the test or step, the lines of the log that show it, the commit it failed at, and what must be true when the fix lands. State behaviour, not a solution.
