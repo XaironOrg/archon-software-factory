@@ -313,6 +313,7 @@ bindings:
       item: { result: /item }
       land_on: { result: /land_on }
       links: { result: /links }
+      answers: { item: answers }
   # An ask the link stage left, answered or withdrawn, starts it again with every answer
   # on the item.
   link-after-answers:
