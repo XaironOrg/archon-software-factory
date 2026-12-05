@@ -199,7 +199,7 @@ nodes:
         noticed: { type: array, description: 'What the last check noticed that this change did not cause. The discoveries stage starts from it.' }
         round: { type: integer, description: 'Which run of this stage on the item this is, counted since the item was last planned.' }
         last_round: { type: object, description: 'Shadow: what the exhausted judgment says one narrowed round would have done. Only when the rounds are used up.' }
-        returned: { type: string, description: 'What goes back to the builder: what the host said.' }
+        returned: { type: string, description: 'What goes back to the builder: what the host said, and the ask when the run ends with one.' }
       required: [outcome, change, summary, for_next, noticed, round, returned]
 
   # The report on the change says how the host round ended.

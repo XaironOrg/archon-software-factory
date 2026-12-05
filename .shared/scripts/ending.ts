@@ -6,7 +6,7 @@
 // Inputs: `stage`, the workflow's name; `last`, what the stage's agent ended with; `change`,
 // where the change is proposed; `returned`, what goes back to the builder when this run
 // returns the change (in the build stage: what the builder was given, `null` on a first
-// build); `next`, build stage only, the stage that looks at the change after this build;
+// build), to which an ending with an ask adds the ask; `next`, build stage only, the stage that looks at the change after this build;
 // `checked`, host stage only, what the last check run on the item ended with; `limit`, the
 // `limit` node's round and whether the start this ending needs is used up; `exhausted`,
 // check and host stages, what the `exhausted` node judged when the rounds are used up,
@@ -106,6 +106,14 @@ if (!handsOn && asks.length === 0) {
   ));
 }
 
+// What the builder reads beside the operator's answer when the answer sends the change
+// back: the answer carries only the question, the words and the option chosen, so the
+// ask's context, recommendation and the options the stage offered in its own words go here.
+const asked = asks.length ? [
+  '## What this stage asked the operator',
+  ...asks.map(a => [`**${a.question}**`, a.context, `Recommended: ${a.recommendation.option ?? 'none'}. ${a.recommendation.why}`].filter(Boolean).join('\n\n')),
+  'The operator\'s answer is among the decisions you were given. Carry it out.',
+].join('\n\n') : '';
 const count = (name: string, unit: string, value: number) => ({ name, unit, subject: change || null, kind: 'count', value });
 // Shadow: what the exhausted judgment says one narrowed round would have done. Recorded
 // only; the ask above does not carry it, so the operator's answer is not led by it.
@@ -115,7 +123,7 @@ emit({
   change,
   summary,
   for_next: String(last.for_next ?? ''),
-  returned,
+  returned: [returned, asked].filter(Boolean).join('\n\n'),
   ...(stage === 'stage-build'
     // What the builder says it did about what it was given; nothing on a first build.
     ? { reply: returned ? input('last') : '' }

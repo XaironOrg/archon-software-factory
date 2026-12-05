@@ -77,6 +77,14 @@ if (!handsOn && asks.length === 0) {
   ));
 }
 
+// What the builder reads beside the operator's answer when the answer sends the change
+// back: the answer carries only the question, the words and the option chosen, so the
+// ask's context, recommendation and the options the stage offered in its own words go here.
+const asked = asks.length ? [
+  '## What this stage asked the operator',
+  ...asks.map(a => [`**${a.question}**`, a.context, `Recommended: ${a.recommendation.option ?? 'none'}. ${a.recommendation.why}`].filter(Boolean).join('\n\n')),
+  'The operator\'s answer is among the decisions you were given. Carry it out.',
+].join('\n\n') : '';
 const said = [last.returned, last.stop, gate ? last.why : ''].map(text => String(text ?? '').trim()).filter(Boolean).join('\n\n');
 emit({
   ...last,
@@ -93,7 +101,8 @@ emit({
     `The change is proposed at ${change}`,
     gate ? `The land gate asked an operator, who sent it back. What the gate said:\n\n${said}` : `It did not land:\n\n${said}`,
     'Commit on the same branch and push it to where the change is proposed, so the host looks again.',
-  ].join('\n\n'),
+    asked,
+  ].filter(Boolean).join('\n\n'),
   noticed: (gate ? parse('delivered')?.noticed : parse('noticed')) ?? [],
   // Gate only. `would` is what the land policy decided; `shadow` says nothing acted on it.
   ...(gate ? { would, shadow, metrics: [{ name: 'sf.landgate_would_land', unit: 'changes', subject: change || null, kind: 'count', value: would === 'land' ? 1 : 0 }, ...(last.resolution && last.resolution.new_logic !== 'no_catchup' ? [{ name: 'sf.landgate_resolution_new_logic', unit: 'changes', subject: change || null, kind: 'count', value: last.resolution.new_logic === 'yes' ? 1 : 0 }] : [])] } : {}),

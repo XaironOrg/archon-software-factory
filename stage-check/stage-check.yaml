@@ -317,7 +317,7 @@ nodes:
         noticed: { type: array, description: 'What the checks noticed that this change did not cause.' }
         round: { type: integer, description: 'Which run of this stage on the item this is, counted since the item was last planned.' }
         last_round: { type: object, description: 'Shadow: what the exhausted judgment says one narrowed round would have done. Only when the rounds are used up.' }
-        returned: { type: string, description: 'What goes back to the builder: the verdict and the three reports.' }
+        returned: { type: string, description: 'What goes back to the builder: the verdict''s findings, and the ask when the run ends with one.' }
       required: [outcome, change, summary, for_next, noticed, round, returned]
 
   # The report on the proposed change, written after the stage has ended so it can say how:
