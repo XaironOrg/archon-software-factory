@@ -275,6 +275,7 @@ bindings:
       land_on: { result: /land_on }
       members: { result: /members }
       depends_on: { result: /depends_on }
+      answers: { item: answers }
   # An order of several items: the order's own item is the work order, each member is
   # recorded as part of it, and the order stage starts on each member with its own order.
   order-after-work-order:
@@ -301,6 +302,8 @@ bindings:
     run_ended:
       workflow: triage
       outcome: [build, narrow]
+    inputs:
+      answers: { item: answers }
   plan-after-link:
     workflow: plan
     resource: plan
@@ -490,6 +493,8 @@ bindings:
     run_ended:
       workflow: split
       outcome: whole
+    inputs:
+      answers: { item: answers }
   order-after-split:
     workflow: order
     resource: order
