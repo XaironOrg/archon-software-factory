@@ -14,7 +14,9 @@
     "sf.complexity_agrees": "Built changes whose complexity matched triage's",
     "sf.attend_would_answer": "Asks the attend shadow would have answered",
     "sf.attend_would_escalate": "Asks the attend shadow would have left to an operator",
-    "sf.last_round_would_narrow": "Rounds-used-up asks one narrowed round would have settled"
+    "sf.last_round_would_narrow": "Rounds-used-up asks one narrowed round would have settled",
+    "sf.split_cut_reviewed": "Splits the cut-review shadow read, by whether the cut met the policy",
+    "sf.split_cut_flagged": "Split members the cut-review shadow flagged"
   },
   "cards": [
     {
