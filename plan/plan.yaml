@@ -16,15 +16,21 @@ inputs:
   judgment:
     result_of: triage
     description: What triage concluded about the item. Read from the item when the start does not pass it.
+  split:
+    result_of: split
+    description: What the split stage returned when it kept the item whole, with any remainder it kept for later. Null when the item was never split.
   answers:
     default: "None."
     description: Decisions an operator already made on this item.
-  links:
-    default: "Nothing."
-    description: The items that had to land before this one.
+  link:
+    result_of: link
+    description: What the link stage concluded about the item, its links and what it waited on. Null when the item never passed it.
+  earlier:
+    result_of: plan
+    description: What the last plan run on this item returned. Null on the first.
   sent_back:
     default: "Nothing."
-    description: What the build or check run that sent this item back to planning ended with, as its result.
+    description: What the build, check or host run that sent this item back to planning ended with, as its result, when it did so by itself or an operator answered `replan` on its ask.
 
 # The engine defines the `asks` property, adds it to the plan node's output and opens what a
 # completed run leaves there on the item. So the node below does not declare it.

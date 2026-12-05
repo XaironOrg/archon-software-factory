@@ -42,10 +42,31 @@ const ask = (question: unknown, context: unknown, option: string, why: unknown) 
   recommendation: option ? { option, why: String(why ?? '') } : { option: null, why: String(why ?? '').trim() || 'the stage gave no reason.' },
   artifacts: [],
 });
-const asks = handsOn ? [] : (last.asks ?? []).map((written: any) => {
+// One ask per run. An answer's option decides what starts, and a set whose answers chose
+// different options starts nothing (the engine starts an option's binding only when every
+// answered ask chose it). So the stage's questions go to the operator as one ask, each
+// with its context and recommendation, and one answer picks the route for the change.
+const asOne = (all: ReturnType<typeof ask>[]) => {
+  if (all.length < 2) return all;
+  const options = [...new Set(all.map(a => a.recommendation.option))];
+  const agreed = options.length === 1 && options[0] ? options[0] : '';
+  return [ask(
+    `${stage} left ${all.length} questions. Choose one route for the change, and say in your answer what you decide on each.`,
+    all.map((a, i) => [
+      `Question ${i + 1}: ${a.question}`,
+      a.context,
+      `Recommended: ${a.recommendation.option ?? 'none'}. ${a.recommendation.why}`,
+    ].filter(Boolean).join('\n\n')).join('\n\n'),
+    agreed,
+    agreed
+      ? all.map(a => a.recommendation.why).filter(Boolean).join(' ')
+      : `the questions recommend different routes (${options.map(o => o ?? 'none').join(', ')}), so the answer has to pick one.`,
+  )];
+};
+const asks = handsOn ? [] : asOne((last.asks ?? []).map((written: any) => {
   const wanted = String(written.recommendation?.option ?? '');
   return ask(written.question, written.context, wanted === 'none' ? '' : wanted, written.recommendation?.why);
-});
+}));
 // An ending that hands nothing on stops the item, so it always tells an operator.
 if (!handsOn && asks.length === 0) {
   asks.push(ask(
@@ -56,6 +77,14 @@ if (!handsOn && asks.length === 0) {
   ));
 }
 
+// What the builder reads beside the operator's answer when the answer sends the change
+// back: the answer carries only the question, the words and the option chosen, so the
+// ask's context, recommendation and the options the stage offered in its own words go here.
+const asked = asks.length ? [
+  '## What this stage asked the operator',
+  ...asks.map(a => [`**${a.question}**`, a.context, `Recommended: ${a.recommendation.option ?? 'none'}. ${a.recommendation.why}`].filter(Boolean).join('\n\n')),
+  'The operator\'s answer is among the decisions you were given. Carry it out.',
+].join('\n\n') : '';
 const said = [last.returned, last.stop, gate ? last.why : ''].map(text => String(text ?? '').trim()).filter(Boolean).join('\n\n');
 emit({
   ...last,
@@ -72,7 +101,8 @@ emit({
     `The change is proposed at ${change}`,
     gate ? `The land gate asked an operator, who sent it back. What the gate said:\n\n${said}` : `It did not land:\n\n${said}`,
     'Commit on the same branch and push it to where the change is proposed, so the host looks again.',
-  ].join('\n\n'),
+    asked,
+  ].filter(Boolean).join('\n\n'),
   noticed: (gate ? parse('delivered')?.noticed : parse('noticed')) ?? [],
   // Gate only. `would` is what the land policy decided; `shadow` says nothing acted on it.
   ...(gate ? { would, shadow, metrics: [{ name: 'sf.landgate_would_land', unit: 'changes', subject: change || null, kind: 'count', value: would === 'land' ? 1 : 0 }, ...(last.resolution && last.resolution.new_logic !== 'no_catchup' ? [{ name: 'sf.landgate_resolution_new_logic', unit: 'changes', subject: change || null, kind: 'count', value: last.resolution.new_logic === 'yes' ? 1 : 0 }] : [])] } : {}),

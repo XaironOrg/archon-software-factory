@@ -341,7 +341,7 @@ Except for plan and split, a stage's options are declared in its workflow (`retu
 | `start-anyway` | The link stage, which ends the item's links to what it waited on and ends `place`, so plan starts. On an ask about two items that overlap, the item is planned as it is. |
 | `reshape` | The close step: the change is closed without merging, its branch kept, with your answer written on it. Nothing more is built until the item is shaped again; the next build starts a new change. |
 
-When a run left several asks, answer all of them: the next stage starts when the last one is answered. For build, check, host and landing asks it starts only when every answer chose the same option. `archon workflow answer` says so when a settlement starts nothing.
+When a run left several asks, answer all of them: the next stage starts when the last one is answered. A build, check, host or land run leaves one ask that lists all its questions, because a set whose answers chose different options starts nothing; choose one option and answer each question in your words. `archon workflow answer` says when a settlement starts nothing.
 
 Delivery keeps one report on the pull request and replaces it after every round: the rounds, what is still to change, what the item asks for and how each was checked, and how the run ended. Findings that name a file and a line are also posted on those lines as one review per round.
 
@@ -416,7 +416,7 @@ Everything in this section has a working default. Change a setting when its "cha
 
 | Alias | Role | Falls back to |
 |---|---|---|
-| `@judge` | Triage's judgment, the judgment of each issue in a backlog drain, the complexity shadow, the landed check, and the recommendation when an item's rounds are used up | `medium` |
+| `@judge` | Triage's judgment, the judgment of each issue in a backlog drain, the complexity shadow, split's cut review shadow, the landed check, and the recommendation when an item's rounds are used up | `medium` |
 | `@land-gate` | The land gate: whether a change may merge without asking you | `large` |
 | `@link` | The link stage: whether an item can be built now, and how it relates to other work | `medium` |
 | `@planner` | Plan, and the split | `large` |
@@ -518,7 +518,7 @@ The paths are examples. Create each file before you name it, or leave its key ou
 | `validate_command` | Not a document: the command that proves a change works, run from the project's root | The land stage when the project has no host |
 | `in_work_label` | Not a document: the label an issue carries while its item is in work | The order stage, and every stage that ends an item |
 | `land_gate` | Not a document: `shadow` (the default) or `policy`. Whether the land gate acts on the land policy | Land gate |
-| `shadows` | Not a document: `off` (the default) or `on`. Whether the factory runs its shadows: judgments and workflows that run beside the factory and record what they would have done, to test behaviour before it is turned on (complexity, attend's advice, the simplify check, and the backlog drain as a shadow when `drain` is `off`). Use it to test new edges or workflows before you build or extend your factory | Complexity, attend, check, drain |
+| `shadows` | Not a document: `off` (the default) or `on`. Whether the factory runs its shadows: judgments and workflows that run beside the factory and record what they would have done, to test behaviour before it is turned on (complexity, attend's advice, the simplify check, split's cut review, and the backlog drain as a shadow when `drain` is `off`). Use it to test new edges or workflows before you build or extend your factory | Complexity, attend, check, cut review, drain |
 | `drain` | Not a document: `off` (the default), `shadow`, `ask` or `auto`. What the [backlog drain](#drain-the-backlog) does with its list: nothing runs, record it, ask you to approve it, or order its picks itself except the ones the admit policy reserves | Drain |
 | `drain_size` | Not a document: how many issues one drain may pick, and so order. Default 3 | Drain |
 | `member_issues` | Not a document: `on` or `off`. Whether each piece a split orders is filed as an issue too. Not set: `on` when the project's repository has a tracker, `off` otherwise ([items that are not one change](#items-that-are-not-one-change)) | Split, order done |
@@ -656,8 +656,8 @@ Remove and install the job again after you change its `PATH`, after `brew upgrad
 | Stage | Runs at once |
 |---|---|
 | Order, triage, link, plan, split, land gate, landed check | 3 each |
-| Build, check, host round | 5 each; catchup shares the host round's slots |
-| Discoveries drain, close, order-done, attend, complexity, inspect | 2 each |
+| Build, check, host round, inspect | 5 each; catchup shares the host round's slots |
+| Discoveries drain, close, order-done, attend, complexity | 2 each |
 | Backlog drain | 1 |
 | Land | 1 |
 
@@ -700,7 +700,7 @@ archon workflow landing --item <key> --branch <branch> --from origin/<base branc
 archon workflow landing --item <work order key> --branch <branch> --from origin/<base branch>
 ```
 
-The order records the branch on the work order's item, and a member that records no branch of its own takes the branch of the item it is part of. A branch the remote does not have refuses each member's first run and names the command above. The members land on the shared branch one at a time. When the last one is done, the [order-done stage](#when-a-work-order-is-done) proposes that branch against the base branch and hands the change to the land gate. A [split](#items-that-are-not-one-change) orders its members with `land_on` and `part_of` by itself and records the links; it does not create the branch.
+The order records the branch on the work order's item, and a member that records no branch of its own takes the branch of the item it is part of. A branch the remote does not have refuses each member's first run and names the command above. The members land on the shared branch one at a time. When the last one is done, the [order-done stage](#when-a-work-order-is-done) proposes that branch against the base branch and hands the change to the land gate. A [split](#items-that-are-not-one-change) whose members land together records the branch on the split item and orders its members with `land_on` and `part_of` by itself. When the remote does not have the branch, it starts no member and asks; an answer that says to create it lets the split create and record it.
 
 One item ordered by hand with `"part_of": "<larger key>"` is recorded as part of that item, and takes its branch the same way.
 
@@ -755,21 +755,25 @@ The drain's run and its asks are on that item: `archon workflow runs --item drai
 <summary><b>Items that are not one change</b></summary>
 <a name="items-that-are-not-one-change"></a>
 
-Triage ends `narrow` when part of an item should not be built: the smaller part is planned and the rest is dropped. It ends `split` when all of the item is worth building, but not as one change: an epic, a PRD, a bundle of tasks, or parts that must land apart. That starts the split stage, which reads the project and decides by the item's kind, held to [`policy/split.md`](policy/split.md) and the project's own `split_policy`. A piece is cut off only when it cannot be part of the same change. A run ends one of three ways:
+Triage ends `narrow` when part of an item should not be built: the smaller part is planned and the rest is dropped. It ends `split` when all of the item is worth building, but not as one change: an epic, a PRD, a bundle of tasks, or parts that must land apart. That starts the split stage, which reads the project and decides by the item's kind, held to [`policy/split.md`](policy/split.md) and the project's own `split_policy`. A piece is cut off only when it cannot be part of the same change. A run ends one of five ways:
 
 | Outcome | What starts |
 |---|---|
-| `whole` | Plan, on the item as it is. |
-| `split` | Each member that starts now becomes a work item of its own, with the key `<item key>-<member id>`, recorded as part of the item. It goes through order and triage like any other item, or waits for the member it depends on. |
-| `waiting` | Nothing. Every member waits on a ruling or a signal. |
+| `whole` | The link stage, as after triage `build`, then plan. Plan reads the split's result, so a remainder the split kept for later is left out of the plan. |
+| `whole_ask` | Nothing yet. The split kept the item whole and left asks, such as a ruling a remainder waits on. Answering them starts the split again, and its `whole` starts the link stage. |
+| `split` | Each member that starts now becomes a work item of its own, with the key `<item key>-<member id>`, recorded as part of the item. It goes through order and triage like any other item, or waits for the member it depends on. The item ends: the work goes on as its members. |
+| `split_ask` | As `split`, but the split also left asks, so the item does not end: an ended item's asks stay out of `archon workflow attention`. Answering them starts the split again, which orders only members no earlier split started. |
+| `waiting` | Nothing. Every member waits on a ruling or a signal, or on the shared branch the members land on, which the split asks about. |
 
 A split's members are the members of a work order: each is recorded as part of the item and ordered like any other item. A member whose only reason to wait is another member is a work item from the start, with its brief: it is ordered with that dependency, the link stage holds it ([items that wait](#items-that-wait)), and it goes on by itself when the other lands. A member that waits on a ruling or a signal starts later and has no brief yet. It stays in the run's result with what it waits on (`archon workflow get <run-id> --json`). A ruling is an ask on the item, and answering it starts the split again, which starts the member. Nothing watches a signal: start the split again when it has happened.
+
+**How it cuts.** An item is built whole unless a piece cannot be part of the same change, because one change for one outcome is easier to verify. When it is cut, each member is one outcome someone can see or use, never a layer or a file, and at most what one review can verify; a store or setting goes in with the first member that uses it. What starts now depends on the kind: for a PRD, the first usable slice that makes the hypothesis testable, with later phases waiting on the signal it must show; for an epic or parts, every member at once, each holding `depends_on` on what must land first; for a bundle, every task as written. A member waits for "later" only on a ruling an operator must make, which leaves an ask, or on a real signal. Whether a PRD is ready to cut at all (its hypothesis, the signal with the command that measures it, and the threshold with its window) is settled before this, at triage: a PRD missing one is judged `shape`.
 
 **Pieces as issues.** With `member_issues` on, which it is when the setting is not set and the checkout's remote has a tracker, the split files each member that starts now as an issue: the member's title, its brief, and a link to the issue the split item came from, or the item's key when it came from none. The forge has no sub-issue operation, so the link is that line in the body. The member is then ordered from its issue, so its item reads the issue and its pull request closes it. The first line of each issue is a marker, `<!-- software-factory:member <member key> -->`, so a split that runs again gets the issue that exists rather than a second one; a member an earlier split already started keeps what it was started with. When an issue cannot be filed, the member is ordered as text, as with the setting off, and the split says so in its result's `why` and in a notice: an issue shows the work and does not hold it up. With `member_issues: off` members are work items inside Archon only.
 
 The issue the split item came from stays open while its members work. When the last one is done and the order is reported, [order done](#when-a-work-order-is-done) writes the report on that issue, dropped members with their reason, and closes it, except a PRD, which stays open for its verdict. It stays open with a notice, when the split kept members for later.
 
-To split an epic or a PRD without triage, start the stage on its item. With the bindings registered, its outcome starts what the table says.
+To split an epic or a PRD without triage, start the stage on its item. With the bindings registered, its outcome starts what the table says. A split that keeps the item whole hands it to the link stage, which reads the item's order, so order the item first (`archon trigger fire ... --input key=<key>`); on an item never ordered, link stops and says so.
 
 ```bash
 archon workflow run dynamous-community/archon-software-factory:split --item <key> --input-file item=<a file with the item's text>
@@ -921,7 +925,7 @@ It always leaves to the operator an ask about landing or merging; one whose answ
 
 **Compare.** Match each entry by `ref` with the answer the operator gave in the item's `answers` (`archon workflow runs --item <key> --json`): same option, same option with a materially different instruction, a different option, or escalated. `archon metrics sf.attend_would_answer` and `sf.attend_would_escalate` count the asks it would have answered and escalated, and `sf.attend_would_answer_alone` those the policy would let it answer alone, one record per ask.
 
-It starts after these endings, the ones that carry asks: plan `ask`, link `waiting` and `fold`, split `whole` and `split`, and `ask` of each delivery stage. Landing asks, from the land gate and the land stage, are outside it: they are always the operator's. A split that ends `waiting` and a plan that ends `stop` are left out: they carry no asks. A second ask on an item while its first `attend` run is still running is skipped, not queued.
+It starts after these endings, the ones that carry asks: plan `ask`, link `waiting` and `fold`, split `whole_ask` and `split_ask`, and `ask` of each delivery stage. Landing asks, from the land gate and the land stage, are outside it: they are always the operator's. A split that ends `waiting` and a plan that ends `stop` are left out: they carry no asks. A second ask on an item while its first `attend` run is still running is skipped, not queued.
 
 </details>
 
@@ -1011,6 +1015,7 @@ Items that were under way keep their history. A stage that was waiting on an ask
 - **The label orders one item.** `depends_on` and `items` reach the order stage only through an order file.
 - **Nothing enters on its own by default.** Every item starts because an operator ordered it: by hand, with the label, or by approving a [backlog drain](#drain-the-backlog)'s list. `drain: auto` lets a drain order its own picks; it is not meant to be on for a real project yet. Since 2026-12-01 a drain records what it proposed (`sf.drain_proposed`, and `sf.drain_picked` for each issue it picked), so its picks can be compared with what the maintainers then ordered ([`evals/drain`](evals/drain/)). It replaced the survey stage and triage's admit shadow: the admit judgment asked of one issue whether it was safe to start, and on 141 new issues said start for 65, of which the maintainer ordered 1. What to take is a choice among issues, so the drain makes it over the batch.
 - **Rounds that run out over one small finding still ask.** When the check or host rounds are used up, the ask is raised whatever is left, even a fix of a few lines. As a shadow, since 2026-11-30, the agent that writes that ask also records whether one more round, narrowed to the findings left, would have settled it without asking ([`.shared/last-round.md`](.shared/last-round.md)): `last_round` in the stage's result, counted as `sf.last_round_would_narrow`. The ask does not show it. What settles it is the operator's answer to each such ask and what the round after it changed: a `narrowed-round` that the operator answered with one more round (or a send-back carrying every finding), followed by a round that changed about the lines it expected and was approved.
+- **Nothing checks a split's cut before its members start.** As a shadow, since 2026-12-05, the `cut-review` stage starts after each split and reads its cut against the split policy's rule. It records, per member, whether it is one usable outcome, whether one review can verify it, and whether it waits for later with no ruling or signal. It runs as its own stage, so a failed review never fails the split, and nothing acts on it. Read it in the cut-review run's result (`archon workflow runs --item <key>`, then `archon workflow get <run-id> --json`), or count it with `archon metrics sf.split_cut_flagged` and `sf.split_cut_reviewed` (split by `meets_policy`). What settles it is what then happened to the members: re-split by their own triage, sent back for size, or parked without a reason.
 - **There is no shorter path for simple work.** Every item that is built goes through plan, build and the full check rounds. As of 2026-11-25 the `complexity` shadow judges how complex an item is to get right (`plain`, `ordinary` or `involved`, defined in [`.shared/complexity.md`](.shared/complexity.md)): after triage, from the item alone, with what a shorter path could skip. It starts nothing and acts on nothing; it is counted as `sf.complexity_at_triage`, to find out whether a triage-time judgment can be trusted to route an item onto a shorter path. The comparison that settles it is against outcomes: for each item, what its later check rounds actually found that a shorter path would have skipped.
 - **Split pieces become issues only on a tracker.** With `member_issues` not set, a split files its pieces as issues when the checkout's remote has a tracker, and orders them as text when it has none.
 - **The discoveries drain files only on a tracker.** The discoveries drain starts when a change has landed and decides what should become a work item. It files what is worth a maintainer's attention now, however many or few that is, and holds or drops the rest with a reason; its result says where each was filed. With no tracker it writes nothing and an operator files them.

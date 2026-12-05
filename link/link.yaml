@@ -166,8 +166,12 @@ nodes:
       import { emit, input } from 'archon:script';
       const given = JSON.parse(input('given'));
       const last = JSON.parse(input('last'));
+      // `place` starts plan, and an answer starts this stage again, which would place the
+      // item a second time. So an item placed with a decision still open waits for it.
+      const outcome = last.outcome === 'place' && (last.asks ?? []).length ? 'waiting' : last.outcome;
       emit({
         ...last,
+        outcome,
         item: given.item,
         land_on: given.land_on,
         asks: (last.asks ?? []).map((ask: any) => {

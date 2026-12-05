@@ -52,8 +52,9 @@ Except for plan and split, each stage declares its options, so `archon workflow 
 | `reshape` | The pull request is closed without merging and its branch kept. Nothing more is built until the item is shaped and ordered again. |
 
 When a run left several asks, answer all of them: the start happens when the last one is
-answered. For delivery and landing asks, every answer must choose the same option, or
-nothing starts. `archon workflow answer` prints what it started, or that nothing started.
+answered. A delivery or land run leaves one ask that lists all its questions, because answers
+that chose different options start nothing: choose one option and answer each question in
+your words. `archon workflow answer` prints what it started, or that nothing started.
 Without an answer an item gets three check rounds and three host reads since it was last
 planned; the third that would return the change asks instead (`archon workflow runs --item
 <key>` shows the limits). After one `send-back` or `one-more-round` on top of those, prefer

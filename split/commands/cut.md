@@ -31,15 +31,15 @@ You are in a checkout of the project. Change nothing. Read it before you cut: wh
 ## Decide
 
 1. **The kind.** `prd`, `epic`, `bundle`, `parts` or `whole`, as the policy defines them.
-2. **The members.** For every piece, say why it cannot be part of the same change as the rest. When no piece has such a reason, the answer is `whole`.
-3. **What starts now.** A member starts now when nothing it needs is undecided or unproven. That includes a member whose only reason to wait is that another member has to land first: name that member in `depends_on`, and the factory holds it until the other has landed and starts it by itself then. A member starts later only when it waits on a ruling an operator must make or on a signal the earlier work must show.
+2. **The members.** Cut as the policy's "How it is cut" says: each member one outcome someone can see or use, at most what one review can verify, never a layer or a file. For every piece, say why it cannot be part of the same change as the rest. When no piece has such a reason, the answer is `whole`.
+3. **What starts now.** By the kind, as the policy says. A member whose only reason to wait is that another member has to land first starts now: name that member in `depends_on`, and the factory holds it until the other has landed and starts it by itself then. A member starts later only when it waits on a ruling an operator must make or on a signal the earlier work must show.
 
 ## The members
 
 - **A member that starts now**, held behind another member or not, carries a brief that stands alone, because whoever plans and builds it does not read the parent, and it goes through triage like any other item: the problem, why it is worth solving, why now, the desired outcome, the invariants that must hold, and what acceptance looks like, in that member's own terms. State behaviour, not tests or file names.
 - **A member that starts later** carries its title, what it proves, the members it depends on, and what it waits on: the ruling an operator must make, or the signal the earlier work must show. Say it so someone can tell when it has happened. It gets no brief yet: the brief is written when it starts, from what the earlier work showed.
 - **A member that starts now may be filed as an issue** in the project's tracker, with its title as the issue's title and its brief as the issue's body, linked to the item it came from. Write both for the project's maintainers to read there.
-- **A remainder that waits on a ruling** is a member that starts later, even when everything else is built whole.
+- **A remainder that waits on a ruling** makes the item a split, not `whole`: everything that can be built now is one member that starts now, and the remainder is a member that starts later with the ask for its ruling. Holding the whole item for a ruling about part of it stops work that could start.
 
 A dependency is real when the later member cannot be built or judged without the earlier one being used, not when it would merely be tidier. A member waits on every member it depends on, so name only real ones. Together the members deliver all of the item.
 
@@ -47,8 +47,12 @@ When an earlier split already started members, keep their ids, do not start them
 
 ## Landing
 
-Say whether the members can each land on the base branch as they finish, or must land together on one branch that is then landed once. Together is right only when a member alone would leave the base in a state users should not meet. When they land together, name the branch, and say in `for_next` when someone has to create it.
+Say whether the members can each land on the base branch as they finish, or must land together on one branch that is then landed once. Together is right only when a member alone would leave the base in a state users should not meet. When they land together, name the branch and check whether the project's remote has it (`git ls-remote --heads <remote> <branch>`), and say so in `exists`. No member starts until it exists, so when it does not, leave an ask about it. When an operator's answer says to create it, create it and record it on this item, from the start point the answer names or the branch the item lands on:
+
+```bash
+archon workflow landing --item-of $WORKFLOW_ID --branch <branch> --from <remote>/<start point>
+```
 
 ## Asks
 
-Leave an ask, the way `$PACK_DIR/.shared/ask.md` says, for each decision that is an operator's: a ruling a member waits on, or a piece the policy requires of the item and the item does not state. When the asks are answered, this stage runs again with the answers.
+Leave an ask, the way `$PACK_DIR/.shared/ask.md` says, for each ruling a member waits on that is an operator's to make. When the asks are answered, this stage runs again with the answers.

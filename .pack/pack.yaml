@@ -93,8 +93,8 @@ inputs:
     description: >-
       Whether the factory runs its shadows: judgments and workflows that run beside the
       factory and record what they would have done, to test behaviour before it is turned on
-      (the complexity stage, the attend stage's advice, the simplify check, and the backlog
-      drain as a shadow when the `drain` setting is `off`). Use it to test new edges or
+      (the complexity stage, the attend stage's advice, the simplify check, split's cut
+      review, and the backlog drain as a shadow when the `drain` setting is `off`). Use it to test new edges or
       workflows before you build or extend your factory. `off` (the default) skips them and
       their cost; the factory works the same. Judgments that are only an extra field on a stage that runs
       anyway (the land gate's verdict, link's would_wait and would_follow) are always recorded.
@@ -217,7 +217,7 @@ bindings:
   inspect-on-label:
     workflow: inspect
     resource: inspect
-    capacity: 2
+    capacity: 5
     overlap: queue
     event:
       kind: label.changed
@@ -275,6 +275,7 @@ bindings:
       land_on: { result: /land_on }
       members: { result: /members }
       depends_on: { result: /depends_on }
+      answers: { item: answers }
   # An order of several items: the order's own item is the work order, each member is
   # recorded as part of it, and the order stage starts on each member with its own order.
   order-after-work-order:
@@ -301,6 +302,8 @@ bindings:
     run_ended:
       workflow: triage
       outcome: [build, narrow]
+    inputs:
+      answers: { item: answers }
   plan-after-link:
     workflow: plan
     resource: plan
@@ -312,7 +315,6 @@ bindings:
     inputs:
       item: { result: /item }
       land_on: { result: /land_on }
-      links: { result: /links }
       answers: { item: answers }
   # An ask the link stage left, answered or withdrawn, starts it again with every answer
   # on the item.
@@ -370,7 +372,7 @@ bindings:
     overlap: queue
     run_ended:
       workflow: split
-      outcome: [split, waiting]
+      outcome: [split, split_ask, waiting]
       linked: { kind: depends_on, holder: from }
     inputs:
       ended: { item: key }
@@ -408,10 +410,12 @@ bindings:
     inputs:
       ended: { item: key }
   # Triage judged `split`: all of the item is worth building, but not as one change. The
-  # split stage decides how. Whole: plan starts on the item as it is. Split: each member
-  # that starts now is recorded as part of the item, and the order stage starts on each
-  # member this split started, once, and from there a member goes through triage like
-  # any other item. Waiting: nothing starts.
+  # split stage decides how. Whole: the link stage starts on the item, as after triage
+  # `build`, and plan reads what the split kept out of it. Whole_ask, kept whole with asks:
+  # nothing starts until they are answered. Split, or split_ask when it also leaves asks:
+  # each member that starts now is recorded as part of the item, and the order stage starts
+  # on each member this split started that no earlier split did, and from there a member
+  # goes through triage like any other item. Waiting: nothing starts.
   # An answer on an ask the split left starts the split again.
   # A triage judgment that does not build leaves an ask (see triage.yaml). Its answer
   # starts what the operator chose.
@@ -481,17 +485,15 @@ bindings:
       land_on: { input: land_on }
       judgment: { result: "" }
       answers: { item: answers }
-  plan-after-split:
-    workflow: plan
-    resource: plan
+  link-after-split:
+    workflow: link
+    resource: link
     capacity: 3
     overlap: queue
     run_ended:
       workflow: split
       outcome: whole
     inputs:
-      item: { input: item }
-      land_on: { input: land_on }
       answers: { item: answers }
   order-after-split:
     workflow: order
@@ -500,7 +502,7 @@ bindings:
     overlap: queue
     run_ended:
       workflow: split
-      outcome: split
+      outcome: [split, split_ask]
       linked: { kind: part_of, holder: from, items: /start }
     inputs:
       members: { result: /start }
@@ -556,8 +558,8 @@ bindings:
     inputs:
       item: { input: item }
       land_on: { input: land_on }
-      links: { input: links }
       answers: { item: answers }
+      sent_back: { input: sent_back }
   # Delivery as three stages: build, check and host are each a run of their own on the item,
   # so an answer starts the stage it belongs to and nothing already done runs again.
   # Every stage after the first build works in the checkout the run before it left.
@@ -1040,6 +1042,7 @@ bindings:
       item: { input: item }
       land_on: { input: land_on }
       answers: { item: answers }
+      sent_back: { result: "" }
   stage-build-after-check-answers:
     workflow: stage-build
     resource: stage-build
@@ -1083,6 +1086,7 @@ bindings:
       item: { input: item }
       land_on: { input: land_on }
       answers: { item: answers }
+      sent_back: { result: "" }
   # After a host ask, an operator's `send-back` may change anything, so the checks look at
   # it again; `one-more-round` is one more host fix and goes straight back to the host.
   stage-build-after-host-answers:
@@ -1145,6 +1149,7 @@ bindings:
       item: { input: item }
       land_on: { input: land_on }
       answers: { item: answers }
+      sent_back: { result: "" }
   # An operator's `drop` or `reshape` on any stage's ask starts the close step on the item.
   close-after-build-answers:
     workflow: close
@@ -1243,7 +1248,7 @@ bindings:
     overlap: skip
     run_ended:
       workflow: split
-      outcome: [whole, split]
+      outcome: [whole_ask, split_ask]
     inputs:
       stage: split
       asks: { result: /asks }
@@ -1295,5 +1300,18 @@ bindings:
     run_ended:
       workflow: triage
       outcome: [build, narrow]
+    inputs:
+      item: { input: item }
+  # The cut-review shadow, since 2026-12-05: a second agent reads each split's cut against
+  # the split rule and records a verdict per member. It runs as its own observing workflow,
+  # like complexity, so a failure in it can never fail the split or change what it started.
+  cut-review-after-split:
+    workflow: cut-review
+    resource: cut-review
+    capacity: 2
+    overlap: skip
+    run_ended:
+      workflow: split
+      outcome: [whole, whole_ask, split, split_ask, waiting]
     inputs:
       item: { input: item }

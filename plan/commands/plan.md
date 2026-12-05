@@ -12,17 +12,29 @@ What triage concluded:
 
 $INPUTS.judgment
 
+What the split stage concluded, when triage sent the item there and it kept it whole (`null` when the item was never split):
+
+$INPUTS.split
+
+A member the split kept for later, waiting on a ruling or a signal, is not part of this plan: plan the rest of the item, and say in `not_doing` what you left to that member.
+
 Decisions an operator already made on this item, oldest first; where two disagree, the later one holds:
 
 $INPUTS.answers
 
 A decision is part of the item. Where the item's text and a decision differ, the decision holds; plan from it and do not ask it again.
 
-What had to land before it:
+What the link stage concluded about the item: how it relates to other work, what it waited on, and what it wrote to whoever plans it (`null` when the item never passed it):
 
-$INPUTS.links
+$INPUTS.link
 
-What the build or the checks ended with when they sent this item back to planning (`Nothing.` when they did not):
+What your last run on this item returned (`null` when this is the first):
+
+$INPUTS.earlier
+
+When it ended `ask`, the answers above settle what it asked: keep what it found and finish it. When it ended `planned` and the item is back, below are the plan it ended with and the reason the item came back.
+
+What the build, the checks or the host ended with when they, or an operator's `replan` on their ask, sent this item back to planning (`Nothing.` when nothing did). The operator's own words are among the decisions above:
 
 $INPUTS.sent_back
 
@@ -52,7 +64,7 @@ Read `$PACK_DIR/.shared/ask.md` before you end: it says when a decision is yours
 
 End in one of four outcomes:
 
-- **planned**: the plan is written and a builder can make it.
+- **planned**: the plan is written and a builder can make it. It leaves no ask: the build starts at once, and an answer would start planning and the build again. A decision still open is an `ask`.
 - **ask**: finishing needs a decision that is not yours. Leave it as an ask and end here; nothing that follows your work starts until it is answered, and then this work runs again.
 - **stop**: it cannot be built as stated, or something else has to exist first. Say what.
 - **dropped**: a decision above says this item is not to be built: an operator answered an ask by dropping it, or by saying the work is done somewhere else. The item ends here and nothing is built. Say in `stop` whose decision it was and what they said. When a change is already proposed for the item, close it without merging first (`archon forge pr.close`), with a comment that gives the decision; its branch stays. Do not use this for a doubt of your own: that is `stop` or an ask.

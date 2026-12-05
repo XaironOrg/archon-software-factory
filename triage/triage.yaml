@@ -84,7 +84,8 @@ nodes:
       depends_on: $INPUTS.depends_on
       answers: $INPUTS.answers
 
-  # Builds the ask for a judgment that does not start the next stage by itself.
+  # Hands on the whole judgment, and builds the ask for one that does not start the next
+  # stage by itself.
   - id: verdict
     display: { label: Asks you when the call is yours }
     depends_on: [judge]
@@ -111,7 +112,10 @@ nodes:
         options ? `The options triage weighed:\n${options}` : '',
         open ? `What has to be decided before it can be planned:\n${open}` : '',
       ].filter(Boolean).join('\n\n');
+      // The whole judgment is the stage's result: link, split and plan read it as
+      // `judgment`, so its summary, options, size, notes and for_next reach them.
       emit({
+        ...j,
         outcome: verb,
         why: j.why,
         asks: goesOn ? [] : [{
@@ -126,4 +130,12 @@ nodes:
       properties:
         outcome: { type: string, enum: [build, narrow, split, shape, recipe, native, fold, park, deprecate, decline, close] }
         why: { type: string }
+        recommend: { type: string }
+        options: { type: array, description: 'The options the judge weighed: verb, does, cost.' }
+        summary: { type: string }
+        size: { type: string }
+        cites: { type: array }
+        notes: { type: string }
+        open_questions: { type: array }
+        for_next: { type: string, description: 'What the judge wrote to whoever plans the item.' }
       required: [outcome, why]
