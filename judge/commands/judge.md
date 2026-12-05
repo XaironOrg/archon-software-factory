@@ -24,6 +24,8 @@ $INPUTS.depends_on
 
 None of these may be in the code yet. Judge the item as if they have landed: an item that needs what one of them adds is not parked or shaped for that reason. Whether it has to wait is decided after you, by the link stage.
 
+When this item is a member of a split, it was already cut to one outcome. Judge it `split` again only when it is more than one review can verify.
+
 You are in a checkout of the project. Change nothing.
 
 What can happen to an item:
@@ -39,6 +41,8 @@ What can happen to an item:
 - **deprecate**: remove or stop maintaining the thing it touches, instead of fixing it.
 - **decline**: not this project's job.
 - **close**: already done, or nothing to act on.
+
+An item that calls itself a PRD is held to the triage policy's bar for a PRD before anything else. One that misses the bar is `shape`: its open questions name what is missing, and your `why` tells the operator to shape the PRD and order it again. A task list or a spec under a PRD title, with no hypothesis, is an epic or a bundle: judge it as one.
 
 Lay out the two or three that realistically apply and what each would cost. Recommend one, and say in a line why.
 

@@ -13,17 +13,21 @@ One run can plan and deliver a large change, and one change for one outcome is e
 
 Length, a long acceptance list, a large size, vagueness, and a title that says PRD or epic are not reasons. They are reasons to plan carefully. A piece that could be built in the same change is not a piece.
 
-## What each kind is, and how it splits
+## What each kind is
 
-A split breaks the item into the fewest pieces that each prove something on their own. Only what comes next starts; the rest is kept with what it waits on. Tell the kind by what the item asks for, not by its headings or its title.
+Tell the kind by what the item asks for, not by its headings or its title.
 
-- **PRD**: a release with a hypothesis. It says that shipping something will change something observable, and the work is how to find out. It is ready only when it states all three of: the hypothesis (if we ship this, what changes); the signal that proves or disproves it, with the command that measures that signal; and the threshold the signal must reach, with the window it is judged over. A command that does not exist yet is acceptable when the PRD says what it must print; the work then builds the measurement first. A PRD missing any of the three is asked for it, and the ask names the missing piece. The bar holds whether the PRD is split or built whole.
-  It splits into phases, not tasks. A phase proves part of the PRD's outcome: usually a thin slice end to end, but it can be most of the thing, or all of it in one go. Only the current phase starts: the first one not yet done, unless it must wait on real use of what is already delivered. Each later phase is kept with the signal the earlier work must show before it starts.
-  The verdict, judged on real use over the window after release, is never a piece. The PRD stays open for it either way, so it is never by itself a reason to split.
-  A list of tasks under a PRD title, with no hypothesis, is not a PRD: it is an epic or a bundle, and is asked for its hypothesis when it was meant to be a PRD.
-- **Epic**: one larger outcome. It splits into vertical increments, each leaving the product working and showing something an operator can observe. Never by layer or by file. Only the current increment starts.
-- **Bundle**: separate tasks with no shared outcome. It is not sliced: each task starts as it is written, and none waits on another.
-- **Parts**: one outcome, of which some parts must land apart, for a reason above. The part that can be built now starts; a part that waits is kept with what it waits on.
+- **PRD**: a release with a hypothesis. Whether it is ready is the triage policy's bar, held at triage; split decides only how to cut it. It splits into phases: a phase proves part of the PRD's outcome, usually a thin slice end to end, but it can be most of the thing, or all of it in one go. The verdict, judged on real use over the window after release, is never a piece. The PRD stays open for it either way, so it is never by itself a reason to split.
+- **Epic**: one larger outcome, such as a spec. It splits into increments, each leaving the product working.
+- **Bundle**: separate tasks with no shared outcome. It is not sliced.
+- **Parts**: one outcome, of which some parts must land apart, for a reason above.
 - **Whole**: one piece of work. Nothing is cut. A remainder that waits on a ruling is still named, with the ruling.
+
+## How it is cut
+
+- **What starts now depends on the kind.** A PRD: the first usable slice, the one that makes the hypothesis testable and usable, starts now; later phases wait on the signal that slice must show. An epic, or parts: every increment or part starts now, each with `depends_on` naming what must land first. A bundle: every task starts as it is written.
+- **A member is one outcome someone can see or use.** A store, a table or a setting is a member of its own only when it gives something usable on its own, such as an endpoint, a page or a command. Otherwise it goes in with the first member that needs it. Never cut by layer or by file.
+- **A member is at most what one review can verify.** A bigger outcome splits again, by outcome.
+- **"Later" needs a reason.** A member starts later only when it waits on a ruling an operator must make, which leaves an ask, or on a real signal that earlier work must show. Waiting for another member to land is not a reason: that is `depends_on`.
 
 A piece that is already done, or that an open item already owns, is not cut again. An item that already has pieces started is not built whole: those pieces may be in flight, so the split stands and the next one is added to it.
