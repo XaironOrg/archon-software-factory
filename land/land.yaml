@@ -128,6 +128,7 @@ nodes:
       noticed: $INPUTS.noticed
       delivered: ""   # gate only
       land_gate: ""   # gate only
+      unchecked: ""   # gate only
     output_format:
       type: object
       properties:

@@ -59,13 +59,42 @@ display:
   phases:
     - label: Gate
       cards:
+        - { title: Unchecked commits, text: "Finds the commits on the head that no approving check read", icon: git-commit, kind: script, covers: [onto, unchecked] }
         - { title: Land gate, text: "Decides, by the land policy, whether the change may land without asking you", icon: shield-check, kind: agent, covers: [gate] }
         - { title: Gate's answer, text: "Lands it when the policy allows, otherwise asks you", icon: send, kind: script, covers: [end] }
   results: { change: /change }
 
 nodes:
+  - id: onto
+    display: { label: Reads the landing branch }
+    bash: |
+      onto="${INPUTS_LAND_ON:-}"
+      [ -n "$onto" ] || onto=$BASE_BRANCH
+      echo "$onto"
+
+  # The commits on the head that no approving check read, from the item's runs and git, so
+  # the gate states them in its ask and judges the policy's checks line from them.
+  - id: unchecked
+    display: { label: Finds the commits no check read }
+    depends_on: [onto]
+    runtime: bun
+    script: unchecked
+    with:
+      onto: $onto.output
+    output_format:
+      type: object
+      properties:
+        outcome: { type: string, enum: [none, unrecorded, same, moved] }
+        text: { type: string }
+        approved: { type: [object, 'null'] }
+        head: { type: string }
+        rewritten: { type: boolean }
+        commits: { type: array }
+      required: [outcome, text, approved, head, rewritten, commits]
+
   - id: gate
     display: { label: Decides whether it may merge }
+    depends_on: [unchecked]
     command: landgate
     mutates_checkout: false
     output_format:
@@ -142,6 +171,7 @@ nodes:
       change: $INPUTS.change
       delivered: $INPUTS.delivered
       land_gate: $INPUTS.land_gate
+      unchecked: $unchecked.output
       noticed: ""   # land stage only
     output_format:
       type: object

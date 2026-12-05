@@ -40,7 +40,6 @@
     "attend": "attend/attend.yaml",
     "complexity": "complexity/complexity.yaml",
     "cut-review": "cut-review/cut-review.yaml",
-    "recheck": "recheck/recheck.yaml",
     "eval-review": "eval-review/eval-review.yaml",
     "eval-review-case": "eval-review-case/eval-review-case.yaml"
   }

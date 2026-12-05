@@ -6,7 +6,8 @@
 //
 // Inputs: `stage`, the workflow's name; `last`, what the stage's agent ended with; `change`,
 // where the change is proposed; `delivered`, gate only, what the host round ended with; `land_gate`, gate only, the pack
-// setting of that name; `noticed`, land only, what the checks noticed, carried to the
+// setting of that name; `unchecked`, gate only, the commits on the head no approving check
+// read (unchecked.ts); `noticed`, land only, what the checks noticed, carried to the
 // discoveries drain that starts when the change has landed.
 import { emit, input } from 'archon:script';
 const parse = (name: string) => { try { return JSON.parse(input(name) || 'null'); } catch { return null; } };
@@ -105,6 +106,24 @@ emit({
   ].filter(Boolean).join('\n\n'),
   noticed: (gate ? parse('delivered')?.noticed : parse('noticed')) ?? [],
   // Gate only. `would` is what the land policy decided; `shadow` says nothing acted on it.
-  ...(gate ? { would, shadow, metrics: [{ name: 'sf.landgate_would_land', unit: 'changes', subject: change || null, kind: 'count', value: would === 'land' ? 1 : 0 }, ...(last.resolution && last.resolution.new_logic !== 'no_catchup' ? [{ name: 'sf.landgate_resolution_new_logic', unit: 'changes', subject: change || null, kind: 'count', value: last.resolution.new_logic === 'yes' ? 1 : 0 }] : [])] } : {}),
+  ...(gate ? { would, shadow, ...gateMetrics() } : {}),
   asks,
 });
+
+// Gate only. `sf.landgate_unchecked_commits` counts the commits no approving check read, split
+// by whether the head moved and what the policy decided; only when there was an approved
+// commit to compare with.
+function gateMetrics() {
+  const subject = change || null;
+  const unchecked = parse('unchecked') ?? {};
+  const compared = unchecked.outcome === 'same' || unchecked.outcome === 'moved';
+  const records = [
+    { name: 'sf.landgate_would_land', unit: 'changes', subject, kind: 'count', value: would === 'land' ? 1 : 0 },
+    ...(last.resolution && last.resolution.new_logic !== 'no_catchup' ? [{ name: 'sf.landgate_resolution_new_logic', unit: 'changes', subject, kind: 'count', value: last.resolution.new_logic === 'yes' ? 1 : 0 }] : []),
+    ...(compared ? [{ name: 'sf.landgate_unchecked_commits', unit: 'commits', subject, kind: 'count', value: Array.isArray(unchecked.commits) ? unchecked.commits.length : 0 }] : []),
+  ];
+  return {
+    metrics: records,
+    metric_dimensions: records.map(r => r.name === 'sf.landgate_unchecked_commits' ? { moved: String(unchecked.outcome === 'moved'), would } : {}),
+  };
+}
