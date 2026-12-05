@@ -24,6 +24,8 @@ $INPUTS.depends_on
 
 None of these may be in the code yet. Judge the item as if they have landed: an item that needs what one of them adds is not parked or shaped for that reason. Whether it has to wait is decided after you, by the link stage.
 
+When this item is a member of a split, it was already cut to one outcome. Judge it `split` again only when it is more than one review can verify.
+
 You are in a checkout of the project. Change nothing.
 
 What can happen to an item:
