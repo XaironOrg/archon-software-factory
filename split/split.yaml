@@ -5,7 +5,8 @@ description: |
   parts that must land apart). Each member with a brief becomes a work item of its own,
   part of this one, and is ordered like a member of any work order: one that depends on
   another member waits until that one has landed. A member that waits on a ruling or a
-  signal is kept in the result with what it waits on. Triage starts
+  signal is kept in the result with what it waits on; one that waits on another item of
+  the factory makes this item wait on it. Triage starts
   it on an item it judged `split`; an operator can start it on an epic or a PRD directly.
   Reads the project and changes nothing in it. With the setting `member_issues` on (not
   set: on when the project has a tracker), it files each member it starts as an issue
@@ -33,7 +34,10 @@ inputs:
     description: What the item's last order returned. Its `issue` is the issue the item was ordered from, which each member's issue links to.
 
 # The engine defines the `asks` property of the result, so the `members` node's output format leaves it out.
-# A split that ends `waiting` with no ask shows the item as stopped in attention, with `why`.
+# A split that ends `waiting` records a `depends_on` to each item a member waits on, which
+# the engine counts as a wait: the item shows as waiting while that item is on its way, and
+# when it ends the link stage starts on this item and hands it back here (`split-after-link`).
+# One that waits only on a signal, with no ask, shows the item as stopped, with `why`.
 # `split` ends this item: the work goes on as its members, each its own item. A split that
 # starts members and leaves asks ends `split_ask`, which does not end the item: the engine
 # keeps an ended item's open asks out of attention, so the rulings its later members wait
@@ -84,8 +88,9 @@ nodes:
               start: { type: string, enum: [now, later], description: 'now: it becomes a work item now. With depends_on it is held until those members have landed, and starts by itself then. later: it waits on a ruling or a signal, and becomes a work item when the split runs again.' }
               brief: { type: string, description: 'For a member that starts now, held or not: the member as a work item that stands alone. Empty for one that starts later.' }
               depends_on: { type: array, items: { type: string }, description: 'Ids of members that must land before this one can be built. Empty when none.' }
-              waits_on: { type: string, description: 'For a member that starts later: the ruling or the signal it waits on. Empty for one that starts now.' }
-            required: [id, title, proves, apart, start, brief, depends_on, waits_on]
+              waits_on: { type: string, description: 'For a member that starts later: the ruling, the signal or the other item it waits on. Empty for one that starts now.' }
+              waits_on_items: { type: array, items: { type: string }, description: 'For a member that starts later: the keys of the other items of the factory it waits on to land, each one that is on its way. Empty when none, and for one that starts now.' }
+            required: [id, title, proves, apart, start, brief, depends_on, waits_on, waits_on_items]
         landing:
           type: object
           additionalProperties: false
@@ -187,12 +192,21 @@ nodes:
           depends_on: dependsOn,
           waits_on: now ? (dependsOn.length ? `${dependsOn.join(', ')} to land` : '')
             : missing && m.start === 'now' ? `the branch ${landOn} to exist` : String(m.waits_on || 'a later split'),
+          waits_on_items: now ? [] : (m.waits_on_items ?? []).map((key: unknown) => String(key).trim()).filter(Boolean),
         };
       });
       const start = members.filter((m: any) => m.start === 'now');
       if (together && !missing) recordLanding(landOn);
       // Each member that starts now is recorded as part of this run's own item.
       for (const m of start) linkItem({ kind: 'part_of', from: m.key });
+      // A split that starts nothing waits. Each other item a member waits on is recorded as
+      // a `depends_on` from this item, as the link stage records its waits: the engine then
+      // shows the item as waiting, and the link stage's bindings start it again when that
+      // item ends. Only a split that starts nothing records them: the link stage hands an
+      // item back here only when its last split ended `waiting`.
+      if (!whole && !start.length) {
+        for (const key of new Set(members.flatMap((m: any) => m.waits_on_items))) linkItem({ kind: 'depends_on', to: key });
+      }
 
       // Members as issues. `issue` is the member's issue address, empty for a member
       // ordered as text; `said` is each filing that did not happen and why.
