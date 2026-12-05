@@ -46,7 +46,7 @@ returns:
       cost: One build run and one check round.
     - id: one-more-round
       label: one more round
-      does: The same builder fixes what the checks returned, and the checks look at it once more. If they return it again, you are asked again.
+      does: The same builder fixes what the checks returned, and the checks look at it once more. Only a real defect returns it then, and you are asked again; anything smaller is filed as follow-up work and the change goes on to land.
       cost: One build run and one check round.
     - id: replan
       label: plan again

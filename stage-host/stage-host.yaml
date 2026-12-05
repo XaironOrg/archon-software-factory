@@ -39,7 +39,7 @@ returns:
       cost: One build run and one check round.
     - id: one-more-round
       label: one more round
-      does: The same builder fixes what the host returned, and the host is read once more. If it returns the change again, you are asked again.
+      does: The same builder fixes what the host returned, and the host is read once more. Only a failed check, a conflict or a real defect returns it then, and you are asked again; anything smaller is left on the change's report as follow-up and the change goes on to land.
       cost: One build run and one host read.
     - id: replan
       label: plan again

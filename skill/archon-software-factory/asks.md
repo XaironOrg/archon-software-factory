@@ -40,7 +40,7 @@ Except for plan and split, each stage declares its options, so `archon workflow 
 | Option | What it starts |
 |---|---|
 | `send-back` | The same builder, in its checkout, with your text. Then the checks again. |
-| `one-more-round` | The builder with what was returned, then one more check round (check ask) or host read (host ask). If it is returned again, you are asked again. |
+| `one-more-round` | The builder with what was returned, then one more check round (check ask) or host read (host ask). That round returns it only for a real defect, and asks again; anything smaller is left as follow-up and the change goes on. |
 | `replan` | Plan, with your text, then delivery again. Use it when the approach is wrong, or the change should be cut differently. |
 | `take-as-is` | After a build or check ask: the host round on the change as it is. After a host ask: the land gate. |
 | `land` | The land stage. It merges only when the change still merges and its checks are green. |

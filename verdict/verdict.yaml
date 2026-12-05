@@ -77,7 +77,7 @@ nodes:
           description: 'Where two reports contradict each other. Empty when none do.'
         noticed:
           type: array
-          description: 'What is beside the item, each once: there before this change, a case the item does not name and the change did not make worse, or something the plan leaves alone.'
+          description: 'What is beside the item, each once: there before this change, a case the item does not name and the change did not make worse, or something the plan leaves alone. Also, in the round after an operator granted one more round, what is left of this change that does not return it. Filed as follow-up work once the change lands.'
           items:
             type: object
             additionalProperties: false
