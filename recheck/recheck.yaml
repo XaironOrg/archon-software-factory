@@ -1,0 +1,66 @@
+name: recheck
+description: |
+  Shadow, since 2026-12-06. After the land gate reads a change, records the commits on the
+  change's head that the check stage never read: the commit the last check run read, the
+  head the gate ran at, and each commit between them with what it is (a merge of the
+  landing branch, a builder's fix after a host return, or something else). With it, the
+  gate's verdict and what it asked. It starts nothing and changes nothing. Its result is
+  only recorded, to find out how often a change reaches the gate with unchecked commits
+  before a fresh check is wired in place of the ask.
+
+inputs:
+  land_on:
+    default: ""
+    description: The branch this item's change lands on. Empty means the project's base branch.
+  shadows:
+    default: "off"
+    description: The pack setting of the same name. `on` runs this workflow's shadow record; `off` skips it.
+
+# `observes: true`: its runs act on an item without being steps of it, so they never stop,
+# end or move the item, and never hide a stop on it. A record that fails fails only this
+# run: the gate it watches has already ended with its own outcome. `mutates_checkout:
+# false`: it gets a worktree of its own at the gate's commit, so it never holds the
+# change's branch from the stage the gate started.
+observes: true
+mutates_checkout: false
+returns: { node: end, outcome: outcome, summary: why }
+
+display:
+  label: Re-check record
+  short: "Unchecked commits?"
+  blurb: "Records which commits on a change at the land gate the checks never read. A measurement only: it starts nothing."
+  outcomes:
+    none: { label: nothing recorded, story: The re-check record found no check to compare with }
+    same: { label: head checked, story: The land gate read the commit the checks read }
+    moved: { label: head moved, story: The land gate read commits the checks never read }
+  phases:
+    - label: Record
+      cards:
+        - { title: Read the base, text: "Reads the branch the change lands on", icon: git-branch, kind: script, covers: [onto] }
+        - { title: Record, text: "Compares the gate's head with the last check's commit; nothing acts on it", icon: database, kind: script, covers: [end] }
+
+nodes:
+  - id: onto
+    display: { label: Reads the landing branch }
+    bash: |
+      onto="${INPUTS_LAND_ON:-}"
+      [ -n "$onto" ] || onto=$BASE_BRANCH
+      echo "$onto"
+
+  - id: end
+    display: { label: Records the commits the checks never read }
+    depends_on: [onto]
+    runtime: bun
+    script: recheck
+    with:
+      onto: $onto.output
+      shadows: $INPUTS.shadows
+    output_format:
+      type: object
+      properties:
+        outcome: { type: string, enum: [none, same, moved] }
+        why: { type: string }
+        head: { type: string }
+        rewritten: { type: boolean }
+        commits: { type: array }
+      required: [outcome, why, head, rewritten, commits]

@@ -16,7 +16,8 @@
     "sf.attend_would_escalate": "Asks the attend shadow marked as the operator's",
     "sf.last_round_would_narrow": "Rounds-used-up asks one narrowed round would have settled",
     "sf.split_cut_reviewed": "Splits the cut-review shadow read, by whether the cut met the policy",
-    "sf.split_cut_flagged": "Split members the cut-review shadow flagged"
+    "sf.split_cut_flagged": "Split members the cut-review shadow flagged",
+    "sf.landgate_unchecked_commits": "Commits at the land gate that no check read, by whether the head moved"
   },
   "cards": [
     {
