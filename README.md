@@ -770,7 +770,7 @@ A split's members are the members of a work order: each is recorded as part of t
 
 The issue the split item came from stays open while its members work. When the last one is done and the order is reported, [order done](#when-a-work-order-is-done) writes the report on that issue, dropped members with their reason, and closes it, except a PRD, which stays open for its verdict. It stays open with a notice, when the split kept members for later.
 
-To split an epic or a PRD without triage, start the stage on its item. With the bindings registered, its outcome starts what the table says.
+To split an epic or a PRD without triage, start the stage on its item. With the bindings registered, its outcome starts what the table says. A split that keeps the item whole hands it to the link stage, which reads the item's order, so order the item first (`archon trigger fire ... --input key=<key>`); on an item never ordered, link stops and says so.
 
 ```bash
 archon workflow run dynamous-community/archon-software-factory:split --item <key> --input-file item=<a file with the item's text>

@@ -157,7 +157,11 @@ nodes:
       // The result lists each member's `id` beside its key, so a split that runs again can
       // name an earlier member by the id that maps to the same key.
       const idOf = (id: unknown) => String(id).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
-      const keyOf = (id: unknown) => `${parent}-${idOf(id)}`;
+      // A key passed back as an id (results from before ids were listed) maps to itself.
+      const keyOf = (id: unknown) => {
+        const slug = idOf(id);
+        return slug.startsWith(`${parent}-`) ? slug : `${parent}-${slug}`;
+      };
       const landOn = cut.landing?.together && cut.landing?.branch ? String(cut.landing.branch) : input('land_on').trim();
       const whole = cut.kind === 'whole';
       // A member that starts now and depends on another is ordered with what it depends
