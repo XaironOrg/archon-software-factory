@@ -37,7 +37,7 @@ For the Archon cases, clone `coleam00/Archon` the same way and add `--input set=
 - The review runs on whatever `@reviewer` resolves to in your config, and the grading on `@judge`. To compare models, run the set once per config (`--config <file>`).
 - The run's result has the score and one line per case; the same report is written to `eval-review.md` in the run's artifacts.
 - Each scored case records `sf.eval_review_pass` (1 or 0, subject `<set>/<case>`). Its `instrument` is a hash of the review prompt and the pack's review policy, so a changed prompt never replaces the records of the old one. `archon metrics sf.eval_review_pass --by-model review__review` gives the pass rate per review model, and `--by-dimension expect` the returns and approvals apart.
-- A case costs one review and at most one short judgment. Two jelly cases (58-A, 46-C) on Sonnet cost $0.46 and took 41 seconds; Opus or a Codex reviewer costs more, and a case where the review runs the software takes longer. The jelly set has 43 scored cases of 53, the Archon set 8; run a few first.
+- A case costs one review and at most one short judgment. Two jelly cases (58-A, 46-C) on Sonnet cost $0.46 and took 41 seconds; Opus or a Codex reviewer costs more, and a case where the review runs the software takes longer. The jelly set has 41 scored cases of 53, the Archon set 8; run a few first.
 - The child worktrees stay after the run, as every isolated child's do. Remove them with `archon isolation cleanup`, or run in a scratch `ARCHON_HOME` and delete it.
 
 When you have a run worth keeping as a baseline, write it to `review/results/<date>-<what>.md`.
