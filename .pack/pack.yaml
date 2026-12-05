@@ -1294,3 +1294,16 @@ bindings:
       outcome: [build, narrow]
     inputs:
       item: { input: item }
+  # The cut-review shadow, since 2026-12-05: a second agent reads each split's cut against
+  # the split rule and records a verdict per member. It runs as its own observing workflow,
+  # like complexity, so a failure in it can never fail the split or change what it started.
+  cut-review-after-split:
+    workflow: cut-review
+    resource: cut-review
+    capacity: 2
+    overlap: skip
+    run_ended:
+      workflow: split
+      outcome: [whole, split, split_ask, waiting]
+    inputs:
+      item: { input: item }

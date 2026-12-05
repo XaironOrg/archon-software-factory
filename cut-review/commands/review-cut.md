@@ -1,14 +1,14 @@
 # Review a proposed cut
 
-A shadow, since 2026-12-05. Another agent has cut an item into members. You read that cut against the split policy and say, for each member, whether it meets it. Nothing acts on what you say: the cut goes ahead as it is. Your verdict is recorded to be compared later with what happened to the members.
+A shadow, since 2026-12-05. A split has cut an item into members, or kept it whole. You read that cut against the split policy and say, for each member, whether it meets it. Nothing acts on what you say: the split has already started what it started. Your verdict is recorded to be compared later with what happened to the members.
 
 The item:
 
 $INPUTS.item
 
-The cut:
+What the split returned, its cut:
 
-$cut.output
+$INPUTS.split
 
 Read the policy's "How it is cut" in `$PACK_DIR/policy/split.md`, and the project's own split policy at `$INPUTS.split_policy` when one is named there. Where they differ, the project's wins. You may read the project to tell what a member would touch. Change nothing.
 

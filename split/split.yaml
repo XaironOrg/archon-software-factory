@@ -31,9 +31,6 @@ inputs:
   ordered:
     result_of: order
     description: What the item's last order returned. Its `issue` is the issue the item was ordered from, which each member's issue links to.
-  shadows:
-    default: "off"
-    description: The pack setting of the same name. `on` runs this workflow's shadow judgments; `off` skips them.
 
 # The engine defines the `asks` property of the result, so the `members` node's output format leaves it out.
 # A split that ends `waiting` with no ask shows the item as stopped in attention, with `why`.
@@ -123,68 +120,6 @@ nodes:
         sure: { type: string, enum: [high, medium, low] }
         for_next: { type: string, description: 'Anything the operator who reads this split needs from you that has no field here.' }
       required: [kind, why, members, landing, asks, sure, for_next]
-
-  # Shadow, since 2026-12-05: a second agent reviews the cut against the split policy's
-  # "How it is cut" and records a verdict per member. Nothing reads it: `members` does not
-  # depend on it, so it starts and holds nothing. Compared later with what happened to the
-  # members (re-split by their own triage, sent back for size, parked with no reason)
-  # before it is wired into the cut.
-  - id: review-cut
-    display: { label: Reviews the cut (shadow) }
-    depends_on: [cut]
-    when: "$INPUTS.shadows == 'on'"
-    command: review-cut
-    model: ['@judge', medium]
-    mutates_checkout: false
-    output_format:
-      type: object
-      additionalProperties: false
-      properties:
-        members:
-          type: array
-          items:
-            type: object
-            additionalProperties: false
-            properties:
-              id: { type: string, description: 'The member id the cut gave.' }
-              usable: { type: boolean, description: 'One outcome someone can see or use when it lands.' }
-              one_review: { type: boolean, description: 'One review can verify it.' }
-              later_without_reason: { type: boolean, description: 'It starts later with neither a ruling nor a signal to wait on. False for a member that starts now.' }
-              why: { type: string, description: 'One sentence.' }
-            required: [id, usable, one_review, later_without_reason, why]
-        meets_policy: { type: boolean, description: 'The cut as a whole meets the policy.' }
-        would_change: { type: string, description: 'One or two sentences: what you would cut differently. Empty when nothing.' }
-      required: [members, meets_policy, would_change]
-
-  # The review as a record for `archon metrics`: one per split, and one per member it flags.
-  - id: review-cut-record
-    display: { label: Records the cut review }
-    depends_on: [review-cut]
-    runtime: bun
-    mutates_checkout: false
-    with:
-      review: $review-cut.output
-    script: |
-      import { emit, input, item } from 'archon:script';
-      const r = JSON.parse(input('review'));
-      const members = r.members ?? [];
-      const flagged = members.filter((m: any) => !m.usable || !m.one_review || m.later_without_reason);
-      const subject = item()?.item.key ?? null;
-      emit({
-        meets_policy: r.meets_policy === true,
-        flagged: flagged.map((m: any) => m.id),
-        metrics: [
-          { name: 'sf.split_cut_reviewed', unit: 'splits', subject, kind: 'count', value: 1 },
-          { name: 'sf.split_cut_flagged', unit: 'members', subject, kind: 'count', value: flagged.length },
-        ],
-        metric_dimensions: [{ meets_policy: String(r.meets_policy === true) }, {}],
-      });
-    output_format:
-      type: object
-      properties:
-        meets_policy: { type: boolean }
-        flagged: { type: array, items: { type: string } }
-      required: [meets_policy, flagged]
 
   # The one thing code does here: it owns the outcome and the members' keys, which the
   # pack's bindings route on, and it records each member that starts now as part of this
