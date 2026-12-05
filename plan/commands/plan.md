@@ -24,11 +24,17 @@ $INPUTS.answers
 
 A decision is part of the item. Where the item's text and a decision differ, the decision holds; plan from it and do not ask it again.
 
-What had to land before it:
+What the link stage concluded about the item: how it relates to other work, what it waited on, and what it wrote to whoever plans it (`null` when the item never passed it):
 
-$INPUTS.links
+$INPUTS.link
 
-What the build or the checks ended with when they sent this item back to planning (`Nothing.` when they did not):
+What your last run on this item returned (`null` when this is the first):
+
+$INPUTS.earlier
+
+When it ended `ask`, the answers above settle what it asked: keep what it found and finish it. When it ended `planned` and the item is back, the plan was built from and the reason it came back is below.
+
+What the build, the checks or the host ended with when they, or an operator's `replan` on their ask, sent this item back to planning (`Nothing.` when nothing did). The operator's own words are among the decisions above:
 
 $INPUTS.sent_back
 

@@ -312,7 +312,6 @@ bindings:
     inputs:
       item: { result: /item }
       land_on: { result: /land_on }
-      links: { result: /links }
       answers: { item: answers }
   # An ask the link stage left, answered or withdrawn, starts it again with every answer
   # on the item.
@@ -553,8 +552,8 @@ bindings:
     inputs:
       item: { input: item }
       land_on: { input: land_on }
-      links: { input: links }
       answers: { item: answers }
+      sent_back: { input: sent_back }
   # Delivery as three stages: build, check and host are each a run of their own on the item,
   # so an answer starts the stage it belongs to and nothing already done runs again.
   # Every stage after the first build works in the checkout the run before it left.
@@ -1037,6 +1036,7 @@ bindings:
       item: { input: item }
       land_on: { input: land_on }
       answers: { item: answers }
+      sent_back: { result: "" }
   stage-build-after-check-answers:
     workflow: stage-build
     resource: stage-build
@@ -1080,6 +1080,7 @@ bindings:
       item: { input: item }
       land_on: { input: land_on }
       answers: { item: answers }
+      sent_back: { result: "" }
   # After a host ask, an operator's `send-back` may change anything, so the checks look at
   # it again; `one-more-round` is one more host fix and goes straight back to the host.
   stage-build-after-host-answers:
@@ -1142,6 +1143,7 @@ bindings:
       item: { input: item }
       land_on: { input: land_on }
       answers: { item: answers }
+      sent_back: { result: "" }
   # An operator's `drop` or `reshape` on any stage's ask starts the close step on the item.
   close-after-build-answers:
     workflow: close
