@@ -42,10 +42,31 @@ const ask = (question: unknown, context: unknown, option: string, why: unknown) 
   recommendation: option ? { option, why: String(why ?? '') } : { option: null, why: String(why ?? '').trim() || 'the stage gave no reason.' },
   artifacts: [],
 });
-const asks = handsOn ? [] : (last.asks ?? []).map((written: any) => {
+// One ask per run. An answer's option decides what starts, and a set whose answers chose
+// different options starts nothing (the engine starts an option's binding only when every
+// answered ask chose it). So the stage's questions go to the operator as one ask, each
+// with its context and recommendation, and one answer picks the route for the change.
+const asOne = (all: ReturnType<typeof ask>[]) => {
+  if (all.length < 2) return all;
+  const options = [...new Set(all.map(a => a.recommendation.option))];
+  const agreed = options.length === 1 && options[0] ? options[0] : '';
+  return [ask(
+    `${stage} left ${all.length} questions. Choose one route for the change, and say in your answer what you decide on each.`,
+    all.map((a, i) => [
+      `Question ${i + 1}: ${a.question}`,
+      a.context,
+      `Recommended: ${a.recommendation.option ?? 'none'}. ${a.recommendation.why}`,
+    ].filter(Boolean).join('\n\n')).join('\n\n'),
+    agreed,
+    agreed
+      ? all.map(a => a.recommendation.why).filter(Boolean).join(' ')
+      : `the questions recommend different routes (${options.map(o => o ?? 'none').join(', ')}), so the answer has to pick one.`,
+  )];
+};
+const asks = handsOn ? [] : asOne((last.asks ?? []).map((written: any) => {
   const wanted = String(written.recommendation?.option ?? '');
   return ask(written.question, written.context, wanted === 'none' ? '' : wanted, written.recommendation?.why);
-});
+}));
 // An ending that hands nothing on stops the item, so it always tells an operator.
 if (!handsOn && asks.length === 0) {
   asks.push(ask(
