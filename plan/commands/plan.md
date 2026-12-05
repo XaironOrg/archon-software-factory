@@ -12,6 +12,12 @@ What triage concluded:
 
 $INPUTS.judgment
 
+What the split stage concluded, when triage sent the item there and it kept it whole (`null` when the item was never split):
+
+$INPUTS.split
+
+A member the split kept for later, waiting on a ruling or a signal, is not part of this plan: plan the rest of the item, and say in `not_doing` what you left to that member.
+
 Decisions an operator already made on this item, oldest first; where two disagree, the later one holds:
 
 $INPUTS.answers

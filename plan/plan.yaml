@@ -16,6 +16,9 @@ inputs:
   judgment:
     result_of: triage
     description: What triage concluded about the item. Read from the item when the start does not pass it.
+  split:
+    result_of: split
+    description: What the split stage returned when it kept the item whole, with any remainder it kept for later. Null when the item was never split.
   answers:
     default: "None."
     description: Decisions an operator already made on this item.

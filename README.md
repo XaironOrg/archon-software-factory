@@ -755,12 +755,13 @@ The drain's run and its asks are on that item: `archon workflow runs --item drai
 <summary><b>Items that are not one change</b></summary>
 <a name="items-that-are-not-one-change"></a>
 
-Triage ends `narrow` when part of an item should not be built: the smaller part is planned and the rest is dropped. It ends `split` when all of the item is worth building, but not as one change: an epic, a PRD, a bundle of tasks, or parts that must land apart. That starts the split stage, which reads the project and decides by the item's kind, held to [`policy/split.md`](policy/split.md) and the project's own `split_policy`. A piece is cut off only when it cannot be part of the same change. A run ends one of three ways:
+Triage ends `narrow` when part of an item should not be built: the smaller part is planned and the rest is dropped. It ends `split` when all of the item is worth building, but not as one change: an epic, a PRD, a bundle of tasks, or parts that must land apart. That starts the split stage, which reads the project and decides by the item's kind, held to [`policy/split.md`](policy/split.md) and the project's own `split_policy`. A piece is cut off only when it cannot be part of the same change. A run ends one of four ways:
 
 | Outcome | What starts |
 |---|---|
-| `whole` | Plan, on the item as it is. |
-| `split` | Each member that starts now becomes a work item of its own, with the key `<item key>-<member id>`, recorded as part of the item. It goes through order and triage like any other item, or waits for the member it depends on. |
+| `whole` | The link stage, as after triage `build`, then plan. Plan reads the split's result, so a remainder the split kept for later is left out of the plan. |
+| `split` | Each member that starts now becomes a work item of its own, with the key `<item key>-<member id>`, recorded as part of the item. It goes through order and triage like any other item, or waits for the member it depends on. The item ends: the work goes on as its members. |
+| `split_ask` | As `split`, but the split also left asks, so the item does not end: an ended item's asks stay out of `archon workflow attention`. Answering them starts the split again. |
 | `waiting` | Nothing. Every member waits on a ruling or a signal. |
 
 A split's members are the members of a work order: each is recorded as part of the item and ordered like any other item. A member whose only reason to wait is another member is a work item from the start, with its brief: it is ordered with that dependency, the link stage holds it ([items that wait](#items-that-wait)), and it goes on by itself when the other lands. A member that waits on a ruling or a signal starts later and has no brief yet. It stays in the run's result with what it waits on (`archon workflow get <run-id> --json`). A ruling is an ask on the item, and answering it starts the split again, which starts the member. Nothing watches a signal: start the split again when it has happened.
@@ -921,7 +922,7 @@ It always leaves to the operator an ask about landing or merging; one whose answ
 
 **Compare.** Match each entry by `ref` with the answer the operator gave in the item's `answers` (`archon workflow runs --item <key> --json`): same option, same option with a materially different instruction, a different option, or escalated. `archon metrics sf.attend_would_answer` and `sf.attend_would_escalate` count the asks it would have answered and escalated, and `sf.attend_would_answer_alone` those the policy would let it answer alone, one record per ask.
 
-It starts after these endings, the ones that carry asks: plan `ask`, link `waiting` and `fold`, split `whole` and `split`, and `ask` of each delivery stage. Landing asks, from the land gate and the land stage, are outside it: they are always the operator's. A split that ends `waiting` and a plan that ends `stop` are left out: they carry no asks. A second ask on an item while its first `attend` run is still running is skipped, not queued.
+It starts after these endings, the ones that carry asks: plan `ask`, link `waiting` and `fold`, split `whole` and `split_ask`, and `ask` of each delivery stage. Landing asks, from the land gate and the land stage, are outside it: they are always the operator's. A split that ends `waiting` and a plan that ends `stop` are left out: they carry no asks. A second ask on an item while its first `attend` run is still running is skipped, not queued.
 
 </details>
 

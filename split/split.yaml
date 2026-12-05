@@ -34,7 +34,10 @@ inputs:
 
 # The engine defines the `asks` property of the result, so the `members` node's output format leaves it out.
 # A split that ends `waiting` with no ask shows the item as stopped in attention, with `why`.
-# `split` ends this item: the work goes on as its members, each its own item.
+# `split` ends this item: the work goes on as its members, each its own item. A split that
+# starts members and leaves asks ends `split_ask`, which does not end the item: the engine
+# keeps an ended item's open asks out of attention, so the rulings its later members wait
+# on would never be seen or answered.
 returns: { node: members, outcome: outcome, asks: asks, ends: [split], summary: why }
 
 display:
@@ -43,6 +46,7 @@ display:
   blurb: "Cuts an item triage judged to be more than one change into pieces, and starts each piece as a work order."
   outcomes:
     split: { label: Split into pieces, story: Split cut it into pieces }
+    split_ask: { label: split and asks you, story: "Split cut it into pieces, started those it could, and asks you about the rest" }
     waiting: { label: waiting to split, story: Split is waiting before it can cut it }
     whole: { label: kept whole, story: Split kept it as one change }
   phases:
@@ -69,7 +73,7 @@ nodes:
             type: object
             additionalProperties: false
             properties:
-              id: { type: string, description: 'kebab-case, short, unique among the members, such as host-identity. A member an earlier split named keeps its id.' }
+              id: { type: string, description: 'kebab-case, short, unique among the members, such as host-identity. A member an earlier split named keeps its id: the `id` the earlier result lists, not its `key`.' }
               title: { type: string, description: 'The outcome in one line, as a change title would say it.' }
               proves: { type: string, description: 'What becomes observably true when this member lands.' }
               apart: { type: string, description: 'Why this member cannot be part of the same change as the rest.' }
@@ -150,7 +154,10 @@ nodes:
       const message = (error: unknown) => (error instanceof Error ? error.message : String(error)).replace(/\s+/g, ' ').slice(0, 300);
       const parent = item()?.item.key;
       if (!parent) throw new Error('split: the run is on no item, so its members cannot be part of one');
-      const keyOf = (id: unknown) => `${parent}-${String(id).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')}`;
+      // The result lists each member's `id` beside its key, so a split that runs again can
+      // name an earlier member by the id that maps to the same key.
+      const idOf = (id: unknown) => String(id).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+      const keyOf = (id: unknown) => `${parent}-${idOf(id)}`;
       const landOn = cut.landing?.together && cut.landing?.branch ? String(cut.landing.branch) : input('land_on').trim();
       const whole = cut.kind === 'whole';
       // A member that starts now and depends on another is ordered with what it depends
@@ -159,7 +166,7 @@ nodes:
         const dependsOn = (m.depends_on ?? []).map(keyOf);
         const now = !whole && m.start === 'now' && String(m.brief ?? '').trim() !== '';
         return {
-          key: keyOf(m.id), title: m.title, proves: m.proves, apart: m.apart,
+          id: idOf(m.id), key: keyOf(m.id), title: m.title, proves: m.proves, apart: m.apart,
           start: now ? 'now' : 'later',
           brief: now ? m.brief : '',
           depends_on: dependsOn,
@@ -210,8 +217,9 @@ nodes:
         try { notice(line, { stage: 'split', item: parent }); } catch { /* the result says it too */ }
       }
 
+      const asks = (cut.asks ?? []).map((ask: any) => ({ ...ask, artifacts: [] }));
       emit({
-        outcome: whole ? 'whole' : start.length ? 'split' : 'waiting',
+        outcome: whole ? 'whole' : !start.length ? 'waiting' : asks.length ? 'split_ask' : 'split',
         kind: cut.kind,
         why: said.length ? `${cut.why}\n\n${said.join('\n')}` : cut.why,
         parent,
@@ -228,16 +236,16 @@ nodes:
         })),
         sure: cut.sure,
         for_next: cut.for_next,
-        asks: (cut.asks ?? []).map((ask: any) => ({ ...ask, artifacts: [] })),
+        asks,
       });
     output_format:
       type: object
       properties:
-        outcome: { type: string, enum: [whole, split, waiting] }
+        outcome: { type: string, enum: [whole, split, split_ask, waiting] }
         kind: { type: string, enum: [prd, epic, bundle, parts, whole] }
         why: { type: string, description: 'Why this kind, and why it splits this way or stays whole.' }
         parent: { type: string, description: 'The key of the item that was split.' }
         land_on: { type: string, description: 'The branch the members land on. Empty means the base branch.' }
-        members: { type: array, description: 'Every member with its key: those that start now with their brief, and what each waits on.' }
+        members: { type: array, description: 'Every member with its id and key: those that start now with their brief, and what each waits on.' }
         start: { type: array, description: 'The members this run made work items: key, title, depends_on and the member as a work item in `text`.' }
       required: [outcome, kind, parent, land_on, members, start]
