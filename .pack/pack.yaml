@@ -1312,6 +1312,6 @@ bindings:
     overlap: skip
     run_ended:
       workflow: split
-      outcome: [whole, split, split_ask, waiting]
+      outcome: [whole, whole_ask, split, split_ask, waiting]
     inputs:
       item: { input: item }

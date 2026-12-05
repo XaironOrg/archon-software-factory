@@ -32,7 +32,7 @@ What your last run on this item returned (`null` when this is the first):
 
 $INPUTS.earlier
 
-When it ended `ask`, the answers above settle what it asked: keep what it found and finish it. When it ended `planned` and the item is back, the plan was built from and the reason it came back is below.
+When it ended `ask`, the answers above settle what it asked: keep what it found and finish it. When it ended `planned` and the item is back, below are the plan it ended with and the reason the item came back.
 
 What the build, the checks or the host ended with when they, or an operator's `replan` on their ask, sent this item back to planning (`Nothing.` when nothing did). The operator's own words are among the decisions above:
 
