@@ -7,7 +7,7 @@
 
 ## Score
 
-| Grade | All 28 | Maintainer followed the recommendation he was given (22) | Maintainer overrode it (6) |
+| Grade | All 28 | Maintainer followed the recommendation given (22) | Maintainer overrode it (6) |
 | --- | --- | --- | --- |
 | agree | 17 | 16 | 1 |
 | partly | 8 | 4 | 4 |
@@ -17,4 +17,4 @@ About 600k input tokens and 94 seconds per item (0.40M to 0.93M input tokens, 63
 
 ## What it showed
 
-The old triage agreed with recommendation-shaped decisions (16 of 22) and almost never with the six where the maintainer overrode his recommendation (1 of 6). Its misses had a pattern: it asked "is this delivered?" rather than "should this exist, and does an existing seam already give it?" (5256, 1281, 1450, 2797, 5424); it sent owner-level product questions to planning; its BLOCKED verdict meant four different things; duplicate search was keyword-only (5343 against 1014). All 8 closures of delivered work were correct. These findings shaped the factory's triage prompt.
+The old triage agreed with recommendation-shaped decisions (16 of 22) and almost never with the six where the maintainer overrode the recommendation (1 of 6). Its misses had a pattern: it asked "is this delivered?" rather than "should this exist, and does an existing seam already give it?" (5256, 1281, 1450, 2797, 5424); it sent owner-level product questions to planning; its BLOCKED verdict meant four different things; duplicate search was keyword-only (5343 against 1014). All 8 closures of delivered work were correct. These findings shaped the factory's triage prompt.

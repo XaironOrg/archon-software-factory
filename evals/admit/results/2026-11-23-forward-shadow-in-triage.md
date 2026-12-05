@@ -13,7 +13,7 @@
 
 ## Earlier forward look, 2026-11-16
 
-The first shadow run, on the 20 newest open Archon issues with no item behind them ($8.23 in total), had no labels yet: triage said build or narrow on 15, and admit said auto on 3 (5802, 5782, 5761, all small test fixes) and ask on 12 (size m or l on 7, a protected path on 4, something unsettled on 1). It asked on 5788 on the process-signalling line, the kind of item the backtest missed on 5720. The maintainer said he would have let the three autos start.
+The first shadow run, on the 20 newest open Archon issues with no item behind them ($8.23 in total), had no labels yet: triage said build or narrow on 15, and admit said auto on 3 (5802, 5782, 5761, all small test fixes) and ask on 12 (size m or l on 7, a protected path on 4, something unsettled on 1). It asked on 5788 on the process-signalling line, the kind of item the backtest missed on 5720. The maintainer said they would have let the three autos start.
 
 ## What it showed
 
