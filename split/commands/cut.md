@@ -47,7 +47,11 @@ When an earlier split already started members, keep their ids, do not start them
 
 ## Landing
 
-Say whether the members can each land on the base branch as they finish, or must land together on one branch that is then landed once. Together is right only when a member alone would leave the base in a state users should not meet. When they land together, name the branch, and say in `for_next` when someone has to create it.
+Say whether the members can each land on the base branch as they finish, or must land together on one branch that is then landed once. Together is right only when a member alone would leave the base in a state users should not meet. When they land together, name the branch and check whether the project's remote has it (`git ls-remote --heads <remote> <branch>`), and say so in `exists`. No member starts until it exists, so when it does not, leave an ask about it. When an operator's answer says to create it, create it and record it on this item, from the start point the answer names or the branch the item lands on:
+
+```bash
+archon workflow landing --item-of $WORKFLOW_ID --branch <branch> --from <remote>/<start point>
+```
 
 ## Asks
 

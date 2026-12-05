@@ -700,7 +700,7 @@ archon workflow landing --item <key> --branch <branch> --from origin/<base branc
 archon workflow landing --item <work order key> --branch <branch> --from origin/<base branch>
 ```
 
-The order records the branch on the work order's item, and a member that records no branch of its own takes the branch of the item it is part of. A branch the remote does not have refuses each member's first run and names the command above. The members land on the shared branch one at a time. When the last one is done, the [order-done stage](#when-a-work-order-is-done) proposes that branch against the base branch and hands the change to the land gate. A [split](#items-that-are-not-one-change) orders its members with `land_on` and `part_of` by itself and records the links; it does not create the branch.
+The order records the branch on the work order's item, and a member that records no branch of its own takes the branch of the item it is part of. A branch the remote does not have refuses each member's first run and names the command above. The members land on the shared branch one at a time. When the last one is done, the [order-done stage](#when-a-work-order-is-done) proposes that branch against the base branch and hands the change to the land gate. A [split](#items-that-are-not-one-change) whose members land together records the branch on the split item and orders its members with `land_on` and `part_of` by itself. When the remote does not have the branch, it starts no member and asks; an answer that says to create it lets the split create and record it.
 
 One item ordered by hand with `"part_of": "<larger key>"` is recorded as part of that item, and takes its branch the same way.
 
@@ -763,7 +763,7 @@ Triage ends `narrow` when part of an item should not be built: the smaller part 
 | `whole_ask` | Nothing yet. The split kept the item whole and left asks, such as a ruling a remainder waits on. Answering them starts the split again, and its `whole` starts the link stage. |
 | `split` | Each member that starts now becomes a work item of its own, with the key `<item key>-<member id>`, recorded as part of the item. It goes through order and triage like any other item, or waits for the member it depends on. The item ends: the work goes on as its members. |
 | `split_ask` | As `split`, but the split also left asks, so the item does not end: an ended item's asks stay out of `archon workflow attention`. Answering them starts the split again, which orders only members no earlier split started. |
-| `waiting` | Nothing. Every member waits on a ruling or a signal. |
+| `waiting` | Nothing. Every member waits on a ruling or a signal, or on the shared branch the members land on, which the split asks about. |
 
 A split's members are the members of a work order: each is recorded as part of the item and ordered like any other item. A member whose only reason to wait is another member is a work item from the start, with its brief: it is ordered with that dependency, the link stage holds it ([items that wait](#items-that-wait)), and it goes on by itself when the other lands. A member that waits on a ruling or a signal starts later and has no brief yet. It stays in the run's result with what it waits on (`archon workflow get <run-id> --json`). A ruling is an ask on the item, and answering it starts the split again, which starts the member. Nothing watches a signal: start the split again when it has happened.
 

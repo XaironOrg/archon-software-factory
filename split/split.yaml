@@ -92,8 +92,9 @@ nodes:
           properties:
             together: { type: boolean, description: 'True when the members land on one branch that is then landed once.' }
             branch: { type: string, description: 'The branch they land on together. Empty when each lands where the item lands.' }
+            exists: { type: boolean, description: 'With together: true when the project''s remote has the branch now. False otherwise.' }
             why: { type: string }
-          required: [together, branch, why]
+          required: [together, branch, exists, why]
         asks:
           type: array
           description: 'Decisions an operator owes before a member can start, or before the item can be cut at all. Empty when there are none.'
@@ -152,7 +153,7 @@ nodes:
       earlier: $INPUTS.earlier
       ordered: $INPUTS.ordered
     script: |
-      import { emit, forge, input, item, linkItem, notice, repository } from 'archon:script';
+      import { emit, forge, input, item, linkItem, notice, recordLanding, repository } from 'archon:script';
       const cut = JSON.parse(input('cut'));
       const parse = (name: string) => { try { return JSON.parse(input(name) || 'null'); } catch { return null; } };
       const message = (error: unknown) => (error instanceof Error ? error.message : String(error)).replace(/\s+/g, ' ').slice(0, 300);
@@ -166,22 +167,30 @@ nodes:
         const slug = idOf(id);
         return slug.startsWith(`${parent}-`) ? slug : `${parent}-${slug}`;
       };
-      const landOn = cut.landing?.together && cut.landing?.branch ? String(cut.landing.branch) : input('land_on').trim();
       const whole = cut.kind === 'whole';
+      const together = !whole && Boolean(cut.landing?.together) && String(cut.landing?.branch ?? '').trim() !== '';
+      const landOn = together ? String(cut.landing.branch).trim() : input('land_on').trim();
+      // Members that land together run on the shared branch, which a run refuses to start on
+      // when the remote does not have it. So no member starts until it exists, and the split
+      // asks for it. Once it exists it is recorded as this item's landing: each member, part
+      // of this item, takes it, and the order-done stage proposes it when they are all done.
+      const missing = together && cut.landing?.exists !== true;
       // A member that starts now and depends on another is ordered with what it depends
       // on: the order stage holds it until that has landed, and orders it again then.
       const members = (cut.members ?? []).map((m: any) => {
         const dependsOn = (m.depends_on ?? []).map(keyOf);
-        const now = !whole && m.start === 'now' && String(m.brief ?? '').trim() !== '';
+        const now = !whole && !missing && m.start === 'now' && String(m.brief ?? '').trim() !== '';
         return {
           id: idOf(m.id), key: keyOf(m.id), title: m.title, proves: m.proves, apart: m.apart,
           start: now ? 'now' : 'later',
           brief: now ? m.brief : '',
           depends_on: dependsOn,
-          waits_on: now ? (dependsOn.length ? `${dependsOn.join(', ')} to land` : '') : String(m.waits_on || 'a later split'),
+          waits_on: now ? (dependsOn.length ? `${dependsOn.join(', ')} to land` : '')
+            : missing && m.start === 'now' ? `the branch ${landOn} to exist` : String(m.waits_on || 'a later split'),
         };
       });
       const start = members.filter((m: any) => m.start === 'now');
+      if (together && !missing) recordLanding(landOn);
       // Each member that starts now is recorded as part of this run's own item.
       for (const m of start) linkItem({ kind: 'part_of', from: m.key });
 
@@ -229,6 +238,16 @@ nodes:
       }
 
       const asks = (cut.asks ?? []).map((ask: any) => ({ ...ask, artifacts: [] }));
+      if (missing && asks.length === 0) asks.push({
+        question: `The members land together on \`${landOn}\`, which the project's remote does not have. Create it, or let each member land where the item lands?`,
+        context: `${cut.landing?.why ?? ''} No member starts until the branch exists: a run on a branch the remote does not have is refused.`.trim(),
+        options: [
+          { id: 'create-branch', does: `The split creates \`${landOn}\` from the branch the item lands on, records it, and starts the members on it.`, cost: 'The members land on it one by one, and it is landed once when they are all done.' },
+          { id: 'land-apart', does: 'Each member lands where the item lands, as it finishes.', cost: 'The base branch carries each member as it lands, before the rest.' },
+        ],
+        recommendation: { option: 'create-branch', why: 'The split judged the members must land together.' },
+        artifacts: [],
+      });
       // What the order stage is given for each member: the issue it was filed as, which
       // the order reads as the item, or else its text, which is the whole work item.
       const given = (m: any) => ({
