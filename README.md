@@ -1031,6 +1031,8 @@ Items that were under way keep their history. A stage that was waiting on an ask
 
 Every stage, step and outcome carries its own words for the Console. [CONTRIBUTING.md](CONTRIBUTING.md) says how the branches work and what a change brings with it.
 
+To check that a change keeps what already works, rerun the eval sets in [`evals/`](evals/) and compare with the baselines stored there. The `eval-review` workflow runs the review stage on stored builds and scores it; [`evals/README.md`](evals/README.md) says how to run each set and how to add cases of your own.
+
 ## License
 
 [MIT](LICENSE)

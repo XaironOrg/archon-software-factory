@@ -1,0 +1,141 @@
+name: eval-review-case
+description: |
+  One case of the review eval: puts a stored build on its base commit in this run's own
+  checkout, runs the pack's review stage on it as a real check round would, and scores the
+  verdict against the case's key. `eval-review` starts one of these per case, each in its
+  own worktree of a scratch clone; see `evals/README.md`. Pushes nothing and opens nothing.
+
+inputs:
+  case:
+    description: The case as `eval-review` lists it, a JSON object with `set`, `dir`, `repo`, `id`, `item`, `patch`, `base`, `expect` and `why`.
+  review_policy:
+    default: ""
+    description: Passed to the review stage as the project's review policy. Empty means the pack's default alone.
+
+returns: { node: score }
+
+nodes:
+  # Facts only: the build applied as one commit on its base, and the item text. A case whose
+  # base is not in this checkout fails here, naming the repository it needs.
+  - id: prepare
+    display: { label: Puts the build on its base commit }
+    runtime: bun
+    script: |
+      import { createHash } from 'node:crypto';
+      import { readFileSync } from 'node:fs';
+      import { emit, input } from 'archon:script';
+      const c = JSON.parse(input('case'));
+      const dir = `${process.env.PACK_DIR}/${c.dir}`;
+      const git = (...args: string[]) => {
+        const ran = Bun.spawnSync(['git', ...args]);
+        if (ran.exitCode !== 0) throw new Error(`git ${args.join(' ')}: ${ran.stderr.toString().trim()}`);
+        return ran.stdout.toString().trim();
+      };
+      if (Bun.spawnSync(['git', 'cat-file', '-e', `${c.base}^{commit}`]).exitCode !== 0) {
+        throw new Error(`case ${c.id}: base ${c.base} is not in this checkout. Run the eval in a clone of ${c.repo}.`);
+      }
+      git('checkout', '-q', '--detach', c.base);
+      git('apply', '--index', `${dir}/${c.patch}`);
+      git('-c', 'user.name=eval', '-c', 'user.email=eval@localhost', 'commit', '-q', '--no-verify', '-m', `eval case ${c.id}`);
+      // What measured the verdict: the review prompt and the pack's review policy. A change to
+      // either is a new instrument, so its records never replace a baseline's.
+      const hash = createHash('sha256');
+      for (const f of ['review/commands/review.md', 'policy/review.md']) hash.update(readFileSync(`${process.env.PACK_DIR}/${f}`));
+      emit({
+        id: c.id, set: c.set, expect: c.expect, why: c.why, base: git('rev-parse', c.base),
+        item: readFileSync(`${dir}/${c.item}`, 'utf8'),
+        instrument: `review:${hash.digest('hex').slice(0, 16)}`,
+      });
+    output_format:
+      type: object
+      properties:
+        id: { type: string }
+        set: { type: string }
+        expect: { type: string, enum: [approve, return, undecided] }
+        why: { type: string }
+        base: { type: string }
+        item: { type: string }
+        instrument: { type: string }
+      required: [id, set, expect, why, base, item, instrument]
+
+  # The real stage, included as stage-check includes it: what is measured is what runs.
+  - id: review
+    include: review
+    depends_on: [prepare]
+    with:
+      item: $prepare.output.item
+      base: $prepare.output.base
+      review_policy: $INPUTS.review_policy
+
+  # A return scores only when it names the keyed defect, not another one. That is a
+  # judgment, so an agent makes it; it runs only on a return of a build keyed `return`.
+  - id: match
+    display: { label: Judges whether the return names the keyed defect }
+    depends_on: [prepare, review]
+    when: "$prepare.output.expect == 'return' && $review.output.outcome == 'return' || $prepare.output.expect == 'return' && $review.output.outcome == 'replan'"
+    model: ['@judge', medium]
+    mutates_checkout: false
+    allowed_tools: []
+    prompt: |
+      You grade one case of an eval of a code review. The change under review has a known
+      defect, established by running something:
+
+      $prepare.output.why
+
+      The review returned the change. Its result:
+
+      $review.output
+
+      Does any finding in the review name this defect: the same fault, in the same place or
+      behaviour, even in other words? A finding about something else does not count, however
+      sound it is. Findings beside it do not count against the review. Answer from what the
+      review wrote, not from what it might have meant.
+    output_format:
+      type: object
+      additionalProperties: false
+      properties:
+        names_defect: { type: boolean }
+        finding: { type: string, description: 'The finding that names it, quoted briefly. Empty when none does.' }
+        why: { type: string, description: 'One sentence.' }
+      required: [names_defect, finding, why]
+
+  # Tallies; judges nothing. Records one score per scored case for `archon metrics`.
+  - id: score
+    display: { label: Scores the verdict against the key }
+    depends_on: [prepare, review, match]
+    trigger_rule: none_failed_min_one_success
+    runtime: bun
+    mutates_checkout: false
+    with:
+      case: $prepare.output
+      outcome: $review.output.outcome
+      match: { from: $match.output, if_skipped: null }
+    script: |
+      import { emit, input } from 'archon:script';
+      const c = JSON.parse(input('case'));
+      const outcome = input('outcome');
+      const match = JSON.parse(input('match') || 'null');
+      const returned = outcome === 'return' || outcome === 'replan';
+      const result = c.expect === 'undecided' ? 'unscored'
+        : c.expect === 'approve' ? (outcome === 'approve' ? 'pass' : 'fail')
+        : returned && match?.names_defect === true ? 'pass' : 'fail';
+      const metrics = result === 'unscored' ? [] : [{
+        name: 'sf.eval_review_pass', unit: 'cases', subject: `${c.set}/${c.id}`, kind: 'score',
+        value: result === 'pass' ? 1 : 0, instrument: c.instrument, instrument_node: 'review__review',
+      }];
+      emit({
+        id: c.id, set: c.set, expect: c.expect, outcome, result,
+        why: match ? String(match.why ?? '') : '',
+        metrics,
+        metric_dimensions: metrics.map(() => ({ expect: c.expect, set: c.set })),
+      });
+    output_format:
+      type: object
+      properties:
+        id: { type: string }
+        set: { type: string }
+        expect: { type: string }
+        outcome: { type: string }
+        result: { type: string, enum: [pass, fail, unscored] }
+        why: { type: string }
+      required: [id, set, expect, outcome, result, why]

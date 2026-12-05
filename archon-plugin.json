@@ -39,6 +39,8 @@
     "report": "report/report.yaml",
     "attend": "attend/attend.yaml",
     "complexity": "complexity/complexity.yaml",
-    "cut-review": "cut-review/cut-review.yaml"
+    "cut-review": "cut-review/cut-review.yaml",
+    "eval-review": "eval-review/eval-review.yaml",
+    "eval-review-case": "eval-review-case/eval-review-case.yaml"
   }
 }

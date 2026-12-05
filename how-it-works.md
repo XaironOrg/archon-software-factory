@@ -98,6 +98,10 @@ The host round reads what the project's own CI and the reviewers on the pull req
 
 Answer what the factory asks. An answer is a decision: it starts what comes next and reaches that stage as already made.
 
+## Checking a change to the factory
+
+The pack keeps sets of past cases with known answers in `evals/`, and the results of earlier runs as baselines. The `eval-review` workflow runs the review stage on stored builds and scores it against their key; `evals/README.md` says how to run each set.
+
 ---
 
 The explainer this page grew from was written by Cole Medin for the factory's first Console view.
