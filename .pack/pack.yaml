@@ -408,10 +408,11 @@ bindings:
       ended: { item: key }
   # Triage judged `split`: all of the item is worth building, but not as one change. The
   # split stage decides how. Whole: the link stage starts on the item, as after triage
-  # `build`, and plan reads what the split kept out of it. Split, or split_ask when it also
-  # leaves asks: each member that starts now is recorded as part of the item, and the order
-  # stage starts on each member this split started, once, and from there a member goes
-  # through triage like any other item. Waiting: nothing starts.
+  # `build`, and plan reads what the split kept out of it. Whole_ask, kept whole with asks:
+  # nothing starts until they are answered. Split, or split_ask when it also leaves asks:
+  # each member that starts now is recorded as part of the item, and the order stage starts
+  # on each member this split started that no earlier split did, and from there a member
+  # goes through triage like any other item. Waiting: nothing starts.
   # An answer on an ask the split left starts the split again.
   # A triage judgment that does not build leaves an ask (see triage.yaml). Its answer
   # starts what the operator chose.
@@ -1242,7 +1243,7 @@ bindings:
     overlap: skip
     run_ended:
       workflow: split
-      outcome: [whole, split_ask]
+      outcome: [whole_ask, split_ask]
     inputs:
       stage: split
       asks: { result: /asks }

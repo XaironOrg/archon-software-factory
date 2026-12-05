@@ -37,7 +37,10 @@ inputs:
 # `split` ends this item: the work goes on as its members, each its own item. A split that
 # starts members and leaves asks ends `split_ask`, which does not end the item: the engine
 # keeps an ended item's open asks out of attention, so the rulings its later members wait
-# on would never be seen or answered.
+# on would never be seen or answered. Its answers start the split again, which starts only
+# the members no earlier split started. A split that keeps the item whole and leaves asks
+# ends `whole_ask`, which starts nothing: `whole` hands the item to the link stage, and the
+# split that runs again on the answers would hand it on a second time.
 returns: { node: members, outcome: outcome, asks: asks, ends: [split], summary: why }
 
 display:
@@ -49,6 +52,7 @@ display:
     split_ask: { label: split and asks you, story: "Split cut it into pieces, started those it could, and asks you about the rest" }
     waiting: { label: waiting to split, story: Split is waiting before it can cut it }
     whole: { label: kept whole, story: Split kept it as one change }
+    whole_ask: { label: kept whole and asks you, story: "Split kept it as one change, and asks you before it goes on" }
   phases:
     - label: Split
       cards:
@@ -184,7 +188,10 @@ nodes:
       // Members as issues. `issue` is the member's issue address, empty for a member
       // ordered as text; `said` is each filing that did not happen and why.
       const said: string[] = [];
-      const startedBefore = new Map<string, any>((parse('earlier')?.start ?? []).map((m: any) => [String(m.key), m]));
+      // Every member an earlier split started, as it was started. `started` lists them all;
+      // a result from before it was written lists them in `start`.
+      const earlierSplit = parse('earlier');
+      const startedBefore = new Map<string, any>((earlierSplit?.started ?? earlierSplit?.start ?? []).map((m: any) => [String(m.key), m]));
       for (const m of start) m.issue = String(startedBefore.get(m.key)?.source ?? '');
       const fresh = start.filter((m: any) => !startedBefore.has(m.key));
       const setting = input('member_issues').trim();
@@ -222,22 +229,30 @@ nodes:
       }
 
       const asks = (cut.asks ?? []).map((ask: any) => ({ ...ask, artifacts: [] }));
+      // What the order stage is given for each member: the issue it was filed as, which
+      // the order reads as the item, or else its text, which is the whole work item.
+      const given = (m: any) => ({
+        key: m.key, title: m.title, depends_on: m.depends_on,
+        ...(m.issue
+          ? { source: m.issue }
+          : { text: `# ${m.title}\n\n${m.brief}\n\nThis is one piece of the larger item \`${parent}\`, which was split into members that are each built on their own.` }),
+      });
+      // Answers start the split again. `whole` hands the item on, so a whole split that
+      // asks ends `whole_ask` and hands nothing on until they are answered. `split_ask`
+      // orders its members now, and the split that runs again orders only new ones.
       emit({
-        outcome: whole ? 'whole' : !start.length ? 'waiting' : asks.length ? 'split_ask' : 'split',
+        outcome: whole ? (asks.length ? 'whole_ask' : 'whole') : !start.length ? 'waiting' : asks.length ? 'split_ask' : 'split',
         kind: cut.kind,
         why: said.length ? `${cut.why}\n\n${said.join('\n')}` : cut.why,
         parent,
         land_on: landOn,
         landing: cut.landing,
         members,
-        // What the order stage is given for each member: the issue it was filed as, which
-        // the order reads as the item, or else its text, which is the whole work item.
-        start: start.map((m: any) => ({
-          key: m.key, title: m.title, depends_on: m.depends_on,
-          ...(m.issue
-            ? { source: m.issue }
-            : { text: `# ${m.title}\n\n${m.brief}\n\nThis is one piece of the larger item \`${parent}\`, which was split into members that are each built on their own.` }),
-        })),
+        // The members this run started, which `order-after-split` orders, and every member
+        // started so far, as it was started. A member an earlier split started is not
+        // ordered again: the order stage would refuse it and stop its item.
+        start: fresh.map(given),
+        started: [...startedBefore.values(), ...fresh.map(given)],
         sure: cut.sure,
         for_next: cut.for_next,
         asks,
@@ -245,11 +260,12 @@ nodes:
     output_format:
       type: object
       properties:
-        outcome: { type: string, enum: [whole, split, split_ask, waiting] }
+        outcome: { type: string, enum: [whole, whole_ask, split, split_ask, waiting] }
         kind: { type: string, enum: [prd, epic, bundle, parts, whole] }
         why: { type: string, description: 'Why this kind, and why it splits this way or stays whole.' }
         parent: { type: string, description: 'The key of the item that was split.' }
         land_on: { type: string, description: 'The branch the members land on. Empty means the base branch.' }
         members: { type: array, description: 'Every member with its id and key: those that start now with their brief, and what each waits on.' }
-        start: { type: array, description: 'The members this run made work items: key, title, depends_on and the member as a work item in `text`.' }
-      required: [outcome, kind, parent, land_on, members, start]
+        start: { type: array, description: 'The members this run made work items: key, title, depends_on, and the issue in `source` or the member as a work item in `text`.' }
+        started: { type: array, description: 'Every member this split and the earlier ones started, as `start` lists them.' }
+      required: [outcome, kind, parent, land_on, members, start, started]

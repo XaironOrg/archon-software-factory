@@ -72,7 +72,7 @@ This is a shadow. It is recorded to be compared with the conflicts that then hap
 
 ## End in one outcome
 
-- **place**: it can be built now. Plan starts.
+- **place**: it can be built now. Plan starts. It leaves no ask: an item with a decision still open is `waiting` or `fold`, and goes on when the answer is in.
 - **waiting**: it holds a recorded `depends_on` to each item in `waits_on`, and each is still on its way. With an open ask about one that will not land, it is `waiting` too.
 - **fold**: it overlaps another item or is a part of one, and should not be planned as it is. Leave the ask.
 - **dropped**: an operator dropped it.
