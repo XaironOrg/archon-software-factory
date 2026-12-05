@@ -1,8 +1,8 @@
 name: attend
 description: |
   Advice, since 2026-11-25. When a stage leaves asks on an item, an agent reads them the
-  way an operator's own agent would and records the answer it would give to each, or that
-  it would bring the ask to the operator. Whoever answers reads that as advice beside the
+  way an operator's own agent would and records the answer it would give to each, and
+  whether the ask is still the operator's. Whoever answers reads that as advice beside the
   ask. It answers nothing, starts nothing and changes nothing on the item or its change.
   The project's attend policy says which asks are the operator's whatever the advice, and
   which kinds the agent could answer alone; that last part is recorded only, to be
@@ -77,14 +77,15 @@ nodes:
             additionalProperties: false
             properties:
               ref: { type: string, description: 'The ask''s ref, `ask:<id>`, as the item lists it.' }
-              would: { type: string, description: 'The id of the option you would choose, exactly as the ask offers it; or `escalate` when you would bring the ask to the operator instead.' }
-              text: { type: string, description: 'The answer text you would give with it, which the next stage reads as a decision. When you escalate: what you would tell the operator.' }
+              would: { type: string, description: 'The id of the option you would choose, exactly as the ask offers it, always, also when the ask is the operator''s. `other` when none of the options fits.' }
+              text: { type: string, description: 'The answer text you would give with it, which the next stage reads as a decision. When the ask is the operator''s: what you would tell them, with your choice.' }
               why: { type: string, description: 'Why that answer, or why it is the operator''s. One to three sentences.' }
               confidence: { type: string, enum: [high, medium, low] }
               alone: { type: boolean, description: 'True only when the project''s attend policy names this kind of ask as one you may answer without the operator, and you would answer it. Recorded; nothing acts on it.' }
               read: { type: string, description: 'What you read that the asking stage did not have: earlier rounds, earlier answers or rulings, the code. Empty when nothing.' }
-              escalated_because: { type: string, enum: [none, policy_reserves_it, contract_change, no_basis_to_choose, options_do_not_fit, other], description: 'Why the ask is the operator''s, when you escalate: the attend policy reserves this kind; the answer would change a contract (language, schema or stored shape, an API, a plugin contract); nothing you can read settles the choice; or none of the offered options is right. `none` when you do not escalate.' }
-            required: [ref, would, text, why, confidence, alone, read, escalated_because]
+              operators: { type: boolean, description: 'True when the ask is still the operator''s to answer, whatever you would choose.' }
+              escalated_because: { type: string, enum: [none, policy_reserves_it, contract_change, no_basis_to_choose, options_do_not_fit, other], description: 'Why the ask is the operator''s, when `operators` is true: the attend policy reserves this kind; the answer would change a contract (language, schema or stored shape, an API, a plugin contract); nothing you can read settles the choice; or none of the offered options is right. `none` when `operators` is false.' }
+            required: [ref, would, text, why, confidence, alone, read, operators, escalated_because]
         summary: { type: string, description: 'One line for whoever reads this item later.' }
       required: [answers, summary]
 
@@ -109,7 +110,7 @@ nodes:
         summary: String(said?.summary ?? ''),
         answers,
         metrics: answers.flatMap(a => {
-          const escalates = a.would === 'escalate';
+          const escalates = a.operators === true;
           return [
             count('sf.attend_would_answer', String(a.ref), escalates ? 0 : 1),
             count('sf.attend_would_escalate', String(a.ref), escalates ? 1 : 0),

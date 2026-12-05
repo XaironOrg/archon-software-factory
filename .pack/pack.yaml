@@ -1238,8 +1238,9 @@ bindings:
   # names the endings of its stage that carry asks; a split that ends `waiting` and a plan
   # that ends `stop` carry none and are left out. The stage observes its item, so its runs
   # never stop, end or move it. `overlap: skip`: a second ask on an item while its first
-  # attend run is still running is a missed measurement and nothing more. The land gate's and the land
-  # stage's asks are left out: they are always the operator's, so a run would only say so.
+  # attend run is still running is a missed measurement and nothing more. The land gate's and
+  # the land stage's asks are always the operator's; attend still records the option it would
+  # pick on them, beside `operators: true`, so that pick can be compared with the answer.
   attend-after-plan:
     workflow: attend
     resource: attend
@@ -1305,6 +1306,28 @@ bindings:
       outcome: ask
     inputs:
       stage: stage-host
+      asks: { result: /asks }
+  attend-after-landgate:
+    workflow: attend
+    resource: attend
+    capacity: 2
+    overlap: skip
+    run_ended:
+      workflow: landgate
+      outcome: ask
+    inputs:
+      stage: landgate
+      asks: { result: /asks }
+  attend-after-land:
+    workflow: attend
+    resource: attend
+    capacity: 2
+    overlap: skip
+    run_ended:
+      workflow: land
+      outcome: ask
+    inputs:
+      stage: land
       asks: { result: /asks }
 
   # The complexity shadow, since 2026-11-25: how complex an item is to get right, judged at

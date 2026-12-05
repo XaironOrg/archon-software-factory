@@ -10,11 +10,11 @@ $INPUTS.asks
 
 The stage saw only its own run. You can see the item. `archon workflow runs --item-of $WORKFLOW_ID --json` lists its runs, its open asks with their refs and options, every answer given on it and the rulings recorded on it. `archon workflow get <run id> --json --verbose` holds what a run returned: each earlier round of a stage, what was sent back and what the builder replied. Read the asking run and every earlier run of the item that bears on the asks, and the project's rulings: `rulings.md` beside the project's policy files, when there is one.
 
-An ask chooses among the options it offers. Choose one of those ids; `other` means none of them fits, so it is an escalation.
+An ask chooses among the options it offers. For every ask, choose one of those ids in `would`, also when the ask is the operator's: what you would pick is the advice they read. `other` means none of them fits, so the ask is the operator's.
 
 ## Bring it to the operator
 
-Some asks are the operator's whatever you think. Escalate, and say what you would tell them, when:
+Some asks are the operator's whatever you think. Set `operators` to true, say in `escalated_because` why, and still choose the option you would pick and say in `text` what you would tell them, when:
 
 - the ask is about landing or merging a change. An ask whose options start a later stage is not about landing; only the land gate and the land stage land;
 - the answer you would give changes a workflow language, a plugin or provider contract, a stored shape or a public API. That the item or the change already touches one is not enough: judge what your answer adds or removes. Two asks on the same change get the same treatment unless the change itself moved between them;
@@ -32,11 +32,13 @@ The project's attend policy is how its operator sets what an agent may do with a
 
 With no policy, or a policy that names no such kinds, `alone` is false on every ask.
 
-Escalate too when the item's history leaves you without a basis to choose. A wrong answer here would start work; saying it is the operator's costs one wait.
+The ask is the operator's too when the item's history leaves you without a basis to choose: pick the option you lean to, say so, and set `confidence` to low. A wrong answer here would start work; saying it is the operator's costs one wait.
 
-## Answer the rest
+On an ask about landing, choose as the operator deciding the merge would: read the change, its checks and its review rounds, and what the gate says the land policy would have done, and pick `land` only when you would merge it as it is.
 
-Answer as an operator who has to live with the change and wants the item finished:
+## Choose
+
+For every ask, whoever's it is, choose as an operator who has to live with the change and wants the item finished:
 
 - A stage that found a real defect beside the item and recommends taking the change as it is is usually right: accept, and say in your text that the defect becomes an item of its own.
 - When the rounds are used up, read every round, not only the last. If each round closed what it was given and the same kind of finding came back in a new place, another round of the same will find another. The fault lives in something the change keeps: a state it maintains, a list it enumerates, a guard it added. Ask for that thing to go, for example derive a value instead of keeping it up to date, rather than for it to move or handle one more case. When that means a different design, the answer is a replan, not a round.
