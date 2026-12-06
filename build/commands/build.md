@@ -48,4 +48,4 @@ End in one of three outcomes:
 
 - **built**: the change is made and committed. If you are leaving a decision for a maintainer in your notes or in the description, this is not your outcome: that decision is an ask.
 - **ask**: finishing needs a decision that is not yours. Leave it as an ask and end here; nothing that follows your work starts until it is answered, and then this work runs again.
-- **stop**: the plan cannot be built as written, or building it showed the plan was wrong. Say what, and what you recommend.
+- **replan**: the plan cannot be built as written, or building it showed the plan was wrong. Say what, and what you recommend.

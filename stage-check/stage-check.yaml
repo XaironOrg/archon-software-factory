@@ -210,7 +210,6 @@ nodes:
     with:
       stage: stage-check
       last: $verdict.output
-      ends_as: '{}'
     output_format:
       type: object
       properties:

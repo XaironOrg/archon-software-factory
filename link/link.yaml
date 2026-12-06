@@ -21,6 +21,9 @@ inputs:
   earlier:
     result_of: link
     description: What the last link run on this item returned. Null on the first.
+  split:
+    result_of: split
+    description: What the last split on this item returned. Null when it was never split.
   ended:
     default: ""
     description: The key of an item this one depends on that just ended, landed or not. Set by the bindings that start this stage on a waiting item.
@@ -165,8 +168,9 @@ nodes:
     with:
       given: $given.output
       last: $link.output
+      split: $INPUTS.split
     script: |
-      import { emit, input, item } from 'archon:script';
+      import { emit, input } from 'archon:script';
       const given = JSON.parse(input('given'));
       const last = JSON.parse(input('last'));
       // `place` starts plan, and an answer starts this stage again, which would place the
@@ -174,8 +178,8 @@ nodes:
       const placed = last.outcome === 'place' && (last.asks ?? []).length ? 'waiting' : last.outcome;
       // An item whose last split ended `waiting` waits for that split, not for plan: the
       // split recorded the `depends_on` this stage runs on. Placed, it goes back to the split.
-      const splits = (item()?.runs ?? []).filter(run => run.workflow.slice(run.workflow.lastIndexOf(':') + 1) === 'split' && run.status === 'completed');
-      const outcome = placed === 'place' && splits.at(-1)?.outcome === 'waiting' ? 'split' : placed;
+      const split = JSON.parse(input('split') || 'null');
+      const outcome = placed === 'place' && split?.outcome === 'waiting' ? 'split' : placed;
       emit({
         ...last,
         outcome,

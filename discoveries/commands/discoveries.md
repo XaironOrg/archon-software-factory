@@ -10,7 +10,11 @@ The project's open items:
 
 $INPUTS.open_items
 
-When this run follows a landed change, the change's host reading may also have left things for follow-up work: a host reading puts what it did not return the change for in `declined`, and after a round the operator granted it says so for what is left for follow-up. Those do not arrive above. Read them: `archon workflow runs --item-of $WORKFLOW_ID` lists the item's runs, and `archon workflow get <run id> --json --verbose` holds each `stage-host` run's result. Treat each `declined` entry as one more thing noticed, from the host reading, and judge it like the rest: most were declined for a reason that still holds, so file only what is still worth the project's attention.
+When this run follows a landed change, the change's host reading may also have left things for follow-up work: a host reading puts what it did not return the change for in `declined`, and after a round the operator granted it says so for what is left for follow-up. Those do not arrive above. The last host reading's result:
+
+$INPUTS.host
+
+Treat each `declined` entry as one more thing noticed, from the host reading, and judge it like the rest: most were declined for a reason that still holds, so file only what is still worth the project's attention. Its `round` says how many host readings the change had; an earlier one's `declined` is in its run (`archon workflow runs --item-of $WORKFLOW_ID`, then `archon workflow get <run id> --json`).
 
 When no index of open items is given, find them yourself: `archon forge` searches the project's tracker and reads an item with its comments; run `archon forge --help` once. Try more than one wording, because the same defect is worded differently by whoever filed it, and a search that failed is not a search that found nothing. Read an item and its comments before you say it covers an entry or that nothing does: what an item already holds is often in a comment.
 

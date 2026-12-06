@@ -48,10 +48,9 @@ When you run the project's own software, give it scratch data and a scratch home
 
 Read `$PACK_DIR/.shared/ask.md` before you end: it says when a decision is yours to make and when it is an ask, what we expect in one, and what happens after.
 
-End in one of five outcomes:
+End in one of four outcomes:
 
-- **clear**: every check passed or was skipped, no review comment that holds is open, and it merges.
+- **ready**: every check passed or was skipped, no review comment that holds is open, and it merges. Or the project has nowhere this change is proposed, so there is nothing to read: say so in your summary.
 - **return**: there is something the builder must fix. List each finding.
 - **waiting**: checks at the head are still running. Say which. Judge nothing else yet: what you read now is read again when they finish.
-- **none**: the project has nowhere this change is proposed, so there is nothing to read.
 - **ask**: what the host says needs a decision that belongs to a maintainer.

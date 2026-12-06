@@ -86,11 +86,13 @@ nodes:
       earlier: $INPUTS.earlier
       ordered_by: $INPUTS.ordered_by
     script: |
-      import { emit, forge, input, item, linkItem, recordLanding, repository } from 'archon:script';
+      import { emit, forge, input, item, linkItem, recordLanding, repository, runId } from 'archon:script';
       const parse = (name: string) => { try { return JSON.parse(input(name) || 'null'); } catch { return null; } };
       const keys = (value: unknown) => (Array.isArray(value) ? value : String(value ?? '').split(',')).map(key => String(key).trim()).filter(Boolean);
       const read = item();
       const own = read?.item.key ?? '';
+      // This pack's runs on the item, by `pack`: another pack's runs can share a name.
+      const pack = read?.runs.find(run => run.id === runId())?.pack?.key;
       const earlier = parse('earlier');
       // Started by a work order or a split, on each member it names: the order is the
       // member with this item's key.
@@ -138,7 +140,7 @@ nodes:
         }
       } else if (!order) {
         end('refused', { why: 'The order names no work: give a source, text, or both.' });
-      } else if (mine && (read?.runs ?? []).some(run => run.workflow.slice(run.workflow.lastIndexOf(':') + 1) === 'order' && run.outcome === 'ready')) {
+      } else if (mine && (read?.runs ?? []).some(run => run.pack?.key === pack && run.pack?.workflow === 'order' && run.outcome === 'ready')) {
         // The item keeps the order it was given: the link stage reads the last order's result.
         emit({ ...earlier, outcome: 'refused', why: 'This member was ordered before.' });
       } else {

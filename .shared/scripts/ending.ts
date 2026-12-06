@@ -1,6 +1,8 @@
 // What one run of a delivery stage (stage-build, stage-check, stage-host) ended with, as the
 // result the pack's bindings read. It maps the agent's ending to the outcome the bindings
 // route on, passes the asks along, and writes the round metrics. It judges nothing. The
+// agents end in the outcomes the bindings route on, except a build's `built`, named here
+// by the stage that reads the change next. The
 // options of an ask are the stage's `returns.options`; no ask written here carries any.
 //
 // Inputs: `stage`, the workflow's name; `last`, what the stage's agent ended with; `change`,
@@ -29,10 +31,9 @@ const { round, state } = parse('limit') ?? {};
 // The binding this ending would start has no starts left on the item, so it ends in an ask.
 const usedUp = state === 'used_up';
 
+// A build names the stage that reads the change next, which the build agent does not know.
 const outcome = usedUp ? 'ask'
-  : stage === 'stage-build'
-    ? (said === 'built' ? ({ host: 'built_for_host', land: 'built_for_land' }[input('next').trim()] ?? 'built') : said === 'stop' ? 'replan' : said)
-  : stage === 'stage-host' ? (said === 'clear' || said === 'none' ? 'ready' : said)
+  : stage === 'stage-build' && said === 'built' ? ({ host: 'built_for_host', land: 'built_for_land' }[input('next').trim()] ?? 'built')
   : said;
 // The wait a host stage that ends `waiting` leaves: the pull request's checks at its head.
 // Checks settle on a pull request, so the wait names it. Empty when the forge cannot say.
@@ -144,6 +145,8 @@ emit({
     // What the builder says it did about what it was given; nothing on a first build.
     ? { reply: returned ? input('last') : '' }
     : { noticed: last.noticed ?? parse('checked')?.noticed ?? [], round }),
+  // What the host reading declined, for the discoveries drain after a landing.
+  ...(stage === 'stage-host' ? { declined: last.declined ?? [] } : {}),
   asks,
   ...(stage === 'stage-host' ? { waits } : {}),
   ...(lastRound ? { last_round: lastRound } : {}),

@@ -104,7 +104,6 @@ nodes:
     with:
       stage: stage-host
       last: $rounds.output
-      ends_as: '{}'
     output_format:
       type: object
       properties:

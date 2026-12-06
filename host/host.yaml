@@ -35,7 +35,7 @@ nodes:
       type: object
       additionalProperties: false
       properties:
-        outcome: { type: string, enum: [clear, return, waiting, none, ask] }
+        outcome: { type: string, enum: [ready, return, waiting, ask] }
         summary: { type: string, description: 'For a maintainer who has not opened the change.' }
         head: { type: string, description: 'The commit the host was read at.' }
         findings:

@@ -34,7 +34,7 @@ nodes:
       type: object
       additionalProperties: false
       properties:
-        outcome: { type: string, enum: [built, ask, stop] }
+        outcome: { type: string, enum: [built, ask, replan] }
         summary: { type: string, description: 'For a maintainer who has not read the plan.' }
         changed:
           type: array
@@ -75,7 +75,7 @@ nodes:
                   why: { type: string, description: 'Why that one. If you are not sure, say what would change your mind.' }
                 required: [option, why]
             required: [question, context, options, recommendation]
-        stop: { type: string, description: 'Why it could not be built, and what you recommend. Empty otherwise.' }
+        stop: { type: string, description: 'With replan: why it could not be built, and what you recommend. Empty otherwise.' }
         notes: { type: string, description: 'Anything worth saying that has no field here: caveats, doubts, things noticed.' }
         for_next: { type: string, description: 'Anything the maintainer who reads this change, and the engineer who continues it if it comes back needs from you that has no field here. Write it to them.' }
       required: [outcome, summary, changed, checked, commit, proposed, title, description, asks, stop, notes, for_next]

@@ -90,7 +90,7 @@ nodes:
       before: $INPUTS.returned
       build_policy: $INPUTS.build_policy
 
-  # A builder that ends `stop` sends the item back to planning by itself, once on an item
+  # A builder that ends `replan` sends the item back to planning by itself, once on an item
   # (the limit of the `replan-after-build` binding). After that it ends in an ask.
   - id: limit
     display: { label: Counts the round }
@@ -100,7 +100,6 @@ nodes:
     with:
       stage: stage-build
       last: $build.output
-      ends_as: '{"stop":"replan"}'
     output_format:
       type: object
       properties:

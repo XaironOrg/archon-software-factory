@@ -62,13 +62,16 @@ nodes:
     runtime: bun
     mutates_checkout: false
     script: |
-      import { emit, item, refuse } from 'archon:script';
+      import { emit, item, refuse, runId } from 'archon:script';
       const read = item();
       const order = read?.workOrder ?? null;
       if (!read || !order) refuse('No item is part of this run\'s item, so it is no work order.');
       else {
+        // A run's `pack.workflow` is the stage's own name whether the pack is in the project
+        // or installed; another pack's runs on the item can share a name, so the pack must match.
+        const pack = read.runs.find(run => run.id === runId())?.pack?.key;
         const reported = read.runs.some(run => run.status === 'completed'
-          && run.workflow.slice(run.workflow.lastIndexOf(':') + 1) === 'order-done'
+          && run.pack?.key === pack && run.pack?.workflow === 'order-done'
           && (run.outcome === 'reported' || run.outcome === 'proposed'));
         // An order that is part of a larger one landed where that one lands. The larger
         // order proposes the branch, when its own last member is done.
