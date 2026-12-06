@@ -8,9 +8,6 @@ inputs:
   item:
     description: >-
       The work item as text: its title, its body, and the discussion on it.
-  land_on:
-    default: ""
-    description: The branch this item's change lands on. Empty means the project's base branch. This stage passes it on.
   members:
     default: "[]"
     description: The other members of the work order or split this item is part of, as JSON, each with its `key` and `title`. The order stage's result carries them.

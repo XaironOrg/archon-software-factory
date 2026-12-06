@@ -10,7 +10,7 @@ Where the change is proposed:
 
 $INPUTS.change
 
-The branch it lands on: `$INPUTS.land_on`. When that is empty, it is the project's base branch.
+The branch it lands on: `$INPUTS.land_on`. When that is empty, it is `$BASE_BRANCH`.
 
 What delivery ended with:
 

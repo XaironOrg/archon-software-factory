@@ -14,9 +14,6 @@ inputs:
     description: The work item as text.
   change:
     description: Where the change is proposed.
-  land_on:
-    default: ""
-    description: The branch this item's change lands on. Empty means the project's base branch.
   answers:
     default: "None."
     description: Decisions an operator already made on this item.
@@ -51,8 +48,7 @@ nodes:
   - id: onto
     display: { label: Finds the landing branch }
     bash: |
-      onto="${INPUTS_LAND_ON:-}"
-      [ -n "$onto" ] || onto=$BASE_BRANCH
+      onto=$BASE_BRANCH
       git rev-parse --verify -q "origin/$onto" >/dev/null && echo "origin/$onto" || echo "$onto"
 
   # Code compares; nobody judges whether two diffs mean the same.

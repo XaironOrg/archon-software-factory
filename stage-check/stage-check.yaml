@@ -8,9 +8,6 @@ description: |
 inputs:
   item:
     description: The work item as text.
-  land_on:
-    default: ""
-    description: The branch this item's change lands on. Empty means the project's base branch.
   answers:
     default: "None."
     description: Decisions an operator already made on this item.
@@ -104,9 +101,7 @@ nodes:
   - id: base
     display: { label: Reads the base commit }
     bash: |
-      onto="${INPUTS_LAND_ON:-}"
-      [ -n "$onto" ] || onto=$BASE_BRANCH
-      git merge-base HEAD "origin/$onto" 2>/dev/null || git merge-base HEAD "$onto"
+      git merge-base HEAD "origin/$BASE_BRANCH" 2>/dev/null || git merge-base HEAD "$BASE_BRANCH"
 
   # The change's size at the end of each delivery run since the item was last planned, as
   # the engine recorded it, for the verdict and the exhausted ask.

@@ -10,7 +10,7 @@ Where the change is proposed (empty when the project has no host):
 
 $INPUTS.change
 
-The landing branch: `$INPUTS.land_on`. When that is empty, it is the project's base branch. (A start by hand may give it under its older name: `$INPUTS.landing_branch`.)
+The landing branch: `$INPUTS.land_on`. When that is empty, it is `$BASE_BRANCH`. (A start by hand may give it under its older name: `$INPUTS.landing_branch`.)
 
 Decisions an operator already made on this item, oldest first; where two disagree, the later one holds:
 

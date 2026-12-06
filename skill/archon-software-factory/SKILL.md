@@ -106,8 +106,8 @@ these, suggest how to improve it; edit it only when the person agrees.
   factory's link stage finds and records which member waits for which. Never run
   `archon workflow link` yourself. Stages queue past their capacity
   (three orders, five builds and one landing at once by default), so fire them all.
-- **An item on its own branch.** Create and record the branch first, then order with
-  `"land_on": "<branch>"`:
+- **An item on its own branch.** Create the branch first, then order with
+  `"land_on": "<branch>"`, which records it on the item:
   `archon workflow landing --item <key> --branch <branch> --from origin/<base branch>`
 - **Items that land together.** Create the branch on the work order's key as above, then
   fire the work order with `"land_on": "<branch>"`. The order records the branch and the

@@ -23,9 +23,6 @@ inputs:
   answers:
     default: "None."
     description: Decisions an operator already made on this item.
-  land_on:
-    default: ""
-    description: The branch the whole lands on. Empty means the project's base branch.
   earlier:
     result_of: split
     description: What the last split of this item returned, so members already started are not started again.
@@ -154,7 +151,6 @@ nodes:
     mutates_checkout: false
     with:
       cut: $cut.output
-      land_on: $INPUTS.land_on
       earlier: $INPUTS.earlier
       ordered: $INPUTS.ordered
     script: |
@@ -174,7 +170,7 @@ nodes:
       };
       const whole = cut.kind === 'whole';
       const together = !whole && Boolean(cut.landing?.together) && String(cut.landing?.branch ?? '').trim() !== '';
-      const landOn = together ? String(cut.landing.branch).trim() : input('land_on').trim();
+      const landOn = together ? String(cut.landing.branch).trim() : process.env.BASE_BRANCH ?? '';
       // Members that land together run on the shared branch, which a run refuses to start on
       // when the remote does not have it. So no member starts until it exists, and the split
       // asks for it. Once it exists it is recorded as this item's landing: each member, part

@@ -272,7 +272,6 @@ bindings:
       outcome: ready
     inputs:
       item: { result: /item }
-      land_on: { result: /land_on }
       members: { result: /members }
       depends_on: { result: /depends_on }
       answers: { item: answers }
@@ -289,7 +288,6 @@ bindings:
       linked: { kind: part_of, holder: from, items: /start }
     inputs:
       members: { result: /start }
-      land_on: { result: /land_on }
       part_of: { item: key }
   # An item that should be built goes to the link stage, which decides whether it can be
   # built now. It reads the item, the judgment and its own last result from the item's
@@ -314,7 +312,6 @@ bindings:
       outcome: place
     inputs:
       item: { result: /item }
-      land_on: { result: /land_on }
       answers: { item: answers }
   # An ask the link stage left, answered or withdrawn, starts it again with every answer
   # on the item.
@@ -444,7 +441,6 @@ bindings:
       option: split
     inputs:
       item: { input: item }
-      land_on: { input: land_on }
       judgment: { result: "" }
       answers: { item: answers }
   # An answer in the operator's own words is a ruling on the item: triage judges it again
@@ -460,7 +456,6 @@ bindings:
       option: other
     inputs:
       item: { input: item }
-      land_on: { input: land_on }
       members: { input: members }
       depends_on: { input: depends_on }
       answers: { item: answers }
@@ -485,7 +480,6 @@ bindings:
       outcome: split
     inputs:
       item: { input: item }
-      land_on: { input: land_on }
       judgment: { result: "" }
       answers: { item: answers }
   link-after-split:
@@ -509,7 +503,6 @@ bindings:
       linked: { kind: part_of, holder: from, items: /start }
     inputs:
       members: { result: /start }
-      land_on: { result: /land_on }
       part_of: { item: key }
   split-after-link:
     workflow: split
@@ -521,7 +514,6 @@ bindings:
       outcome: split
     inputs:
       item: { result: /item }
-      land_on: { result: /land_on }
       answers: { item: answers }
   split-after-answers:
     workflow: split
@@ -533,7 +525,6 @@ bindings:
       settled: answered
     inputs:
       item: { input: item }
-      land_on: { input: land_on }
       answers: { item: answers }
   # After a change landed: when the landed check finds the change broke its branch, or an
   # operator ordered the fix, the fix is an item of its own, `<key>-fix-<n>`, which the
@@ -551,7 +542,7 @@ bindings:
       linked: { kind: depends_on, holder: from, items: /fix }
     inputs:
       text: { result: /work_order }
-      land_on: { input: land_on }
+      land_on: { result: /land_on }
   # An ask the check after a merge left (see landed.yaml): `fix` starts the check again,
   # which ends `fix` and orders the fix as above.
   landed-after-answers:
@@ -566,7 +557,6 @@ bindings:
     inputs:
       item: { input: item }
       change: { input: change }
-      land_on: { input: land_on }
       answers: { answers: true }
   plan-after-answers:
     workflow: plan
@@ -578,7 +568,6 @@ bindings:
       settled: answered
     inputs:
       item: { input: item }
-      land_on: { input: land_on }
       answers: { item: answers }
       sent_back: { input: sent_back }
   # Delivery as three stages: build, check and host are each a run of their own on the item,
@@ -594,7 +583,6 @@ bindings:
       outcome: planned
     inputs:
       item: { input: item }
-      land_on: { input: land_on }
       plan: { result: "" }
       answers: { item: answers }
   stage-check-after-build:
@@ -608,7 +596,6 @@ bindings:
       checkout: ended-run
     inputs:
       item: { input: item }
-      land_on: { input: land_on }
       answers: { item: answers }
       change: { result: /change }
       returned_before: { result: /returned }
@@ -629,7 +616,6 @@ bindings:
       checkout: ended-run
     inputs:
       item: { input: item }
-      land_on: { input: land_on }
       answers: { item: answers }
       returned: { result: /returned }
   stage-host-after-check:
@@ -643,7 +629,6 @@ bindings:
       checkout: ended-run
     inputs:
       item: { input: item }
-      land_on: { input: land_on }
       answers: { item: answers }
       change: { result: /change }
   # What the host returns goes to the builder and then straight back to the host, because
@@ -661,7 +646,6 @@ bindings:
       checkout: ended-run
     inputs:
       item: { input: item }
-      land_on: { input: land_on }
       answers: { item: answers }
       returned: { result: /returned }
       next: host
@@ -676,7 +660,6 @@ bindings:
       checkout: ended-run
     inputs:
       item: { input: item }
-      land_on: { input: land_on }
       answers: { item: answers }
       change: { result: /change }
       returned_before: { result: /returned }
@@ -695,7 +678,6 @@ bindings:
       outcome: replan
     inputs:
       item: { input: item }
-      land_on: { input: land_on }
       answers: { item: answers }
       sent_back: { result: "" }
   replan-after-check:
@@ -709,7 +691,6 @@ bindings:
       outcome: replan
     inputs:
       item: { input: item }
-      land_on: { input: land_on }
       answers: { item: answers }
       sent_back: { result: "" }
   # Landing. Host ready starts the land gate, in the checkout the host round left, so a
@@ -730,7 +711,6 @@ bindings:
       checkout: ended-run
     inputs:
       item: { input: item }
-      land_on: { input: land_on }
       answers: { item: answers }
       change: { result: /change }
       delivered: { result: "" }
@@ -780,7 +760,6 @@ bindings:
       checkout: asking-run
     inputs:
       item: { input: item }
-      land_on: { input: land_on }
       returned: { result: /returned }
       answers: { item: answers }
   # A change that no longer merges, or whose checks are red at land time, goes to the
@@ -797,7 +776,6 @@ bindings:
       checkout: ended-run
     inputs:
       item: { input: item }
-      land_on: { input: land_on }
       answers: { item: answers }
       returned: { result: /returned }
       next: host
@@ -818,7 +796,6 @@ bindings:
       checkout: ended-run
     inputs:
       item: { input: item }
-      land_on: { input: land_on }
       answers: { item: answers }
       returned: { result: /returned }
       next: land
@@ -833,7 +810,6 @@ bindings:
       checkout: ended-run
     inputs:
       item: { input: item }
-      land_on: { input: land_on }
       answers: { item: answers }
       change: { result: /change }
   land-after-catchup:
@@ -847,7 +823,6 @@ bindings:
       checkout: ended-run
     inputs:
       item: { input: item }
-      land_on: { input: land_on }
       answers: { item: answers }
       change: { result: /change }
       noticed: { result: /noticed }
@@ -862,7 +837,6 @@ bindings:
       checkout: ended-run
     inputs:
       item: { input: item }
-      land_on: { input: land_on }
       answers: { item: answers }
       change: { result: /change }
       returned_before: { result: /returned }
@@ -896,7 +870,6 @@ bindings:
       checkout: asking-run
     inputs:
       item: { input: item }
-      land_on: { input: land_on }
       returned: { result: /returned }
       answers: { item: answers }
   # After the merge: the landed stage reads whether the branch is still sound
@@ -914,7 +887,6 @@ bindings:
       outcome: landed
     inputs:
       item: { input: item }
-      land_on: { input: land_on }
       change: { result: /change }
   discoveries-after-land:
     workflow: discoveries
@@ -993,7 +965,10 @@ bindings:
       member: { item: key }
   # Members that landed together on a branch of their own: the stage proposed that branch
   # against the project's base branch, and the change goes to the land gate like any ready
-  # change, with the base branch as the branch it lands on. From there the gate's and the
+  # change, with the base branch as the branch it lands on. Every other stage reads where it
+  # lands from `$BASE_BRANCH`, which the engine sets from the item's recorded landing branch;
+  # on the work order's item that is the shared branch, so this one start, and the land
+  # starts after the gate, carry `land_on`. From there the gate's and the
   # land stage's own bindings apply, on the work order's item.
   landgate-after-order-done:
     workflow: landgate
@@ -1031,7 +1006,6 @@ bindings:
       checkout: asking-run
     inputs:
       item: { input: item }
-      land_on: { input: land_on }
       next: { input: next }
       returned: { result: /returned }
       answers: { item: answers }
@@ -1047,7 +1021,6 @@ bindings:
       checkout: asking-run
     inputs:
       item: { input: item }
-      land_on: { input: land_on }
       change: { result: /change }
       answers: { item: answers }
   plan-after-stage-build-replan:
@@ -1061,7 +1034,6 @@ bindings:
       option: replan
     inputs:
       item: { input: item }
-      land_on: { input: land_on }
       answers: { item: answers }
       sent_back: { result: "" }
   stage-build-after-check-answers:
@@ -1076,7 +1048,6 @@ bindings:
       checkout: asking-run
     inputs:
       item: { input: item }
-      land_on: { input: land_on }
       returned: { result: /returned }
       answers: { item: answers }
   stage-host-after-check-as-is:
@@ -1091,7 +1062,6 @@ bindings:
       checkout: asking-run
     inputs:
       item: { input: item }
-      land_on: { input: land_on }
       change: { result: /change }
       answers: { item: answers }
   plan-after-stage-check-replan:
@@ -1105,7 +1075,6 @@ bindings:
       option: replan
     inputs:
       item: { input: item }
-      land_on: { input: land_on }
       answers: { item: answers }
       sent_back: { result: "" }
   # After a host ask, an operator's `send-back` may change anything, so the checks look at
@@ -1122,7 +1091,6 @@ bindings:
       checkout: asking-run
     inputs:
       item: { input: item }
-      land_on: { input: land_on }
       returned: { result: /returned }
       answers: { item: answers }
   stage-build-after-host-one-more:
@@ -1137,7 +1105,6 @@ bindings:
       checkout: asking-run
     inputs:
       item: { input: item }
-      land_on: { input: land_on }
       returned: { result: /returned }
       answers: { item: answers }
       next: host
@@ -1153,7 +1120,6 @@ bindings:
       checkout: asking-run
     inputs:
       item: { input: item }
-      land_on: { input: land_on }
       answers: { item: answers }
       change: { result: /change }
       delivered: { result: "" }
@@ -1168,7 +1134,6 @@ bindings:
       option: replan
     inputs:
       item: { input: item }
-      land_on: { input: land_on }
       answers: { item: answers }
       sent_back: { result: "" }
   # An operator's `drop` or `reshape` on any stage's ask starts the close step on the item.

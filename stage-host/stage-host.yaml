@@ -7,9 +7,6 @@ description: |
 inputs:
   item:
     description: The work item as text.
-  land_on:
-    default: ""
-    description: The branch this item's change lands on. Carried for the build a return starts.
   answers:
     default: "None."
     description: Decisions an operator already made on this item.

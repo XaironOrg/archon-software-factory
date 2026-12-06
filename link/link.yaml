@@ -14,7 +14,7 @@ model: ['@link', medium]
 inputs:
   order:
     result_of: order
-    description: What the item's last order returned. It holds the item as text, the other members of its work order, what the order says it depends on, and its landing branch.
+    description: What the item's last order returned. It holds the item as text, the other members of its work order, and what the order says it depends on.
   judgment:
     result_of: triage
     description: What triage concluded about the item.
@@ -92,7 +92,7 @@ nodes:
       import { emit, input, item } from 'archon:script';
       const order = JSON.parse(input('order') || 'null');
       if (!order?.item) throw new Error('link: this item has no order that named its work, so there is nothing to place');
-      emit({ key: item()?.item.key ?? '', item: order.item, land_on: order.land_on ?? '', members: order.members ?? [], depends_on: order.depends_on ?? [] });
+      emit({ key: item()?.item.key ?? '', item: order.item, members: order.members ?? [], depends_on: order.depends_on ?? [] });
     output_format: { type: object }
 
   - id: link
@@ -154,7 +154,7 @@ nodes:
         for_next: { type: string, description: 'Anything whoever plans this work needs from you that has no field here. Write it to them.' }
       required: [outcome, summary, links, waits_on, would_wait, would_follow, asks, notes, for_next]
 
-  # The stage's result: what the agent ended with, and the item and its landing branch for
+  # The stage's result: what the agent ended with, and the item for
   # the plan stage that `place` starts. It decides nothing. An ask with no recommendation
   # carries the stage's reason in the recommendation's place.
   - id: end
@@ -180,7 +180,6 @@ nodes:
         ...last,
         outcome,
         item: given.item,
-        land_on: given.land_on,
         asks: (last.asks ?? []).map((ask: any) => {
           const recommends = Boolean(ask.recommendation?.option) && ask.recommendation.option !== 'none';
           return {
@@ -200,12 +199,11 @@ nodes:
         outcome: { type: string, enum: [place, split, waiting, fold, dropped, none] }
         summary: { type: string, description: 'For whoever plans or orders the work next.' }
         item: { type: string, description: 'The work item as text.' }
-        land_on: { type: string, description: 'The branch the change lands on. Empty means the base branch.' }
         links: { type: array, description: 'Every relation the stage found, and whether it is recorded.' }
         waits_on: { type: array, description: 'The keys of the items this one waits on.' }
         would_wait: { type: array, description: 'Shadow: the items outside the work order this item cannot be built before. Nothing waits on them.' }
         would_follow: { type: array, description: 'Shadow: the members of the work order that would change the same files and would be built before this one, with the files and why. Nothing waits on them.' }
-      required: [outcome, item, land_on, links, waits_on, would_wait, would_follow]
+      required: [outcome, item, links, waits_on, would_wait, would_follow]
   # The item has ended: the issue it was ordered from no longer shows it as in work.
   - id: unmark
     display: { label: Takes the in-work label off the issue }

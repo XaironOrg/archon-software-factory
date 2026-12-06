@@ -18,7 +18,10 @@ inputs:
     description: What delivery ended with, as its result.
   land_on:
     default: ""
-    description: The branch this item's change lands on. Empty means the project's base branch.
+    description: >-
+      The branch the change lands on when it is not `$BASE_BRANCH`. Empty for every item but
+      a work order's last landing: the work order's item records its members' shared branch,
+      which `$BASE_BRANCH` then names, while the change that lands it targets the base branch.
   answers:
     default: "None."
     description: Decisions an operator already made on this item.
@@ -68,9 +71,7 @@ nodes:
   - id: onto
     display: { label: Reads the landing branch }
     bash: |
-      onto="${INPUTS_LAND_ON:-}"
-      [ -n "$onto" ] || onto=$BASE_BRANCH
-      echo "$onto"
+      echo "${INPUTS_LAND_ON:-$BASE_BRANCH}"
 
   # The commits on the head that no approving check read, from the item's runs and git, so
   # the gate states them in its ask and judges the policy's checks line from them.

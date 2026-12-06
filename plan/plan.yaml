@@ -10,9 +10,6 @@ inputs:
     description: What the item's last order returned. Its `issue` is the issue the item was ordered from, where the order showed that the item is in work.
   item:
     description: The work item as text.
-  land_on:
-    default: ""
-    description: The branch this item's change lands on. Empty means the project's base branch. This stage passes it on.
   judgment:
     result_of: triage
     description: What triage concluded about the item. Read from the item when the start does not pass it.

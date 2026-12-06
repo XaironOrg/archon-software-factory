@@ -18,7 +18,7 @@ $INPUTS.answers
 
 A decision is part of the item. Where the item's text and a decision differ, the decision holds; do not ask it again.
 
-Where the whole lands, when an operator said: `$INPUTS.land_on` (empty means the project's base branch).
+Where the whole lands: `$BASE_BRANCH`.
 
 What an earlier split of this item returned, `null` when there was none:
 
