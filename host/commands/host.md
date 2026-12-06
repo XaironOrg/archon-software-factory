@@ -32,7 +32,7 @@ Use `archon forge` to read the host; run `archon forge --help` once to see what 
 
 A draft is often not checked or reviewed. When the change is still a draft, take it out of draft first. When the item or an answer on it says the change stays a draft until something outside this run happens, put it back in draft before you end, whatever your outcome.
 
-Checks and reviews take time. Look at one or two changes this project merged recently to see which checks and reviews it usually gets. Then look, and when checks are still running or a review this project usually gets has not arrived, wait a few minutes and look again. A reviewer that says it is paused, rate limited or not reviewing this change is not coming: do not wait for it, and say so in your notes. Give up waiting after about forty minutes, and say what you were still waiting for.
+Checks and reviews take time. Look at one or two changes this project merged recently to see which checks and reviews it usually gets. Do not wait for checks: when any check at the head is still running or has not started yet, end `waiting`. The factory then waits for the checks at the head to finish and starts this stage again, so you read them once they are done. When the checks are done and only a review this project usually gets has not arrived, wait a few minutes and look again, for about fifteen minutes at most. A reviewer that says it is paused, rate limited or not reviewing this change is not coming: do not wait for it, and say so in your notes.
 
 Then judge what is there:
 
@@ -52,6 +52,6 @@ End in one of five outcomes:
 
 - **clear**: every check passed or was skipped, no review comment that holds is open, and it merges.
 - **return**: there is something the builder must fix. List each finding.
-- **waiting**: you gave up waiting. Say for what.
+- **waiting**: checks at the head are still running. Say which. Judge nothing else yet: what you read now is read again when they finish.
 - **none**: the project has nowhere this change is proposed, so there is nothing to read.
 - **ask**: what the host says needs a decision that belongs to a maintainer.

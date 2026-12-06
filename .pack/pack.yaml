@@ -841,6 +841,39 @@ bindings:
       change: { result: /change }
       returned_before: { result: /returned }
       builder_reply: { result: /reply }
+  # CI waits. A host round or a catch-up that finds checks still running ends `waiting`,
+  # with a wait on the pull request's checks at its head, and releases its agent and slot.
+  # When the checks there settle, the engine starts the same stage again in the checkout
+  # the waiting run left, with the inputs that run was given. The forge sends no event for
+  # settled checks: the GitHub source must `observe` (see the README, "CI waits").
+  stage-host-after-checks:
+    workflow: stage-host
+    resource: stage-host
+    capacity: 5
+    overlap: queue
+    event:
+      kind: checks.settled
+      actions: [settled]
+    wake: { workflow: stage-host, wait: checks, about: checks.revision, checkout: waiting-run }
+    inputs:
+      item: { input: item }
+      answers: { item: answers }
+      change: { input: change }
+      returned_before: { input: returned_before }
+      builder_reply: { input: builder_reply }
+  catchup-after-checks:
+    workflow: catchup
+    resource: stage-host
+    capacity: 5
+    overlap: queue
+    event:
+      kind: checks.settled
+      actions: [settled]
+    wake: { workflow: catchup, wait: checks, about: checks.revision, checkout: waiting-run }
+    inputs:
+      item: { input: item }
+      answers: { item: answers }
+      change: { input: change }
   # A land run that ends `stop` or `ask` leaves an ask with the same three options.
   land-after-land-answers:
     workflow: land

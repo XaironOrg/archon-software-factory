@@ -62,7 +62,7 @@ nodes:
               from: { type: string }
               why: { type: string }
             required: [comment, from, why]
-        waited: { type: string, description: 'How long you waited and for what.' }
+        waited: { type: string, description: 'What you waited for, and for how long, or what is still running when you end waiting.' }
         asks:
           type: array
           description: 'Each decision that belongs to a maintainer. Empty when there is none.'

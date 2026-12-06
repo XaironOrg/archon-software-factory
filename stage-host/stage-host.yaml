@@ -24,10 +24,13 @@ inputs:
 
 # The options every ask of this stage offers. The id an operator chooses decides what starts
 # next: the pack's asks-settled bindings name them.
+# `waiting` ends the run with a wait on the change's checks at its head; the
+# `stage-host-after-checks` binding starts this stage again when they settle.
 returns:
   node: end
   outcome: outcome
   asks: asks
+  waits: waits
   summary: summary
   options:
     - id: send-back
@@ -63,7 +66,7 @@ display:
     ask: { label: asked you, story: The host round asked you }
     ready: { label: ready, story: CI and the reviews passed }
     return: { label: returned, story: CI or a review sent it back }
-    waiting: { label: waiting on CI, story: Waiting on CI }
+    waiting: { label: waiting on CI, story: "CI was still running; the host round reads it again when it settles" }
   phases:
     - label: Host round
       cards:

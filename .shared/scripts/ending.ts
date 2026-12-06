@@ -11,7 +11,9 @@
 // `limit` node's round and whether the start this ending needs is used up; `exhausted`,
 // check and host stages, what the `exhausted` node judged when the rounds are used up,
 // with its `last_round` shadow, passed on as `last_round` and the `sf.last_round_would_narrow` metric.
-import { emit, input, recordChange } from 'archon:script';
+// A host stage that ends `waiting` leaves a wait on the change's checks at the head the
+// forge reports, which the `stage-host-after-checks` binding wakes when they settle.
+import { emit, forge, input, recordChange } from 'archon:script';
 const parse = (name: string) => { try { return JSON.parse(input(name) || 'null'); } catch { return null; } };
 const stage = input('stage').trim();
 const last = parse('last') ?? {};
@@ -32,8 +34,21 @@ const outcome = usedUp ? 'ask'
     ? (said === 'built' ? ({ host: 'built_for_host', land: 'built_for_land' }[input('next').trim()] ?? 'built') : said === 'stop' ? 'replan' : said)
   : stage === 'stage-host' ? (said === 'clear' || said === 'none' ? 'ready' : said)
   : said;
-// An outcome that a binding hands on to the next stage leaves no ask.
-const handsOn = ['built', 'built_for_host', 'built_for_land', 'approve', 'return', 'replan', 'ready', 'waiting'].includes(outcome);
+// The wait a host stage that ends `waiting` leaves: the pull request's checks at its head.
+// Checks settle on a pull request, so the wait names it. Empty when the forge cannot say.
+const checksWait = () => {
+  try {
+    const where = forge('resolve', { remote: change, web: true });
+    if (where.kind !== 'resolved' || where.subject?.kind !== 'pr') return [];
+    const read = forge('pr.view', { selector: { kind: 'number', ref: { repo: where.repo, number: where.subject.number } } });
+    const head = read?.pr.head_revision;
+    return head ? [{ event: 'checks', about: head, subject: { kind: 'pr', number: where.subject.number }, within_minutes: 90 }] : [];
+  } catch { return []; }
+};
+const waits = stage === 'stage-host' && outcome === 'waiting' && change ? checksWait() : [];
+// An outcome that a binding hands on to the next stage leaves no ask. `waiting` hands on
+// only through its wait: with none, an operator is asked.
+const handsOn = ['built', 'built_for_host', 'built_for_land', 'approve', 'return', 'replan', 'ready'].includes(outcome) || waits.length > 0;
 const summary = String(last.summary || last.stop || '');
 
 // An ask as the engine takes it. One with no recommendation carries the reason in the
@@ -100,6 +115,7 @@ if (!handsOn && asks.length === 0) {
     'Work on this item stopped. What should happen to the change now?',
     [[`${stage} ended as ${usedUp ? said : outcome} and attached no question.`,
       usedUp ? 'That ending has started its next stage on this item as often as it may without an operator.' : '',
+      outcome === 'waiting' ? 'Its checks were still running, and the forge did not give the pull request and head commit to wait on.' : '',
       ...new Set([summary, String(last.stop ?? ''), String(last.for_next ?? '')])].filter(Boolean).join(' ')],
     '',
     'the stage left no question, so no judgment of the options exists.',
@@ -129,6 +145,7 @@ emit({
     ? { reply: returned ? input('last') : '' }
     : { noticed: last.noticed ?? parse('checked')?.noticed ?? [], round }),
   asks,
+  ...(stage === 'stage-host' ? { waits } : {}),
   ...(lastRound ? { last_round: lastRound } : {}),
   metrics: [
     ...(lastRound ? [{ ...count('sf.last_round_would_narrow', 'asks', lastRound.would === 'narrowed-round' ? 1 : 0), subject: `${change}#${stage}-round-${round}` }] : []),

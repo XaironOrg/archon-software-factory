@@ -22,7 +22,7 @@ Read both with `archon workflow runs --item <key>`.
 | stage-build `built` / `built_for_host` / `built_for_land` | The checks / the host round / the catch-up stage. `replan`: plan starts with what the builder said (once on an item; after that it asks). `ask`: an ask is open. |
 | stage-check `approve` / `return` | The host round / the builder. `replan`: plan starts with what the checks said (once on an item; after that it asks). `ask`: an ask is open. |
 | stage-host `ready` / `return` | The land gate / the builder, then the host again. `ask`: an ask is open. |
-| stage-host `waiting` | Nothing, and no ask. It gave up waiting for the project's checks. The item shows as stopped in `archon workflow attention`. Report it. |
+| stage-host `waiting`, catchup `waiting` | The same stage again when the checks at the change's head have finished. The item waits (`Waiting for` in `archon workflow runs --item <key>`); past 90 minutes it is listed as `overdue_wait`. That usually means the install does not observe settled checks (the README's "CI waits"). |
 | landgate `ask` | An ask is open; its context says what the land policy would have done. With the setting `land_gate: policy`, a change the policy lets land ends `land` and the land stage starts. |
 | land `landed` | The landed check and the discoveries drain. `behind`: the builder brings the change up to date with its landing branch, then the catch-up stage. `returned`: the builder, then the host round. `stop`, `ask`: an ask is open. |
 | catchup `ready` | The land stage, with no host round and no second land gate: the change is the one that was approved, and its checks are green. `changed`: the host round, then the land gate. |
@@ -55,7 +55,7 @@ change proposed; that plans and builds it a second time.
 - **A start limit is reached** (`Start limits: 2 of 2`). A returned change goes back to
   its builder twice without an operator; the third time the stage asks. Answer the ask.
   The count starts over when the item is planned again.
-- **It ended where nothing starts** (a plan `stop`, a host round `waiting`). Report it with the stage's reason. When
+- **It ended where nothing starts** (a plan `stop`). Report it with the stage's reason. When
   the person says it is over, end it: `archon workflow end --item <key> --as <you> -- <reason>`.
   An ended item leaves attention, and a new order opens it again.
 
