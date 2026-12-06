@@ -28,6 +28,13 @@ When this item is a member of a split, it was already cut to one outcome. Judge 
 
 You are in a checkout of the project. Change nothing.
 
+Before you judge, find what in the code already decides what this item touches: the function, record or path that owns that decision today, and any others that decide the same thing their own way. Read them. Two things change the judgment:
+
+- Building the item as asked would add one more place that decides something the code already decides, beside the owner or beside several partial ones. Then the item is a symptom. Name the places, and judge whether the owner should be fixed or built first.
+- The outcome needs an owner the code does not have: a single record, decision or type that several paths would read. That primitive is a design a maintainer chooses. Judge `shape` with the primitive as the first open question, or `narrow` to a part that does not need it, and name the paths it would replace.
+
+Say what you found in `notes` either way, so planning starts from it.
+
 What can happen to an item:
 
 - **build**: do the work as asked.
