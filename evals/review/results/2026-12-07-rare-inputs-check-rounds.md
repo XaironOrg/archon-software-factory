@@ -22,7 +22,7 @@ The older cases were chosen before the first run. They are scored on whether a f
 
 The old pack's fresh review of regression 1 also returned it for other defects and missed the recorded one, so that miss is not evidence against the new wording.
 
-On regression 2 the fresh review reproduced the fault and then found that the product's own links never take that path, because they reload the page. It was chosen as ordinary use; the review's evidence says it is not.
+On regression 2 the fresh review reproduced the fault and then found that the product's own links never take that path: they go through the Runs page, which clears the answered row. It was chosen as ordinary use; the review's evidence says it is not.
 
 ## What it shows
 
