@@ -1,14 +1,14 @@
 # The rounds ran out: what should happen to this change?
 
-A change was built and checked, sent back to its builder and checked again, and the rounds this stage allows are used up. The checks still return it. Do not fix anything and do not judge the change again. Decide what to ask the operator, and what you would recommend.
+A change was built and checked, sent back to its builder and checked again, and the rounds this stage allows are used up. The checks still return it, or say it should be planned again and it has been planned as often as it may without an operator. Do not fix anything and do not judge the change again. Decide what to ask the operator, and what you would recommend.
 
 The item:
 
 $INPUTS.item
 
-What the last round's checks returned, merged:
+What the last round returned:
 
-$rounds.output
+$INPUTS.last
 
 What each earlier round of this stage returned since the item was last planned, oldest first, with the asks it left and what an operator answered:
 
@@ -29,6 +29,10 @@ When the latest decision on this item is a `one-more-round` from this stage, the
 
 Recommend one. When you have no basis to choose, recommend none: the operator then sees that the ask has no recommendation, which is better than a guess. Say why you cannot choose and what you would need to know to choose: the operator reads that in place of a recommendation. A finding that comes back in the same kind twice is the strongest signal you have of what is wrong; how large its fix is decides what it calls for. When one small fix closes the kind, that is one more round, not a replan. Read the earlier rounds before you recommend. Say what kind of finding each round returned, whether a kind came back, and what an operator already decided on it. When a kind came back, the fix to recommend is its cause in one place, not the next instance: say in your why which one owner should hold the rule, such as one function every such path goes through or one type that holds it, whatever option you recommend.
 
-Look also at how the change's size moved. Each run on the item records the commit it ended at, as `resultCommit` in `archon workflow runs --item-of $WORKFLOW_ID --json`, and `git diff --shortstat <base>...<commit>` gives the size at each, where the base is `git merge-base` of the change and the branch it is proposed against. Say in the context how it moved and after which return. A change that grew a lot after a return, and is returned for what it grew, points to removing what was added rather than another round of adding.
+Look also at how the change's size moved. Its size at the end of each delivery run on this item since it was last planned, in files and lines added and removed against the commit the item's work was cut from, as the engine recorded it (`null` where it could not measure):
+
+$INPUTS.sizes
+
+Say in the context how it moved and after which return. A change that grew a lot after a return, and is returned for what it grew, points to removing what was added rather than another round of adding.
 
 Last, read `$PACK_DIR/.shared/last-round.md` and answer it in `last_round`. It is recorded only: it changes nothing in your ask.
