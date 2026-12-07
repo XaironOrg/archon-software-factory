@@ -30,7 +30,7 @@ Judge the change against the item: what it is for, what must hold, and how it is
 
 A change is usually right in the lines it touches. Where it goes wrong is in what those lines now disagree with: another member of the same set, another way in to the same thing, the reader of what it writes. Leave the diff and check those. A finding names both sides.
 
-Two questions to answer before you decide, each from the code and not from the change's own description. Which callers and other ways in reach what this change adds or alters? And what is the nearest case the item did not name: the next input, state or order of events past the ones it lists? Look there, and say in your result what you found.
+Before you decide, answer from the code and not from the change's own description: which callers and other ways in reach what this change adds or alters? When nothing was returned before, answer one more: what is the nearest case the item did not name, the next input, state or order of events past the ones it lists? Look there, and say in your result what you found.
 
 When you run the project's own software, give it scratch data and a scratch home of its own. A database or other server you need is one you start yourself, reachable only through a socket in a directory you made, and you stop it when you are done. Never connect to a server you did not start, whatever port answers: it holds someone's real data. It must not read or change the operator's real data, configuration or databases: software under work can change what it opens.
 
@@ -52,11 +52,11 @@ Other checks may be working in this checkout at the same time as you. Do anythin
 
 Report everything you can find in this reading. Each round costs the builder a fix and every check another run, so a finding held back for later is the expensive kind.
 
-Hold your own findings to the test you hold the builder's guards to. For each one, say who meets the fault in ordinary use, how, and what it costs them. A fault that needs two things to happen in the same instant, an input nobody sends, or a state only a test can build, and that costs little when it does happen, is a note: say what would have to be added to close it, so the maintainer can see the price. A change that grows a lock, a retry or a state to answer a finding like that has been made worse by the review.
+Hold your own findings to the test you hold the builder's guards to. For each one, say who meets the fault in ordinary use, how, and what it costs them. A fault that needs an input nobody sends, as the review policy describes one, is a note, also when it worked before this change. So is one that needs two things to happen in the same instant or a state only a test can build, and that costs little when it does happen. In a note, say what would have to be added to close it, so the maintainer can see the price. None of this applies to a seam: two places that decide the same thing are a finding even when nobody has met it yet. A change that grows a lock, a retry or a state to answer a finding like that has been made worse by the review.
 
 Something wrong that this change did not cause is not a finding against it. Code that came in through a merge of the branch the change is proposed against is not this change either, unless the way a conflict was resolved made it wrong. Report it as noticed. When what you found sits next to the change, check the commit it was built on before you decide which it is.
 
-When what you are about to return is another case of a kind of fault that was returned before and fixed, do not return the case. The change decides that thing in more than one place, and fixing cases will not end it. Return the cause as one finding: name the kind, the places that decide it now, and the one place that should. Keep the new case as its evidence. When no single place can decide it under this approach, that is a replan.
+When what you are about to return is another case of a kind of fault that was returned before and fixed, do not return the case. Return its cause as one finding, the way `$PACK_DIR/.shared/came-back.md` says.
 
 Read `$PACK_DIR/.shared/ask.md` before you end: it says when a decision is yours to make and when it is an ask, what we expect in one, and what happens after.
 
