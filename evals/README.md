@@ -13,6 +13,7 @@ A set's `results/` folder holds its past runs: when, on which models and pack co
 | `admit/` | Whether an item may start without an operator (shadow) | By hand, as `backtest-2026-11-16.md` describes |
 | `drain/` | The drain picks what the maintainers then ordered | `bun evals/drain/backtest.ts`; see its README |
 | `models/` | Replays past check rounds on other models | `evals/models/bench.sh`; see the script's header |
+| `replay/` | What the review and the verdict make of any recorded check round, later rounds included | `evals/replay/replay.sh`, below |
 | `rounds/` | What the judging agents cost per round on an install, and how often their output was refused | `bun evals/rounds/rounds.ts <archon.db> <from>`; see its README |
 | `overrules/` | Every time an operator did something other than what a stage returned | Not run; read, and added to |
 
@@ -42,6 +43,19 @@ For the Archon cases, clone `coleam00/Archon` the same way and add `--input set=
 - The child worktrees stay after the run, as every isolated child's do. Remove them with `archon isolation cleanup`, or run in a scratch `ARCHON_HOME` and delete it.
 
 When you have a run worth keeping as a baseline, write it to `review/results/<date>-<what>.md`.
+
+## Replaying a recorded check round
+
+`eval-review` reviews a build as if it were checked for the first time. `evals/replay/replay.sh` replays a real round of an item from an install's records, with what earlier rounds returned and what an operator had answered:
+
+```bash
+evals/replay/replay.sh ~/.archon/archon.db <stage-check run id> <project checkout> <this pack> /tmp/replay/1 \
+  --config "$PWD/.pack/models/recommended.yaml"
+```
+
+The result holds the fresh review and two verdicts: `fresh` on that review, and `recorded` on the review the round really had. The second holds everything but the verdict still. Nothing scores them: say before the run which defect must be named, or which must not, then read the findings. A fresh review does not find the same things each time, so run a case twice, and once on the old pack when it misses something. `review/results/2026-12-07-rare-inputs-check-rounds.md` is an example.
+
+The install's records hold real work, so keep the output where you would keep those.
 
 ## Adding your own cases
 

@@ -1,0 +1,99 @@
+name: eval-round
+description: |
+  Replays one recorded check round, any round of an item, with this pack's review and
+  verdict. It gives two verdicts: one on a fresh review, and one on the review as it was
+  recorded, which shows a change to the verdict alone. The test and product reports are the
+  recorded ones in both. `evals/replay/replay.sh` gathers the inputs and starts it in a
+  scratch clone; see `evals/README.md`. Scores nothing, pushes nothing and opens nothing.
+
+mutates_checkout: false
+
+inputs:
+  item: { description: The work item as text. }
+  answers: { default: "None.", description: Decisions an operator had made on the item before this round. }
+  plan: { default: "No plan was given.", description: What plan had concluded. }
+  base: { description: The commit the change was built on. }
+  returned_before: { default: "", description: What the round before had returned. Empty in a first round. }
+  builder_reply: { default: "", description: What the builder said it did about that. }
+  earlier_rounds: { default: "[]", description: "The item's check rounds before this one, as the check stage gets them." }
+  sizes: { default: "null", description: The change's size at each delivery run before this round. }
+  recorded_review: { description: The review this round had. }
+  recorded_tests: { description: The test check's report. }
+  recorded_product: { description: The product review's report. }
+
+returns: { node: verdicts }
+
+nodes:
+  - id: review
+    include: review
+    with:
+      item: $INPUTS.item
+      answers: $INPUTS.answers
+      base: $INPUTS.base
+      review_policy: $INPUTS.review_policy
+      returned_before: $INPUTS.returned_before
+      builder_reply: $INPUTS.builder_reply
+
+  # Wired as stage-check wires its verdict.
+  - id: fresh
+    include: verdict
+    depends_on: [review]
+    with:
+      item: $INPUTS.item
+      answers: $INPUTS.answers
+      plan: $INPUTS.plan
+      sizes: $INPUTS.sizes
+      earlier_rounds: $INPUTS.earlier_rounds
+      review_policy: $INPUTS.review_policy
+      reports: |
+        ## From the review (is the change right against the item)
+        $review.output
+
+        ## From the test check (do the tests the change adds or edits earn their place)
+        $INPUTS.recorded_tests
+
+        ## From the product review (is the change right for the product's users)
+        $INPUTS.recorded_product
+
+        ## From the builder (what it did about what was returned last round; empty in the first round)
+        $INPUTS.builder_reply
+
+  - id: recorded
+    include: verdict
+    with:
+      item: $INPUTS.item
+      answers: $INPUTS.answers
+      plan: $INPUTS.plan
+      sizes: $INPUTS.sizes
+      earlier_rounds: $INPUTS.earlier_rounds
+      review_policy: $INPUTS.review_policy
+      reports: |
+        ## From the review (is the change right against the item)
+        $INPUTS.recorded_review
+
+        ## From the test check (do the tests the change adds or edits earn their place)
+        $INPUTS.recorded_tests
+
+        ## From the product review (is the change right for the product's users)
+        $INPUTS.recorded_product
+
+        ## From the builder (what it did about what was returned last round; empty in the first round)
+        $INPUTS.builder_reply
+
+  - id: verdicts
+    depends_on: [review, fresh, recorded]
+    runtime: bun
+    with:
+      review: $review.output
+      fresh: $fresh.output
+      recorded: $recorded.output
+    script: |
+      import { emit, input } from 'archon:script';
+      emit({ review: JSON.parse(input('review')), fresh: JSON.parse(input('fresh')), recorded: JSON.parse(input('recorded')) });
+    output_format:
+      type: object
+      properties:
+        review: { type: object, description: The fresh review. }
+        fresh: { type: object, description: The verdict on the fresh review. }
+        recorded: { type: object, description: The verdict on the recorded review. }
+      required: [review, fresh, recorded]
