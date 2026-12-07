@@ -57,7 +57,7 @@ nodes:
               line: { type: integer, description: 'The line in that file, on the changed side. 0 when the report names none.' }
               evidence: { type: string }
               cost_to_leave: { type: string }
-              met_in: { type: string, description: 'For a regression: the existing use, document, complaint or line of the item the report names for exactly this input, or for a seam, `seam`, the rule, the two places, and the one that decides after the fix. `not said` when the report does not say who meets it. A regression with none of these is a note. Empty when it is not a regression.' }
+              met_in: { type: string, description: 'For a regression, as the review policy describes them and as the report names it: where its case occurs, both places of a seam, or the severe harm. `not said` when the report does not say: it stays a finding. When the report looked and found none of these, it is a note. Empty when it is not a regression.' }
               reported_by: { type: array, items: { type: string }, description: 'Every check that reported it.' }
             required: [kind, against, what, where, path, line, evidence, cost_to_leave, met_in, reported_by]
         notes:

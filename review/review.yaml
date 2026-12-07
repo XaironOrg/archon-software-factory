@@ -66,7 +66,7 @@ nodes:
               evidence: { type: string, description: 'What you ran or read, and what it showed.' }
               evidence_kind: { type: string, enum: [ran, read] }
               cost_to_leave: { type: string }
-              met_in: { type: string, description: 'Where this is met today: the existing use, document, complaint or line of the item that does it, by path or quote. For a seam, `seam`, the rule, the two places, and the one that decides after the fix. When you looked and found neither, the input is one you built: write it in `notes`, not here.' }
+              met_in: { type: string, description: 'For a fault in behaviour, as the review policy describes them: where its case occurs, by path, command or quote; both places of a seam; or the severe harm you saw. When you looked and found none of these, it is a note, not a finding. Empty for any other finding.' }
               if_wrong: { type: string, description: 'What you would expect to see if this finding is wrong, for example the same fault on the base commit, and whether you looked.' }
             required: [what, where, disagrees_with, evidence, evidence_kind, cost_to_leave, met_in, if_wrong]
         noticed:
