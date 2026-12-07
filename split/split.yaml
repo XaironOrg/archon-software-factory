@@ -65,6 +65,7 @@ nodes:
     display: { label: Decides how to split it }
     command: cut
     mutates_checkout: false
+    asks: true
     output_format:
       type: object
       additionalProperties: false
@@ -97,36 +98,9 @@ nodes:
             exists: { type: boolean, description: 'With together: true when the project''s remote has the branch now. False otherwise.' }
             why: { type: string }
           required: [together, branch, exists, why]
-        asks:
-          type: array
-          description: 'Decisions an operator owes before a member can start, or before the item can be cut at all. Empty when there are none.'
-          items:
-            type: object
-            additionalProperties: false
-            properties:
-              question: { type: string }
-              context: { type: string }
-              options:
-                type: array
-                items:
-                  type: object
-                  additionalProperties: false
-                  properties:
-                    id: { type: string, description: 'kebab-case, one token, such as keep-the-flag. The answer names it.' }
-                    does: { type: string }
-                    cost: { type: string }
-                  required: [id, does, cost]
-              recommendation:
-                type: object
-                additionalProperties: false
-                properties:
-                  option: { type: string, description: 'The id of the option you would take. It is one of the options above.' }
-                  why: { type: string, description: 'Why that one. If you are not sure, say what would change your mind.' }
-                required: [option, why]
-            required: [question, context, options, recommendation]
         sure: { type: string, enum: [high, medium, low] }
         for_next: { type: string, description: 'Anything the operator who reads this split needs from you that has no field here.' }
-      required: [kind, why, members, landing, asks, sure, for_next]
+      required: [kind, why, members, landing, sure, for_next]
 
   # The one thing code does here: it owns the outcome and the members' keys, which the
   # pack's bindings route on, and it records each member that starts now as part of this
@@ -247,7 +221,7 @@ nodes:
         try { notice(line, { stage: 'split', item: parent }); } catch { /* the result says it too */ }
       }
 
-      const asks = (cut.asks ?? []).map((ask: any) => ({ ...ask, artifacts: [] }));
+      const asks = [...(cut.asks ?? [])];
       if (missing && asks.length === 0) asks.push({
         question: `The members land together on \`${landOn}\`, which the project's remote does not have. Create it, or let each member land where the item lands?`,
         context: `${cut.landing?.why ?? ''} No member starts until the branch exists: a run on a branch the remote does not have is refused.`.trim(),

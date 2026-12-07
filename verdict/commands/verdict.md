@@ -46,6 +46,8 @@ Each finding and each note is shown on the change where it is proposed, on one l
 
 Where two checks found the same thing, make it one finding and name every check that reported it.
 
+Hand on every ask the reports left as it is, and end its context with the check that left it.
+
 The outcome follows from the reports and is not yours to judge:
 
 - **replan** when any report says replan.

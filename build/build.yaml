@@ -30,6 +30,7 @@ nodes:
     display: { label: Writes or fixes the change }
     command: build
     context: same
+    asks: true
     output_format:
       type: object
       additionalProperties: false
@@ -48,34 +49,7 @@ nodes:
         proposed: { type: string, description: 'The address of the proposed change, whether you opened it now or continued one opened earlier. Empty only when the project has nowhere to propose a change.' }
         title: { type: string, description: 'The title you proposed it with.' }
         description: { type: string, description: 'The description you proposed it with, as text.' }
-        asks:
-          type: array
-          description: 'Each decision that belongs to a maintainer. Empty when there is none.'
-          items:
-            type: object
-            additionalProperties: false
-            properties:
-              question: { type: string }
-              context: { type: string }
-              options:
-                type: array
-                items:
-                  type: object
-                  additionalProperties: false
-                  properties:
-                    id: { type: string, description: 'kebab-case, one token, such as keep-the-flag. The answer names it.' }
-                    does: { type: string }
-                    cost: { type: string }
-                  required: [id, does, cost]
-              recommendation:
-                type: object
-                additionalProperties: false
-                properties:
-                  option: { type: string, description: 'The id of the option you would take. It is one of the options above.' }
-                  why: { type: string, description: 'Why that one. If you are not sure, say what would change your mind.' }
-                required: [option, why]
-            required: [question, context, options, recommendation]
         stop: { type: string, description: 'With replan: why it could not be built, and what you recommend. Empty otherwise.' }
         notes: { type: string, description: 'Anything worth saying that has no field here: caveats, doubts, things noticed.' }
         for_next: { type: string, description: 'Anything the maintainer who reads this change, and the engineer who continues it if it comes back needs from you that has no field here. Write it to them.' }
-      required: [outcome, summary, changed, checked, commit, proposed, title, description, asks, stop, notes, for_next]
+      required: [outcome, summary, changed, checked, commit, proposed, title, description, stop, notes, for_next]

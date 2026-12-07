@@ -35,7 +35,9 @@ to the person, do not pick at random. To keep an item waiting, leave its ask ope
 | link | `wait`, `start-anyway`, `drop`. Any answer starts the link stage again, which carries it out. |
 
 Except for plan and split, each stage declares its options, so `archon workflow attention
---json` shows the same set on every ask of a stage, each with what it does and costs.
+--json` shows the same set on every ask of a stage, each with what it does and costs. The
+choices the question itself is about are in the ask's context: pick the route, and name the
+choice in `--text`.
 
 | Option | What it starts |
 |---|---|

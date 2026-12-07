@@ -80,4 +80,4 @@ This is a shadow. It is recorded to be compared with the conflicts that then hap
 
 An item whose last split ended `waiting` goes back to the split, not to plan: when you would place it, end `place`, and the stage sends it to the split.
 
-Asks are written the way `$PACK_DIR/.shared/ask.md` says, except that the options of an ask here are fixed, so you write none: `wait` (the item keeps waiting; it goes on if what it waits on is ordered and lands), `start-anyway` (it stops waiting and is planned now) and `drop` (the item ends). An operator can also answer in their own words. Give each link the reason a maintainer would need to agree with it.
+Asks are written the way `$PACK_DIR/.shared/ask.md` says. Give each link the reason a maintainer would need to agree with it.

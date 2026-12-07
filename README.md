@@ -324,7 +324,7 @@ Which options an ask offers depends on the stage that left it:
 | Land gate, land | `land`, `send-back`, `drop`, `reshape`. |
 | Landed (the check after a merge) | `fix`, `dismiss`. |
 
-Except for plan and split, a stage's options are declared in its workflow (`returns.options`), with what each does and costs, so every ask of the stage offers the same set and `archon workflow attention --json` shows it. Every ask can also be answered in your own words (`--choose other --text "..."`); on a delivery or landing ask that starts nothing, so prefer an option.
+Except for plan and split, a stage's options are declared in its workflow (`returns.options`), with what each does and costs, so every ask of the stage offers the same set and `archon workflow attention --json` shows it. On those asks the choices the question is about are in its context: pick the route, and say in your answer which choice you want. Every ask can also be answered in your own words (`--choose other --text "..."`); on a delivery or landing ask that goes to the builder, like `send-back`.
 
 | Option | What starts |
 |---|---|

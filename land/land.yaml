@@ -81,6 +81,7 @@ nodes:
   - id: land
     display: { label: Merges the change }
     command: land
+    asks: true
     output_format:
       type: object
       additionalProperties: false
@@ -93,29 +94,9 @@ nodes:
         checked: { type: string, description: 'On a host: the state of its checks at the head commit you merged. With no host: the command run on the combined tree, and what it showed.' }
         returned: { type: string, description: 'With returned: what a builder needs to fix. With behind: what it conflicts with on the landing branch. Empty otherwise.' }
         stop: { type: string, description: 'With stop: what prevents landing, and what you recommend. Empty otherwise.' }
-        asks:
-          type: array
-          description: 'Each decision that belongs to a maintainer. Empty when there is none.'
-          items:
-            type: object
-            additionalProperties: false
-            properties:
-              question: { type: string }
-              context: { type: string }
-              recommendation:
-                type: object
-                additionalProperties: false
-                properties:
-                  option:
-                    type: string
-                    enum: [land, send-back, drop, reshape, none]
-                    description: 'What you would do, by the id of one of the options this stage declares, which the ask offers. none when you have no basis to choose: the ask then carries no recommendation, and your why says what stops you.'
-                  why: { type: string, description: 'Why that one. If you are not sure, say what would change your mind. With none: why you cannot choose, and what you would need to know to choose. The operator reads it in place of a recommendation.' }
-                required: [option, why]
-            required: [question, context, recommendation]
         notes: { type: string, description: 'Anything worth saying that has no field here: caveats, doubts, things noticed.' }
         for_next: { type: string, description: 'Anything whoever works on this project next needs from you that has no field here. Write it to them.' }
-      required: [outcome, summary, landing_branch, from, to, checked, returned, stop, asks, notes, for_next]
+      required: [outcome, summary, landing_branch, from, to, checked, returned, stop, notes, for_next]
 
   # The outcome the bindings route on.
   # The engine defines the `asks` property of the result, so the output format leaves it out.
