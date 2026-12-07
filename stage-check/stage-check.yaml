@@ -63,7 +63,7 @@ returns:
       cost: The work on this change is given up; its branch stays.
     - id: reshape
       label: needs shaping
-      does: The change is closed without merging, its branch kept, and nothing more is built until the item is shaped again. Your answer is written on the change.
+      does: The change is closed without merging, its branch kept, and the item ends until it is shaped and ordered again. Your answer is written on the change, and a comment on the issue says why.
       cost: The item waits for shaping, and the next build starts a new change from what is decided then.
 
 display:

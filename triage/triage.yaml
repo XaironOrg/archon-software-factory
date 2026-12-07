@@ -22,7 +22,7 @@ inputs:
 # (shape it, close it, fold it, park it), so the `verdict` node leaves an ask with the
 # judgment, its reason and its options. The ask shows in attention; its answer starts
 # the next stage: `build` the link stage, `split` the split stage, `drop` and `reshape`
-# the close stage, which ends the item or leaves it waiting to be shaped. An answer in the
+# the close stage, which says why on the issue and ends the item. An answer in the
 # operator's own words starts this stage again with it.
 returns:
   node: verdict
@@ -40,11 +40,11 @@ returns:
       cost: One split run; the pieces may still need shaping.
     - id: reshape
       label: needs shaping
-      does: Nothing is built. The item waits to be shaped, with triage's open questions on it.
-      cost: It stays open until someone shapes it and orders it again.
+      does: Nothing is built and the item ends here. A comment on the issue says what has to be settled; the issue stays open.
+      cost: Nothing more happens until someone shapes it and orders it again.
     - id: drop
       label: dropped by you
-      does: Nothing is built and the item ends here. Your answer is the reason.
+      does: Nothing is built and the item ends here. A comment on the issue says why; the issue stays open.
       cost: The work it asked for is not done under this item.
 
 display:

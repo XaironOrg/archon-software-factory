@@ -50,8 +50,8 @@ choice in `--text`.
 | `build` | On a triage ask: the item is built as it stands; the link stage starts, then plan. |
 | `split` | On a triage ask: the split stage cuts the item into members. |
 | `start-anyway` | On a link ask: the link stage stops waiting and plan starts. |
-| `drop` | The item ends. On a delivery or landing ask, the pull request is closed without merging first; a triage or link ask has none. |
-| `reshape` | The pull request is closed without merging and its branch kept. Nothing more is built until the item is shaped and ordered again. |
+| `drop` | The item ends, and a comment on its issue says why. On a delivery or landing ask, the pull request is closed without merging first; a triage or link ask has none. |
+| `reshape` | The pull request is closed without merging and its branch kept. The item ends, and a comment on its issue says why and what has to happen first. Nothing more is built until it is shaped and ordered again. |
 
 When a run left several asks, answer all of them: the start happens when the last one is
 answered. A delivery or land run leaves one ask that lists all its questions, because answers
