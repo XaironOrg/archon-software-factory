@@ -168,6 +168,8 @@ nodes:
     with:
       item: $read.output.item
       answers: $INPUTS.answers
+      # The report, not `history_of`: a review started by hand is on no item.
+      earlier_rounds: $read.output.returned
       review_policy: $INPUTS.review_policy
       reports: |
         ## From the review (is the change right against the item)

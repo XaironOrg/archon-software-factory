@@ -21,6 +21,10 @@ inputs:
   checked:
     result_of: stage-check
     description: What the last check run on this item ended with. Read from the item, for what it noticed.
+  earlier_rounds:
+    history_of: stage-host
+    reset_on: plan
+    description: Every earlier run of this stage on the item since it was last planned, oldest first, with its result, its asks and their answers.
 
 # The options every ask of this stage offers. The id an operator chooses decides what starts
 # next: the pack's asks-settled bindings name them.
@@ -73,7 +77,7 @@ display:
         - { title: Read CI and reviews, text: Reads CI and the pull request's reviews, icon: git-pull-request, kind: agent, covers: [rounds__host] }
     - label: Round ends
       cards:
-        - { title: Count the round, text: Records the round and the rounds allowed, icon: ruler, kind: script, covers: [limit] }
+        - { title: Rounds left, text: Reads whether the rounds allowed are used up, icon: ruler, kind: script, covers: [limit] }
         - { title: Rounds ran out, text: Asks you when the allowed rounds are used up, icon: circle-alert, kind: agent, covers: [exhausted] }
         - { title: Hand on, text: "Hands the change on to the land gate, back to the builder or to you", icon: send, kind: script, covers: [end] }
         - { title: Report, text: Writes the factory's report on the pull request, icon: message-square, kind: agent, covers: [report__report] }
@@ -93,23 +97,22 @@ nodes:
       host_policy: $INPUTS.host_policy
       returned_before: $INPUTS.returned_before
       builder_reply: $INPUTS.builder_reply
+      earlier_rounds: $INPUTS.earlier_rounds
 
-  # Which read this is, and whether the start a return needs is used up: a return goes to
-  # the builder twice on an item by itself.
+  # Whether the start a return needs is used up: a return goes to the builder twice on an
+  # item by itself.
   - id: limit
-    display: { label: Counts the round }
+    display: { label: Reads the rounds left }
     depends_on: [rounds]
     runtime: bun
     script: limit
     with:
-      stage: stage-host
       last: $rounds.output
     output_format:
       type: object
       properties:
-        round: { type: integer }
         state: { type: string, enum: [open, used_up] }
-      required: [round, state]
+      required: [state]
 
   # The rounds this item is allowed are used up and the change is still returned. One more
   # round is not automatic: an agent reads what is left and recommends what to do, with
@@ -177,6 +180,7 @@ nodes:
       last: $rounds.output
       change: $INPUTS.change
       limit: $limit.output
+      earlier_rounds: $INPUTS.earlier_rounds
       exhausted: { from: $exhausted.output, if_skipped: "" }
       checked: $INPUTS.checked
       next: ""   # build stage only

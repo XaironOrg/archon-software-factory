@@ -23,6 +23,10 @@ inputs:
   builder_reply:
     default: ""
     description: What the builder says it did about what was returned. Empty in the first round.
+  earlier_rounds:
+    history_of: stage-check
+    reset_on: plan
+    description: Every earlier run of this stage on the item since it was last planned, oldest first, with its result, its asks and their answers.
 
 # The options every ask of this stage offers. The id an operator chooses decides what starts
 # next: the pack's asks-settled bindings name them.
@@ -86,7 +90,7 @@ display:
         - { title: Verdict, text: Approves the change or sends it back, icon: gavel, kind: check, covers: [verdict__verdict] }
     - label: Round ends
       cards:
-        - { title: Count the round, text: Records the round and the rounds allowed, icon: ruler, kind: script, covers: [limit] }
+        - { title: Rounds left, text: Reads whether the rounds allowed are used up, icon: ruler, kind: script, covers: [limit] }
         - { title: Rounds ran out, text: Asks you when the allowed rounds are used up, icon: circle-alert, kind: agent, covers: [exhausted] }
         - { title: Hand on, text: "Hands the change on to CI, back to the builder or to Plan, or to you", icon: send, kind: script, covers: [end] }
         - { title: Report, text: Writes the factory's report on the pull request, icon: message-square, kind: agent, covers: [report__report] }
@@ -186,6 +190,7 @@ nodes:
       answers: $INPUTS.answers
       plan: $INPUTS.plan
       sizes: $sizes.output
+      earlier_rounds: $INPUTS.earlier_rounds
       review_policy: $INPUTS.review_policy
       reports: |
         ## From the review (is the change right against the item)
@@ -200,22 +205,20 @@ nodes:
         ## From the builder (what it did about what was returned last round; empty in the first round)
         $INPUTS.builder_reply
 
-  # Which round this is, and whether the start this round's outcome needs is used up: a
-  # return goes to the builder twice on an item by itself, a replan to planning once.
+  # Whether the start this round's outcome needs is used up: a return goes to the builder
+  # twice on an item by itself, a replan to planning once.
   - id: limit
-    display: { label: Counts the round }
+    display: { label: Reads the rounds left }
     depends_on: [verdict]
     runtime: bun
     script: limit
     with:
-      stage: stage-check
       last: $verdict.output
     output_format:
       type: object
       properties:
-        round: { type: integer }
         state: { type: string, enum: [open, used_up] }
-      required: [round, state]
+      required: [state]
 
   # The rounds this item is allowed are used up and the change is still returned. One more
   # round is not automatic: an agent reads what is left and recommends what to do, with
@@ -281,6 +284,7 @@ nodes:
       last: $verdict.output
       change: $INPUTS.change
       limit: $limit.output
+      earlier_rounds: $INPUTS.earlier_rounds
       exhausted: { from: $exhausted.output, if_skipped: "" }
       next: ""      # build stage only
       checked: ""   # host stage only
