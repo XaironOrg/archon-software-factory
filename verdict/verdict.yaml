@@ -32,6 +32,7 @@ nodes:
     display: { label: Verdict }
     command: verdict
     mutates_checkout: false
+    asks: true
     output_format:
       type: object
       additionalProperties: false
@@ -86,34 +87,6 @@ nodes:
               where: { type: string }
               reported_by: { type: array, items: { type: string } }
             required: [what, where, reported_by]
-        asks:
-          type: array
-          description: 'Every ask the reports left, unchanged.'
-          items:
-            type: object
-            additionalProperties: false
-            properties:
-              question: { type: string }
-              context: { type: string }
-              options:
-                type: array
-                items:
-                  type: object
-                  additionalProperties: false
-                  properties:
-                    id: { type: string, description: 'kebab-case, one token, such as keep-the-flag. The answer names it.' }
-                    does: { type: string }
-                    cost: { type: string }
-                  required: [id, does, cost]
-              recommendation:
-                type: object
-                additionalProperties: false
-                properties:
-                  option: { type: string, description: 'The id of the option you would take. It is one of the options above.' }
-                  why: { type: string, description: 'Why that one. If you are not sure, say what would change your mind.' }
-                required: [option, why]
-              from: { type: string, description: 'The check that left it.' }
-            required: [question, context, options, recommendation, from]
         growth: { type: string, description: 'How the change''s size moved across its rounds, from the sizes you were given, and after which return it grew.' }
         for_next: { type: string, description: 'Anything the maintainer deciding on this change needs from you that has no field here. Write it to them.' }
-      required: [outcome, summary, findings, notes, disagreements, noticed, asks, growth, for_next]
+      required: [outcome, summary, findings, notes, disagreements, noticed, growth, for_next]

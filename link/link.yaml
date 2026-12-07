@@ -103,6 +103,7 @@ nodes:
     depends_on: [given]
     command: link
     mutates_checkout: false
+    asks: true
     output_format:
       type: object
       additionalProperties: false
@@ -135,31 +136,12 @@ nodes:
               files: { type: array, items: { type: string }, description: 'The files both would change.' }
               why: { type: string }
             required: [key, files, why]
-        asks:
-          type: array
-          description: 'Decisions an operator owes before this item can go on. Empty when there are none.'
-          items:
-            type: object
-            additionalProperties: false
-            properties:
-              question: { type: string }
-              context: { type: string }
-              recommendation:
-                type: object
-                additionalProperties: false
-                description: 'The option you would take. When you have no basis to choose, name `none` and say why you cannot choose in `why`.'
-                properties:
-                  option: { type: string, enum: [wait, start-anyway, drop, none] }
-                  why: { type: string }
-                required: [option, why]
-            required: [question, context, recommendation]
         notes: { type: string, description: 'Anything worth saying that has no field here: how you searched, caveats, doubts.' }
         for_next: { type: string, description: 'Anything whoever plans this work needs from you that has no field here. Write it to them.' }
-      required: [outcome, summary, links, waits_on, would_wait, would_follow, asks, notes, for_next]
+      required: [outcome, summary, links, waits_on, would_wait, would_follow, notes, for_next]
 
   # The stage's result: what the agent ended with, and the item for
-  # the plan stage that `place` starts. It decides nothing. An ask with no recommendation
-  # carries the stage's reason in the recommendation's place.
+  # the plan stage that `place` starts. It decides nothing.
   - id: end
     display: { label: Hands the item on }
     depends_on: [link]
@@ -184,14 +166,6 @@ nodes:
         ...last,
         outcome,
         item: given.item,
-        asks: (last.asks ?? []).map((ask: any) => {
-          const recommends = Boolean(ask.recommendation?.option) && ask.recommendation.option !== 'none';
-          return {
-            ...ask,
-            recommendation: recommends ? ask.recommendation : { option: null, why: ask.recommendation?.why || 'the stage gave no reason.' },
-            artifacts: [],
-          };
-        }),
         metrics: [
           { name: 'sf.link_would_wait', unit: 'items', subject: given.key || null, kind: 'count', value: (last.would_wait ?? []).length },
           { name: 'sf.link_would_follow', unit: 'items', subject: given.key || null, kind: 'count', value: (last.would_follow ?? []).length },

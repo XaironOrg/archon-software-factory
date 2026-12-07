@@ -33,6 +33,7 @@ nodes:
     # change. A second attempt starts with a fresh context, which is what gets past it.
     # `schema_unmet` retries that and the transient failures, and not an unknown failure.
     retry: { max_attempts: 2, on_error: schema_unmet }
+    asks: true
     output_format:
       type: object
       additionalProperties: false
@@ -60,33 +61,6 @@ nodes:
           type: array
           items: { type: string }
           description: 'Each thing you ran or read to decide, and what it showed.'
-        asks:
-          type: array
-          description: 'Each decision that belongs to a maintainer. Empty when there is none.'
-          items:
-            type: object
-            additionalProperties: false
-            properties:
-              question: { type: string }
-              context: { type: string }
-              options:
-                type: array
-                items:
-                  type: object
-                  additionalProperties: false
-                  properties:
-                    id: { type: string, description: 'kebab-case, one token, such as keep-the-flag. The answer names it.' }
-                    does: { type: string }
-                    cost: { type: string }
-                  required: [id, does, cost]
-              recommendation:
-                type: object
-                additionalProperties: false
-                properties:
-                  option: { type: string, description: 'The id of the option you would take. It is one of the options above.' }
-                  why: { type: string, description: 'Why that one. If you are not sure, say what would change your mind.' }
-                required: [option, why]
-            required: [question, context, options, recommendation]
         notes: { type: string, description: 'Anything worth saying that has no field here: caveats, doubts, things noticed.' }
         for_next: { type: string, description: 'Anything the engineer who fixes the tests you returned needs from you that has no field here. Write it to them.' }
-      required: [outcome, summary, findings, noted, checked, asks, notes, for_next]
+      required: [outcome, summary, findings, noted, checked, notes, for_next]

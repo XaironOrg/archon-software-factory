@@ -32,6 +32,7 @@ nodes:
     command: simplify
     mutates_checkout: false
     retry: { max_attempts: 2, on_error: schema_unmet }
+    asks: true
     output_format:
       type: object
       additionalProperties: false
@@ -60,32 +61,5 @@ nodes:
           type: array
           items: { type: string }
           description: 'Each thing you read or ran to decide, and what it showed.'
-        asks:
-          type: array
-          description: 'Each decision that belongs to a maintainer. Empty when there is none.'
-          items:
-            type: object
-            additionalProperties: false
-            properties:
-              question: { type: string }
-              context: { type: string }
-              options:
-                type: array
-                items:
-                  type: object
-                  additionalProperties: false
-                  properties:
-                    id: { type: string, description: 'kebab-case, one token, such as keep-the-flag. The answer names it.' }
-                    does: { type: string }
-                    cost: { type: string }
-                  required: [id, does, cost]
-              recommendation:
-                type: object
-                additionalProperties: false
-                properties:
-                  option: { type: string, description: 'The id of the option you would take. It is one of the options above.' }
-                  why: { type: string, description: 'Why that one. If you are not sure, say what would change your mind.' }
-                required: [option, why]
-            required: [question, context, options, recommendation]
         notes: { type: string, description: 'Anything worth saying that has no field here: caveats, doubts, things noticed.' }
-      required: [outcome, summary, findings, noted, checked, asks, notes]
+      required: [outcome, summary, findings, noted, checked, notes]

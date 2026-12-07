@@ -98,6 +98,7 @@ nodes:
     depends_on: [unchecked]
     command: landgate
     mutates_checkout: false
+    asks: true
     output_format:
       type: object
       additionalProperties: false
@@ -125,26 +126,6 @@ nodes:
             size: { type: string, description: 'Lines added and removed, and how many files.' }
             protected: { type: string, description: 'Protected paths the change touches, or none.' }
           required: [checks, head, merges, size, protected]
-        asks:
-          type: array
-          description: 'The one question you put to the operator. Always one, also when the policy lets the change land.'
-          items:
-            type: object
-            additionalProperties: false
-            properties:
-              question: { type: string }
-              context: { type: string }
-              recommendation:
-                type: object
-                additionalProperties: false
-                properties:
-                  option:
-                    type: string
-                    enum: [land, send-back, drop, reshape, none]
-                    description: 'What you would do, by the id of one of the options this stage declares, which the ask offers. none when you have no basis to choose: the ask then carries no recommendation, and your why says what stops you.'
-                  why: { type: string, description: 'Why that one. If you are not sure, say what would change your mind. With none: why you cannot choose, and what you would need to know to choose. The operator reads it in place of a recommendation.' }
-                required: [option, why]
-            required: [question, context, recommendation]
         sure: { type: string, enum: [high, medium, low] }
         # Shadow, since 2026-12-01: what a catch-up's conflict resolution wrote that no review
         # read. Recorded as sf.landgate_resolution_new_logic; nothing reads it, and it stays
@@ -157,7 +138,7 @@ nodes:
             files: { type: array, items: { type: string }, description: 'The files with new logic. Empty unless new_logic is yes.' }
             why: { type: string, description: 'One sentence: what the resolution wrote.' }
           required: [new_logic, files, why]
-      required: [policy, failed, why, facts, asks, sure, resolution]
+      required: [policy, failed, why, facts, sure, resolution]
 
   # The outcome the bindings route on, and what the land policy would have done.
   # The engine defines the `asks` property of the result, so the output format leaves it out.

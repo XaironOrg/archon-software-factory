@@ -52,9 +52,11 @@ const waits = stage === 'stage-host' && outcome === 'waiting' && change ? checks
 const handsOn = ['built', 'built_for_host', 'built_for_land', 'approve', 'return', 'replan', 'ready'].includes(outcome) || waits.length > 0;
 const summary = String(last.summary || last.stop || '');
 
-// An ask as the engine takes it. One with no recommendation carries the reason in the
-// recommendation's place (`option: null`), and the engine shows it there.
-const ask = (question: unknown, context: unknown[], option: string, why: unknown) => ({
+type Ask = { question: string; context: string; recommendation: { option: string | null; why: string } | null; artifacts: unknown[] };
+// An ask this script writes, in the form the stage's agent writes one (`asks: true`). One with
+// no recommendation carries the reason in the recommendation's place (`option: null`), and the
+// engine shows it there.
+const ask = (question: unknown, context: unknown[], option: string, why: unknown): Ask => ({
   question: String(question ?? ''),
   context: context.map(part => String(part ?? '').trim()).filter(Boolean).join('\n\n'),
   recommendation: option
@@ -62,54 +64,36 @@ const ask = (question: unknown, context: unknown[], option: string, why: unknown
     : { option: null, why: String(why ?? '').trim() || 'the stage gave no reason.' },
   artifacts: [],
 });
-// The option ids every delivery stage declares. An ask a check, the builder or the host
-// wrote has options in its own words, which are kept in the context: one that names one of
-// these ids is that route, and any other is something the builder carries out, so it is a
-// `send-back`. The engine refuses a recommendation that names no declared option.
-const routes = ['send-back', 'replan', 'take-as-is', 'drop', 'reshape'];
-const own = (written: any) => {
-  const offered = (written.options ?? []).map((o: any) => `- ${String(o.id ?? '')}: ${String(o.does ?? '')}${o.cost ? ` (cost: ${String(o.cost)})` : ''}`);
-  const wanted = String(written.recommendation?.option ?? '').trim();
-  const why = String(written.recommendation?.why ?? '');
-  return ask(
-    written.question,
-    [
-      written.from ? `${written.context ?? ''} (Left by: ${written.from}.)` : written.context,
-      offered.length ? `The stage offered these, in its own words; say which in your answer:\n${offered.join('\n')}` : '',
-    ],
-    routes.includes(wanted) ? wanted : 'send-back',
-    wanted && !routes.includes(wanted) ? `The stage recommends "${wanted}". ${why}` : why,
-  );
-};
+const recommended = (a: Ask) => `Recommended: ${a.recommendation?.option ?? 'none'}. ${a.recommendation?.why ?? ''}`;
 // One ask per run. An answer's option decides what starts, and a set whose answers chose
 // different options starts nothing (the engine starts an option's binding only when every
 // answered ask chose it). So the stage's questions go to the operator as one ask, each
 // with its context and recommendation, and one answer picks the route for the change.
-const asOne = (all: ReturnType<typeof ask>[]) => {
+const asOne = (all: Ask[]): Ask[] => {
   if (all.length < 2) return all;
-  const options = [...new Set(all.map(a => a.recommendation.option))];
+  const options = [...new Set(all.map(a => a.recommendation?.option ?? null))];
   const agreed = options.length === 1 && options[0] ? options[0] : '';
-  return [ask(
+  return [{ ...ask(
     `${stage} left ${all.length} questions. Choose one route for the change, and say in your answer what you decide on each.`,
     all.map((a, i) => [
       `Question ${i + 1}: ${a.question}`,
       a.context,
-      `Recommended: ${a.recommendation.option ?? 'none'}. ${a.recommendation.why}`,
+      recommended(a),
     ].filter(Boolean).join('\n\n')),
     agreed,
     agreed
-      ? all.map(a => a.recommendation.why).filter(Boolean).join(' ')
+      ? all.map(a => a.recommendation?.why).filter(Boolean).join(' ')
       : `the questions recommend different routes (${options.map(o => o ?? 'none').join(', ')}), so the answer has to pick one.`,
-  )];
+  ), artifacts: all.flatMap(a => a.artifacts) }];
 };
 // Rounds used up: the question, its context and the recommendation are the `exhausted`
 // node's judgment. It names a declared option by schema, or `none`.
 const judged = parse('exhausted');
 const left = judged?.ask;
-const asks = left
+const asks: Ask[] = left
   ? [ask(left.question, [`Round ${round}: the rounds this item is allowed without an operator are used up.`, left.context, judged.same_kind],
       left.recommendation?.option === 'none' ? '' : String(left.recommendation?.option ?? ''), left.recommendation?.why)]
-  : handsOn ? [] : asOne((last.asks ?? []).map(own));
+  : handsOn ? [] : asOne(last.asks ?? []);
 // An ending that hands nothing on stops the item, so it always tells an operator.
 if (!handsOn && asks.length === 0) {
   asks.push(ask(
@@ -125,10 +109,10 @@ if (!handsOn && asks.length === 0) {
 
 // What the builder reads beside the operator's answer when the answer sends the change
 // back: the answer carries only the question, the words and the option chosen, so the
-// ask's context, recommendation and the options the stage offered in its own words go here.
+// ask's context, with the choices it names, and its recommendation go here.
 const asked = asks.length ? [
   '## What this stage asked the operator',
-  ...asks.map(a => [`**${a.question}**`, a.context, `Recommended: ${a.recommendation.option ?? 'none'}. ${a.recommendation.why}`].filter(Boolean).join('\n\n')),
+  ...asks.map(a => [`**${a.question}**`, a.context, recommended(a)].filter(Boolean).join('\n\n')),
   'The operator\'s answer is among the decisions you were given. Carry it out.',
 ].join('\n\n') : '';
 const count = (name: string, unit: string, value: number) => ({ name, unit, subject: change || null, kind: 'count', value });

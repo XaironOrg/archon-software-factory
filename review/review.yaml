@@ -34,6 +34,7 @@ nodes:
     # transient failures, and not an unknown failure, which is how Claude and Codex report a
     # reply cut off at the output limit.
     retry: { max_attempts: 2, on_error: schema_unmet }
+    asks: true
     output_format:
       type: object
       additionalProperties: false
@@ -82,33 +83,6 @@ nodes:
           type: array
           items: { type: string }
           description: 'Each thing you ran or read to decide, and what it showed.'
-        asks:
-          type: array
-          description: 'Each decision that belongs to a maintainer. Empty when there is none.'
-          items:
-            type: object
-            additionalProperties: false
-            properties:
-              question: { type: string }
-              context: { type: string }
-              options:
-                type: array
-                items:
-                  type: object
-                  additionalProperties: false
-                  properties:
-                    id: { type: string, description: 'kebab-case, one token, such as keep-the-flag. The answer names it.' }
-                    does: { type: string }
-                    cost: { type: string }
-                  required: [id, does, cost]
-              recommendation:
-                type: object
-                additionalProperties: false
-                properties:
-                  option: { type: string, description: 'The id of the option you would take. It is one of the options above.' }
-                  why: { type: string, description: 'Why that one. If you are not sure, say what would change your mind.' }
-                required: [option, why]
-            required: [question, context, options, recommendation]
         reaches: { type: string, description: 'Which callers and other ways in reach what this change adds or alters, and what you saw there. Trial from 2026-11-16.' }
         nearest_case: { type: string, description: 'The nearest case the item did not name, and what the change does in it. Trial from 2026-11-16.' }
         least_sure:
@@ -123,4 +97,4 @@ nodes:
           description: 'Each thing a maintainer would expect you to have run or read that you did not, and why: a suite, a platform, a check the project requires before a change is proposed. Empty when there is none.'
         notes: { type: string, description: 'Anything worth saying that has no field here: doubts, things noticed.' }
         for_next: { type: string, description: 'Anything the engineer who fixes what you returned, or the maintainer who lands it needs from you that has no field here. Write it to them.' }
-      required: [outcome, summary, item_lines, findings, noticed, checked, reaches, nearest_case, least_sure, safety_net, not_checked, asks, notes, for_next]
+      required: [outcome, summary, item_lines, findings, noticed, checked, reaches, nearest_case, least_sure, safety_net, not_checked, notes, for_next]
