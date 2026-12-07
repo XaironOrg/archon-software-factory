@@ -53,7 +53,7 @@ evals/replay/replay.sh ~/.archon/archon.db <stage-check run id> <project checkou
   --config "$PWD/.pack/models/recommended.yaml"
 ```
 
-The result holds the fresh review and two verdicts: `fresh` on that review, and `recorded` on the review the round really had. The second holds everything but the verdict still. Nothing scores them: say before the run which defect must be named, or which must not, then read the findings. A fresh review does not find the same things each time, so run a case twice, and once on the old pack when it misses something. `review/results/2026-12-07-rare-inputs-check-rounds.md` is an example.
+The result holds the fresh review and two verdicts: `fresh` on that review, and `recorded` on the review the round really had. The second holds everything but the verdict still. Nothing scores them: say before the run which defect must be named, or which must not, then read the findings. Replays are not deterministic: the same round can come back with other findings, so run a case twice, and once on the old pack when it misses something. `review/results/2026-12-07-rare-inputs-check-rounds.md` is an example.
 
 The install's records hold real work, so keep the output where you would keep those.
 

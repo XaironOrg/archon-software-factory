@@ -27,7 +27,13 @@ export ARCHON_HOME=$OUT/home; mkdir -p "$ARCHON_HOME"
 args=(--input "base=$BASE"); [ -z "$POLICY" ] || args+=(--input "review_policy=$POLICY")
 for f in item answers plan returned_before builder_reply earlier_rounds sizes; do [ ! -s "$OUT/$f.md" ] || args+=(--input-file "$f=$OUT/$f.md"); done
 for f in review tests product; do args+=(--input-file "recorded_$f=$OUT/live-$f.json"); done
-# A dry run takes no --no-worktree.
-case " $* " in *" --dry-run "*) ;; *) args+=(--no-worktree) ;; esac
-archon workflow run eval-round --workflow-source "$PACK" "${args[@]}" "$@" --json </dev/null > "$OUT/result.json" 2> "$OUT/run.log" || { tail -5 "$OUT/run.log" "$OUT/result.json"; exit 1; }
+run() { archon workflow run eval-round --workflow-source "$PACK" "${args[@]}" "$@" </dev/null 2> "$OUT/run.log"; }
+case " $* " in
+  *" --dry-run "*) run "$@" --json > "$OUT/result.json" || { tail -5 "$OUT/run.log" "$OUT/result.json"; exit 1; } ;;
+  *)
+    run --no-worktree "$@" > "$OUT/run.out" || { tail -5 "$OUT/run.log" "$OUT/run.out"; exit 1; }
+    # The scratch home holds this one run.
+    ID=$(archon workflow runs --all --json | python3 -I -c 'import json,sys; [run] = json.load(sys.stdin)["runs"]; print(run["id"])')
+    archon workflow result "$ID" --project-of "$ID" --json | python3 -I -c 'import json,sys; json.dump(json.load(sys.stdin)["result"]["value"], sys.stdout, indent=1)' > "$OUT/result.json" ;;
+esac
 echo "$OUT/result.json"
