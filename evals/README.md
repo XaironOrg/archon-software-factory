@@ -13,6 +13,7 @@ A set's `results/` folder holds its past runs: when, on which models and pack co
 | `admit/` | Whether an item may start without an operator (shadow) | By hand, as `backtest-2026-11-16.md` describes |
 | `drain/` | The drain picks what the maintainers then ordered | `bun evals/drain/backtest.ts`; see its README |
 | `models/` | Replays past check rounds on other models | `evals/models/bench.sh`; see the script's header |
+| `rounds/` | What the judging agents cost per round on an install, and how often their output was refused | `bun evals/rounds/rounds.ts <archon.db> <from>`; see its README |
 | `overrules/` | Every time an operator did something other than what a stage returned | Not run; read, and added to |
 
 `build/` and `landgate/` hold policies written for measurements, and `graph/` a one-off script; they have no cases of their own.
