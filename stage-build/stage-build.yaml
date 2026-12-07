@@ -65,7 +65,7 @@ display:
         - { title: Write or fix the change, text: "Writes or fixes the change, in the session it had", icon: pencil, kind: agent, covers: [build__build] }
     - label: Hand off
       cards:
-        - { title: Count the round, text: "Counts the build rounds, and sends it back to Plan when they are used up", icon: ruler, kind: script, covers: [limit] }
+        - { title: Rounds left, text: "Reads whether the item may still go back to Plan by itself", icon: ruler, kind: script, covers: [limit] }
         - { title: Hand off, text: Says whether the change goes to the checks or back to CI, icon: send, kind: script, covers: [end] }
   results: { change: /change }
   replaces:
@@ -93,19 +93,17 @@ nodes:
   # A builder that ends `replan` sends the item back to planning by itself, once on an item
   # (the limit of the `replan-after-build` binding). After that it ends in an ask.
   - id: limit
-    display: { label: Counts the round }
+    display: { label: Reads the rounds left }
     depends_on: [build]
     runtime: bun
     script: limit
     with:
-      stage: stage-build
       last: $build.output
     output_format:
       type: object
       properties:
-        round: { type: integer }
         state: { type: string, enum: [open, used_up] }
-      required: [round, state]
+      required: [state]
 
   # The engine defines the `asks` property of the result, so the output format leaves it out.
   - id: end
@@ -122,6 +120,7 @@ nodes:
       limit: $limit.output
       checked: ""     # host stage only
       exhausted: ""   # check and host stages only
+      earlier_rounds: ""   # check and host stages only
     output_format:
       type: object
       properties:

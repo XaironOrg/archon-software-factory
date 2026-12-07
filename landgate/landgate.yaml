@@ -25,6 +25,13 @@ inputs:
   answers:
     default: "None."
     description: Decisions an operator already made on this item.
+  earlier_gates:
+    history_of: landgate
+    description: Every earlier run of this gate on the item, oldest first, with its result, its asks and their answers.
+  catchups:
+    history_of: catchup
+    reset_on: stage-check
+    description: Every catch-up since the change was last checked, oldest first. Its result's `compared` says whether the change itself differs from what was approved.
 
 # The options every ask of this stage offers. The id an operator chooses decides what starts
 # next: the pack's asks-settled bindings name them.

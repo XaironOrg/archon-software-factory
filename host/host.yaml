@@ -23,6 +23,9 @@ inputs:
   builder_reply:
     default: "Nothing."
     description: What the builder says it did about what was returned.
+  earlier_rounds:
+    default: "[]"
+    description: Every earlier reading of the host for this change since the item was last planned, oldest first, with its result, its asks and their answers.
 
 returns: { node: host, outcome: outcome }
 

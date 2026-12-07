@@ -10,6 +10,10 @@ What the last round's checks returned, merged:
 
 $rounds.output
 
+What each earlier round of this stage returned since the item was last planned, oldest first, with the asks it left and what an operator answered:
+
+$INPUTS.earlier_rounds
+
 Read `$PACK_DIR/.shared/ask.md` first: it says what we expect in an ask.
 
 Leave one ask. Its question is what should happen to this change now. Its context says, in a few plain sentences, what is still open and how serious it is, so the operator can decide without opening the run. Offer the options that really apply here, each with what it costs:
@@ -23,8 +27,8 @@ Leave one ask. Its question is what should happen to this change now. Its contex
 
 When the latest decision on this item is a `one-more-round` from this stage, the round the operator granted did not settle it, because only a real defect returns the change after one. Say so in the first sentence of the context, name the defect, and recommend another round only when you can say why it would settle what that one did not.
 
-Recommend one. When you have no basis to choose, recommend none: the operator then sees that the ask has no recommendation, which is better than a guess. Say why you cannot choose and what you would need to know to choose: the operator reads that in place of a recommendation. A finding that comes back in the same kind twice is the strongest signal you have of what is wrong; how large its fix is decides what it calls for. When one small fix closes the kind, that is one more round, not a replan. You are given only the last round's result above, so read the earlier rounds before you recommend: `archon workflow runs --item-of $WORKFLOW_ID` lists this item's runs, and `archon workflow get <run id> --json --verbose` holds what each earlier round of this stage returned and what an operator answered. Say what kind of finding each round returned, whether a kind came back, and what an operator already decided on it. When a kind came back, the fix to recommend is its cause in one place, not the next instance: say in your why which one owner should hold the rule, such as one function every such path goes through or one type that holds it, whatever option you recommend.
+Recommend one. When you have no basis to choose, recommend none: the operator then sees that the ask has no recommendation, which is better than a guess. Say why you cannot choose and what you would need to know to choose: the operator reads that in place of a recommendation. A finding that comes back in the same kind twice is the strongest signal you have of what is wrong; how large its fix is decides what it calls for. When one small fix closes the kind, that is one more round, not a replan. Read the earlier rounds before you recommend. Say what kind of finding each round returned, whether a kind came back, and what an operator already decided on it. When a kind came back, the fix to recommend is its cause in one place, not the next instance: say in your why which one owner should hold the rule, such as one function every such path goes through or one type that holds it, whatever option you recommend.
 
-Look also at how the change's size moved. Each run on the item records the commit it ended at, as `resultCommit` in that list with `--json`, and `git diff --shortstat <base>...<commit>` gives the size at each, where the base is `git merge-base` of the change and the branch it is proposed against. Say in the context how it moved and after which return. A change that grew a lot after a return, and is returned for what it grew, points to removing what was added rather than another round of adding.
+Look also at how the change's size moved. Each run on the item records the commit it ended at, as `resultCommit` in `archon workflow runs --item-of $WORKFLOW_ID --json`, and `git diff --shortstat <base>...<commit>` gives the size at each, where the base is `git merge-base` of the change and the branch it is proposed against. Say in the context how it moved and after which return. A change that grew a lot after a return, and is returned for what it grew, points to removing what was added rather than another round of adding.
 
 Last, read `$PACK_DIR/.shared/last-round.md` and answer it in `last_round`. It is recorded only: it changes nothing in your ask.

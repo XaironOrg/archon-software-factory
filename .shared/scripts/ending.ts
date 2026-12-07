@@ -10,7 +10,8 @@
 // returns the change (in the build stage: what the builder was given, `null` on a first
 // build), to which an ending with an ask adds the ask; `next`, build stage only, the stage that looks at the change after this build;
 // `checked`, host stage only, what the last check run on the item ended with; `limit`, the
-// `limit` node's round and whether the start this ending needs is used up; `exhausted`,
+// `limit` node's word on whether the start this ending needs is used up; `earlier_rounds`,
+// check and host stages, the stage's earlier runs on the item since it was last planned; `exhausted`,
 // check and host stages, what the `exhausted` node judged when the rounds are used up,
 // with its `last_round` shadow, passed on as `last_round` and the `sf.last_round_would_narrow` metric.
 // A host stage that ends `waiting` leaves a wait on the change's checks at the head the
@@ -27,9 +28,11 @@ const returned = given === 'null' ? '' : given;
 // the forge when a run on the item ends, however it was merged (by the land stage, by hand,
 // or with `gh pr merge`). Recording again replaces it.
 if (stage === 'stage-build' && change) recordChange(change);
-const { round, state } = parse('limit') ?? {};
+// Which run of the stage on the item this is since it was last planned, for the report, the
+// rounds-used-up ask and the round metrics.
+const round = (parse('earlier_rounds') ?? []).length + 1;
 // The binding this ending would start has no starts left on the item, so it ends in an ask.
-const usedUp = state === 'used_up';
+const usedUp = parse('limit')?.state === 'used_up';
 
 // A build names the stage that reads the change next, which the build agent does not know.
 const outcome = usedUp ? 'ask'

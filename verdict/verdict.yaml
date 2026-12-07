@@ -21,6 +21,9 @@ inputs:
   sizes:
     default: "Not measured: this change was checked on no item."
     description: The change's size at the end of each delivery run on the item since it was last planned, as the engine recorded it.
+  earlier_rounds:
+    default: "None. This is the first time this change is checked."
+    description: What earlier rounds of these checks on this change returned. A list of the check stage's runs, or for a change someone else proposed, the factory's report from those rounds.
   review_policy:
     default: ""
     description: The pack setting of the same name, declared here so a workflow that includes this stage can pass it through.

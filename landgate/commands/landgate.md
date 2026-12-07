@@ -20,7 +20,11 @@ Decisions an operator already made on this item, oldest first; where two disagre
 
 $INPUTS.answers
 
-You are given only the last result. Read the item's history before you decide: `archon workflow runs --item-of $WORKFLOW_ID` lists this item's runs, and `archon workflow get <run id> --json --verbose` holds what each returned, the asks it left and what an operator answered. Look for what was already decided and what came back before: a ruling an operator made holds here too, and a question already answered is not asked again.
+What this gate said on the item before, oldest first, with the asks it left and what an operator answered (`[]` when this is the first time):
+
+$INPUTS.earlier_gates
+
+Read it before you decide. Look for what was already decided and what came back before: a ruling an operator made holds here too, and a question already answered is not asked again.
 
 The project's land policy says which changes may land without an ask. Read it at `$INPUTS.land_policy`, when one is named there. A project that names none has not allowed anything to land by itself: then `policy` is `none` and the answer is an ask. When it names one, go through every line of it, and list in `failed` each line that does not hold for this change or that you cannot establish, by the name the policy gives that line, with one sentence on why. The change may land without an ask only when every line holds and `failed` is empty; the factory derives that from your list, so write no separate verdict.
 
@@ -34,7 +38,11 @@ Find the other facts yourself, on the host and in the change, and do not take th
 
 Other changes may be waiting to land on the same branch. Where the host lists them, look at the open changes proposed against it that are not drafts and touch files this one touches. When landing this one would stop another from merging, or another landing first would stop this one, say which in your `why`, and in the ask's context when you ask, with the order you would land them in. The larger or older change goes first: bringing a small change up to date costs less than a second round on a large one. One order for the same changes, not one per gate: when another of them already waits to land with an order proposed (`archon workflow attention --json` lists the open asks with their context), use that order and say so. Propose a different one only for a reason it missed, and name that reason, so the operator sees one order or a disagreement with its cause, never two orders side by side.
 
-When the item's history has a catch-up since the change was last checked, one that found the change itself differs from what was approved, the merge with the landing branch wrote code that no review read. Its result names the commits before and after and the files that differ (`compared`). Compare what the change itself adds and removes in those files, against the landing branch, before and after, and fill `resolution`: whether the difference is new logic (not only tests, docs, lockfiles, formatting or code taken over unchanged from the landing branch), and which files. This is recorded and nothing acts on it yet: keep it out of the ask, and out of what you decide.
+The catch-ups since the change was last checked, oldest first (`[]` when there was none):
+
+$INPUTS.catchups
+
+When one of them found that the change itself differs from what was approved, the merge with the landing branch wrote code that no review read. Its result names the commits before and after and the files that differ (`compared`). Compare what the change itself adds and removes in those files, against the landing branch, before and after, and fill `resolution`: whether the difference is new logic (not only tests, docs, lockfiles, formatting or code taken over unchanged from the landing branch), and which files. This is recorded and nothing acts on it yet: keep it out of the ask, and out of what you decide.
 
 Change nothing: not the checkout, not the host.
 
