@@ -138,7 +138,8 @@ these, suggest how to improve it; edit it only when the person agrees.
 ## Pause and resume
 
 `archon hold set` stops every new start on the install, not only the factory's. Running
-stages finish, and orders, labels and answers are still recorded. `archon hold lift`
+stages finish, and orders, labels and answers are still recorded. A failed run's resume
+is refused too (`install_held`): lift the hold before you resume anything. `archon hold lift`
 starts what was kept. Set it before a pack or Archon update, when the machine is needed,
 or when spend must stop. Nothing lifts it on a timer, so say who must lift it.
 

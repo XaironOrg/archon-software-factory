@@ -42,7 +42,8 @@ change proposed; that plans and builds it a second time.
 - **Its last stage failed, or was killed.** Resume it in place: `archon workflow resume <run-id>`.
   It keeps the run's id, inputs, source, configuration and checkout, skips the nodes that
   completed, and runs the rest; a run where no node completed runs again from its first node.
-  When a resume is refused (its checkout is gone, or it was cancelled), start it again from
+  Under `archon hold set` the resume is refused (`install_held`): lift the hold first.
+  When a resume is refused because its checkout is gone, or it was cancelled, start it again from
   its own record instead: `archon workflow run --supersedes <run-id>`, with no workflow name.
   Never start a stage by hand with `archon workflow run <stage> --item <key>` and nothing
   else: that run has none of the inputs the binding passes. Then read the item again and
