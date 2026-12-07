@@ -40,8 +40,8 @@ display:
         - { title: Drop or reshape, text: "Closes the change you dropped or reshaped, keeps its branch, and says why on it", icon: git-pull-request, kind: script, covers: [close] }
     - label: Say why
       cards:
-        - { title: Write the comment, text: "Writes what was decided, why, and what has to happen before work starts again", icon: message-square, kind: agent, covers: [explain] }
-        - { title: End the item, text: Puts the comment on the issue and ends the item, icon: check, kind: script, covers: [end] }
+        - { title: Say why, text: "Says on the issue what was decided, why, and what has to happen before work starts again", icon: message-square, kind: agent, covers: [say__explain] }
+        - { title: End the item, text: Ends the item with the reason, icon: check, kind: script, covers: [end] }
 
 nodes:
   - id: close
@@ -100,45 +100,31 @@ nodes:
         why: { type: string }
       required: [outcome, change, branch, why]
 
-  - id: explain
-    display: { label: Writes why work stopped }
+  - id: say
+    include: say-why
     depends_on: [close]
     when: "$close.output.outcome == 'dropped' || $close.output.outcome == 'reshape'"
-    command: explain
-    model: ['@reporter', medium]
-    mutates_checkout: false
-    output_format:
-      type: object
-      additionalProperties: false
-      properties:
-        comment: { type: string, description: 'The comment for the issue, in markdown.' }
-        reason: { type: string, description: 'The decision and why, in one short sentence. It is the reason the item ends with.' }
-      required: [comment, reason]
+    with:
+      decided: $close.output
+      answers: $INPUTS.answers
+      asked: $INPUTS.asked
+      ordered: $INPUTS.ordered
 
   # The comment first, the end after it: an item whose issue does not say why is not ended.
-  # The forge keeps one comment per marker, so a second run replaces it.
   - id: end
-    display: { label: Says why on the issue and ends the item }
-    depends_on: [close, explain]
+    display: { label: Ends the item }
+    depends_on: [close, say]
     trigger_rule: none_failed_min_one_success
     runtime: bun
     mutates_checkout: false
     with:
       closed: $close.output
-      said: { from: $explain.output, if_skipped: null }
-      ordered: $INPUTS.ordered
+      said: { from: $say.output, if_skipped: null }
     script: |
-      import { emit, forge, input, refuse } from 'archon:script';
+      import { emit, input } from 'archon:script';
       const closed = JSON.parse(input('closed'));
       const said = JSON.parse(input('said') || 'null');
-      const ref = JSON.parse(input('ordered') || 'null')?.issue ?? null;
-      const marker = '<!-- software-factory:closed -->';
-      try {
-        if (said && ref) forge('workitem.comment.upsert', { subject: { kind: 'issue', ref }, marker, body: `${marker}\n\n${said.comment.trim()}` });
-        emit({ outcome: closed.outcome, change: closed.change, why: said?.reason ?? closed.why });
-      } catch (error) {
-        refuse(`The comment could not be written on ${ref.repo.path}#${ref.number}, so the item is not ended: ${error instanceof Error ? error.message : String(error)}`);
-      }
+      emit({ outcome: closed.outcome, change: closed.change, why: said?.reason ?? closed.why });
     output_format:
       type: object
       properties:
@@ -146,17 +132,3 @@ nodes:
         change: { type: string }
         why: { type: string }
       required: [outcome, change, why]
-
-  # The item has ended: the issue it was ordered from no longer shows it as in work.
-  - id: unmark
-    display: { label: Takes the in-work label off the issue }
-    depends_on: [end]
-    when: "$end.output.outcome == 'dropped' || $end.output.outcome == 'reshape'"
-    runtime: bun
-    mutates_checkout: false
-    script: mark
-    with:
-      mode: end
-      ordered_by: ""   # start only
-      ordered: $INPUTS.ordered
-      label: $INPUTS.in_work_label

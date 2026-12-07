@@ -2,9 +2,9 @@
 
 An operator decided that this item is not built now. Write the one comment that says so on the issue it was ordered from. You judge nothing and change nothing: the decision is made.
 
-What was decided, and what became of the proposed change (`dropped`: the work is given up; `reshape`: the item has to be shaped again first; `branch` is the branch that was kept):
+What was decided, and what became of the proposed change when there was one (`dropped`: the work is given up; `reshape`: the item has to be shaped again first; `branch` is the branch that was kept):
 
-$close.output
+$INPUTS.decided
 
 The operator's answers. The latest one is the decision:
 

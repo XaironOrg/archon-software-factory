@@ -14,11 +14,11 @@ Read both with `archon workflow runs --item <key>`.
 | triage `build`, `narrow` | The link stage starts. |
 | link `place` | Plan starts; it never leaves asks (an item placed with a decision open ends `waiting`). `split`: the split starts again, on an item whose split waited on another item. |
 | link `waiting` | Nothing until what it waits on ends; then the link stage runs again by itself. See below. An open ask means what it waits on will not land. |
-| link `fold` | An ask is open: it overlaps another item. `dropped`: the item ended. `none`: nothing changed. |
+| link `fold` | An ask is open: it overlaps another item. `dropped`: the item ended, and a comment on its issue says why. `none`: nothing changed. |
 | triage `split` | The split starts. |
 | triage, any other judgment | An ask is open, with the judgment, its reason and, for `shape`, the open questions. `build` starts the link stage, `split` the split stage, `drop` and `reshape` the close step; an answer in the person's own words starts triage again with it. |
 | split `whole` / `whole_ask` / `split` / `waiting` | The link stage, then plan / nothing until its asks are answered / each member that starts now is ordered as its own item / nothing until what it waits on ends or its asks are answered. |
-| plan `planned` | Build starts; it never leaves asks. `ask`: an ask is open. `stop`: nothing; the result says why. `dropped`: the item ended, on an operator's answer. |
+| plan `planned` | Build starts; it never leaves asks. `ask`: an ask is open. `stop`: nothing; the result says why. `dropped`: the item ended on an operator's answer, and a comment on its issue says why. |
 | stage-build `built` / `built_for_host` / `built_for_land` | The checks / the host round / the catch-up stage. `replan`: plan starts with what the builder said (once on an item; after that it asks). `ask`: an ask is open. |
 | stage-check `approve` / `return` | The host round / the builder. `replan`: plan starts with what the checks said (once on an item; after that it asks). `ask`: an ask is open. |
 | stage-host `ready` / `return` | The land gate / the builder, then the host again. `ask`: an ask is open. |
@@ -69,8 +69,8 @@ split, or what its order states. `archon workflow runs --item <key>` shows the l
 last link run's result has the keys in `waits_on`.
 
 When one of those items lands, the link stage runs again on the waiting item and plan
-starts. When it ends without landing (dropped, judged as not to be built, split, stopped
-in planning), the link stage leaves an ask: `wait`, `start-anyway` or `drop`. With no
+starts. When it ends without landing (dropped, sent back to shaping, judged as not to be
+built, split, stopped in planning), the link stage leaves an ask: `wait`, `start-anyway` or `drop`. With no
 recommendation it is the person's call, unless they told you how to rule on it.
 
 Nothing tells a waiting item that what it waits on only sits: an unanswered ask, an issue

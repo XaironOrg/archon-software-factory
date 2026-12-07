@@ -49,6 +49,9 @@ display:
     - label: Plan
       cards:
         - { title: Plan, text: Works out how to build the item and writes the plan down, icon: clipboard-list, kind: agent, covers: [plan] }
+    - label: Say why
+      cards:
+        - { title: Say why, text: "When you dropped the item, says on its issue what was decided and why", icon: message-square, kind: agent, covers: [say__explain] }
 
 nodes:
   - id: plan
@@ -101,16 +104,15 @@ nodes:
         notes: { type: string, description: 'Anything worth saying that has no field here: caveats, doubts, things noticed.' }
         for_next: { type: string, description: 'Anything the engineer who builds this needs from you that has no field here. Write it to them.' }
       required: [outcome, options, recommend, why, plan, proves, reaches, carried_by, owners, disappears, not_doing, stop, notes, for_next]
-  # The item has ended: the issue it was ordered from no longer shows it as in work.
-  - id: unmark
-    display: { label: Takes the in-work label off the issue }
+
+  # An operator dropped the item: its issue says why. The run ends the item only when it
+  # completes, so after the comment is written.
+  - id: say
+    include: say-why
     depends_on: [plan]
     when: "$plan.output.outcome == 'dropped'"
-    runtime: bun
-    mutates_checkout: false
-    script: mark
     with:
-      mode: end
-      ordered_by: ""   # start only
+      decided: $plan.output
+      answers: $INPUTS.answers
+      asked: $INPUTS.earlier
       ordered: $INPUTS.ordered
-      label: $INPUTS.in_work_label

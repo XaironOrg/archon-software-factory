@@ -336,7 +336,7 @@ Except for plan and split, a stage's options are declared in its workflow (`retu
 | `fix` | On an ask of the check after a merge: the check runs again and orders its work order as a new item, `<key>-fix-<n>`, linked to the landed one. `dismiss` leaves it. |
 | `take-as-is` | After a build or check ask: the host round, on the change as it is. After a host ask: the land gate. |
 | `land` | The land stage, which merges the change when it still merges and its checks are green. |
-| `drop` | The close step: the change is closed without merging, with your answer written on it. A comment on the issue says what was decided and why, and the item ends. The issue stays open. On a link ask there is no change yet: the link stage ends `dropped`. A plan's ask has options the planner wrote, so no fixed one starts the close step: say in your answer that the item is to be dropped, and the plan stage ends `dropped`, which ends the item. |
+| `drop` | The close step: the change is closed without merging, with your answer written on it. A comment on the issue says what was decided and why, and the item ends. The issue stays open. On a link ask there is no change yet: the link stage writes the comment and ends `dropped`. A plan's ask has options the planner wrote, so no fixed one starts the close step: say in your answer that the item is to be dropped, and the plan stage writes the comment and ends `dropped`, which ends the item. |
 | `wait` | The link stage, which ends `waiting` again. The item goes on when what it waits on lands. |
 | `start-anyway` | The link stage, which ends the item's links to what it waited on and ends `place`, so plan starts. On an ask about two items that overlap, the item is planned as it is. |
 | `reshape` | The close step: the change is closed without merging, its branch kept, with your answer written on it. A comment on the issue says what was decided, why, and what has to happen before work starts again, and the item ends. The issue stays open. Shape it and order it again; the next build starts a new change. |
@@ -875,7 +875,7 @@ After triage judges that an item should be built, the link stage decides whether
 | `split` | The split again: the item's last split ended `waiting`, and what it waited on is settled. |
 | `waiting` | Nothing now. The item holds a `depends_on` link to each item in the result's `waits_on`, and the link stage starts again when one of them ends. |
 | `fold` | Nothing. The item overlaps another or is a part of one; the ask says which, and the answer starts the link stage again. |
-| `dropped` | Nothing. An operator dropped the item on a link ask. |
+| `dropped` | Nothing. An operator dropped the item on a link ask; a comment on its issue says why. |
 | `none` | Nothing. It was started for an item that ended, and this item was not waiting on it. |
 
 An item waits when it cannot be built before another item has landed: it uses what the other adds, or changes what the other replaces. An item that would only be better after another does not wait. The link stage waits on:
