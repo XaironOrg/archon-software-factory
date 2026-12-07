@@ -228,18 +228,18 @@ The command needs the project's base branch, the branch changes land on. It read
 
 The command prints what it wrote in four groups. Act on each:
 
-- **Run-ended bindings** and **asks-settled bindings**: register every one. The command prints an `archon trigger add '<file>'` line for each, close to a hundred of them. Run those lines, or register them in one go: every generated file except the two fire-only files and the two event files.
+- **Run-ended bindings** and **asks-settled bindings**: register every one. The command prints an `archon trigger add '<file>'` line for each, close to a hundred of them. Run those lines, or register them in one go: every generated file except the two fire-only files and the four event files.
 
   ```bash
   p="$HOME/.archon/bindings/<owner>/<name>/dynamous-community.archon-software-factory-<owner>-<name>-"
-  for f in "$p"*.json; do s="${f#"$p"}"; case "${s%-*}" in order|drain|order-on-label|inspect-on-label) ;; *) archon trigger add "$f" ;; esac; done
+  for f in "$p"*.json; do s="${f#"$p"}"; case "${s%-*}" in order|drain|order-on-label|inspect-on-label|stage-host-after-checks|catchup-after-checks) ;; *) archon trigger add "$f" ;; esac; done
   ```
 
-  Each file is named `<pack>-<owner>-<name>-<binding>-<digest>.json`. The loop takes the binding part of each name and skips the four that are exactly `order`, `drain`, `order-on-label` and `inspect-on-label`; every other file is registered. In PowerShell, run the printed `archon trigger add` lines instead.
+  Each file is named `<pack>-<owner>-<name>-<binding>-<digest>.json`. The loop takes the binding part of each name and skips the six that are exactly `order`, `drain`, `order-on-label`, `inspect-on-label`, `stage-host-after-checks` and `catchup-after-checks`; every other file is registered. In PowerShell, run the printed `archon trigger add` lines instead.
 
   Registering all of them can take several minutes. It is done when the loop returns; `archon trigger check` then lists them. A file is active as soon as it is added.
 - **Fire-only bindings**: two files, the order file (`...-order-<digest>.json`) and the drain file (`...-drain-<digest>.json`). Do not add them. You fire the order file by hand in step 5, and the drain file when you [drain the backlog](#drain-the-backlog).
-- **Event bindings**: two files, `...-order-on-label-<digest>.json` and `...-inspect-on-label-<digest>.json`. Do not add them with `archon trigger add`. Leave them unless you set up [label intake](#label-intake-a-label-is-a-work-order), which says what each is for. The command's own output tells you to add it to a sources file and start a server; that is the label intake setup, and nothing else needs it.
+- **Event bindings**: four files. Do not add them with `archon trigger add`: it takes the file, and `archon trigger check` then fails. They go into a sources file, which two setups below describe. `...-order-on-label-<digest>.json` and `...-inspect-on-label-<digest>.json` are for [label intake](#label-intake-a-label-is-a-work-order); leave them unless you set that up. `...-stage-host-after-checks-<digest>.json` and `...-catchup-after-checks-<digest>.json` are for [CI waits](#ci-waits), which a project with CI needs.
 
 Then check everything that is registered:
 
