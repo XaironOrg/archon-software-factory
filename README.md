@@ -165,7 +165,7 @@ Then check the plugin and its credential for what the pack's stages call. Save t
   "operations": [
     "actor.self", "workitem.view", "workitem.comments", "workitem.comment.upsert", "workitem.create", "workitem.close",
     "workitem.assignee.add", "workitem.label.add", "workitem.label.remove",
-    "pr.view", "pr.reviews", "pr.threads", "pr.review.submit", "pr.merge-state", "pr.merge", "pr.close",
+    "pr.view", "pr.head", "pr.reviews", "pr.threads", "pr.review.submit", "pr.merge-state", "pr.merge", "pr.close",
     "checks.state", "checks.logs", "checks.commit", "attachment.put"
   ]
 }
@@ -733,7 +733,7 @@ One item ordered by hand with `"part_of": "<larger key>"` is recorded as part of
 <summary><b>Review someone else's pull request</b></summary>
 <a name="review-someone-elses-pull-request"></a>
 
-`inspect` reads a pull request's own description as the item, runs the review and the test check on the proposed commit, and posts the same kind of report with findings on their lines. It changes nothing in the pull request. Run it from the project's checkout:
+`inspect` reads a pull request's own description as the item, runs the review and the test check on the proposed commit, and posts the same kind of report with findings on their lines. It changes nothing in the pull request. It asks the forge for the pull request's head (`pr.head`), which the GitHub forge plugin has from the release after v0.18.0; with an older plugin the run fails and says to update it. Run it from the project's checkout:
 
 ```bash
 archon workflow run dynamous-community/archon-software-factory:inspect --input change=https://github.com/<owner>/<name>/pull/45
