@@ -66,8 +66,9 @@ nodes:
               evidence: { type: string, description: 'What you ran or read, and what it showed.' }
               evidence_kind: { type: string, enum: [ran, read] }
               cost_to_leave: { type: string }
+              met_in: { type: string, description: 'For a fault in behaviour, as the review policy describes them: where its case occurs, by path, command or quote; both places of a seam; or the severe harm you saw. When you looked and found none of these, it is a note, not a finding. Empty for any other finding.' }
               if_wrong: { type: string, description: 'What you would expect to see if this finding is wrong, for example the same fault on the base commit, and whether you looked.' }
-            required: [what, where, disagrees_with, evidence, evidence_kind, cost_to_leave, if_wrong]
+            required: [what, where, disagrees_with, evidence, evidence_kind, cost_to_leave, met_in, if_wrong]
         noticed:
           type: array
           description: 'Things wrong or odd that this change did not cause. Each is a report for the project, not a finding against the change.'
@@ -84,7 +85,7 @@ nodes:
           items: { type: string }
           description: 'Each thing you ran or read to decide, and what it showed.'
         reaches: { type: string, description: 'Which callers and other ways in reach what this change adds or alters, and what you saw there. Trial from 2026-11-16.' }
-        nearest_case: { type: string, description: 'The nearest case the item did not name, and what the change does in it. Trial from 2026-11-16.' }
+        nearest_case: { type: string, description: 'The nearest case the item did not name, and what the change does in it. Empty when something was returned before. Trial from 2026-11-16.' }
         least_sure:
           type: string
           description: 'The part of this change you are least sure of, and what you did about it. Answer it on an approve too.'
