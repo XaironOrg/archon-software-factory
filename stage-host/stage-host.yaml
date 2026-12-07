@@ -78,6 +78,7 @@ display:
     - label: Round ends
       cards:
         - { title: Rounds left, text: Reads whether the rounds allowed are used up, icon: ruler, kind: script, covers: [limit] }
+        - { title: Sizes, text: Reads the change's size at each delivery run since it was last planned, icon: ruler, kind: script, covers: [sizes] }
         - { title: Rounds ran out, text: Asks you when the allowed rounds are used up, icon: circle-alert, kind: agent, covers: [exhausted] }
         - { title: Hand on, text: "Hands the change on to the land gate, back to the builder or to you", icon: send, kind: script, covers: [end] }
         - { title: Report, text: Writes the factory's report on the pull request, icon: message-square, kind: agent, covers: [report__report] }
@@ -86,8 +87,7 @@ display:
   results: { change: /change }
 
 nodes:
-  # The host read. Its id is `rounds` because the exhausted prompt, used below
-  # unchanged, reads what was returned as `$rounds.output`.
+  # The host read.
   - id: rounds
     include: host
     with:
@@ -114,57 +114,32 @@ nodes:
         state: { type: string, enum: [open, used_up] }
       required: [state]
 
+  # The change's size at the end of each delivery run since the item was last planned, as
+  # the engine recorded it, for the exhausted ask.
+  - id: sizes
+    display: { label: Reads the change's sizes }
+    depends_on: [limit]
+    when: "$limit.output.state == 'used_up'"
+    runtime: bun
+    mutates_checkout: false
+    script: sizes
+
   # The rounds this item is allowed are used up and the change is still returned. One more
   # round is not automatic: an agent reads what is left and recommends what to do, with
-  # the prompt in commands/exhausted.md (a copy of the check stage's, because
-  # a command resolves only from its own workflow; it reads `$rounds.output`, which is why
-  # the node above has that id). The options are the stage's: the recommendation names one.
+  # the prompt it shares with the check stage, .shared/commands/exhausted.md. The options are
+  # the stage's: the recommendation names one.
   - id: exhausted
     display: { label: Rounds ran out }
-    depends_on: [limit]
+    depends_on: [limit, sizes]
     when: "$limit.output.state == 'used_up'"
     command: exhausted
     model: ['@judge', medium]
     mutates_checkout: false
     retry: { max_attempts: 2, on_error: schema_unmet }
-    output_format:
-      type: object
-      additionalProperties: false
-      properties:
-        # One object, not a list: a list let the judgment return no ask at all, and the
-        # operator then got a question with no recommendation.
-        ask:
-          type: object
-          description: 'The one decision: what should happen to this change now.'
-          additionalProperties: false
-          properties:
-            question: { type: string }
-            context: { type: string }
-            recommendation:
-              type: object
-              additionalProperties: false
-              properties:
-                option:
-                  type: string
-                  enum: [one-more-round, take-as-is, replan, drop, reshape, none]
-                  description: 'What you would do, by the id of one of the options this stage declares, which the ask offers. none when you have no basis to choose: the ask then carries no recommendation, and your why says what stops you. When you would split the change, recommend replan and say so.'
-                why: { type: string, description: 'Why that one. If you are not sure, say what would change your mind. With none: why you cannot choose, and what you would need to know to choose. The operator reads it in place of a recommendation.' }
-              required: [option, why]
-          required: [question, context, recommendation]
-        same_kind: { type: string, description: 'Whether what is left is the same kind of finding the earlier round returned, and how you know. Say so plainly when you cannot tell.' }
-        # Shadow, since 2026-11-30: whether one narrowed round would have settled what is
-        # left without asking. Recorded by the end node; nothing acts on it and the ask does
-        # not show it. The criteria are in .shared/last-round.md.
-        last_round:
-          type: object
-          additionalProperties: false
-          properties:
-            would: { type: string, enum: [narrowed-round, ask] }
-            narrowed_to: { type: string, description: 'With narrowed-round: every finding left, the fix for each, and that nothing else is touched. Empty with ask.' }
-            lines: { type: integer, description: 'Lines you expect the narrowed fix to add and remove, together. 0 with ask.' }
-            why: { type: string }
-          required: [would, narrowed_to, lines, why]
-      required: [ask, same_kind, last_round]
+    with:
+      last: $rounds.output
+      sizes: $sizes.output
+    output_format: exhausted
 
   - id: end
     display: { label: Hands the change on }
