@@ -28,6 +28,7 @@
     "landed": "landed/landed.yaml",
     "landgate": "landgate/landgate.yaml",
     "close": "close/close.yaml",
+    "say-why": "say-why/say-why.yaml",
     "verdict": "verdict/verdict.yaml",
     "product": "product/product.yaml",
     "host": "host/host.yaml",
