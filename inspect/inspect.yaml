@@ -81,10 +81,13 @@ nodes:
       const refused = (why: string) => emit({ outcome: 'refused', change: '', item: '', head: '', head_ref: '', onto: '', returned: '', why });
       try {
         const ref = proposed();
-        if (!ref) {
+        const seen = ref && forge('pr.view', { selector: { kind: 'number', ref } });
+        if (!ref || !seen) {
           refused(`This is not a proposed change on a forge this install can read: ${change || number}`);
+        } else if (seen.pr.state !== 'open') {
+          // Read when the run starts, so a start that waited in a queue is covered too.
+          refused(`${seen.pr.url} is ${seen.pr.state}, so it is not reviewed.`);
         } else {
-          const seen = forge('pr.view', { selector: { kind: 'number', ref } });
           // The commit to review, and the ref the forge keeps at it, also for a fork.
           const head = forge('pr.head', { ref });
           const talk = forge('workitem.comments', { subject: { kind: 'pr', ref } });

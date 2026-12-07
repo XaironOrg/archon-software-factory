@@ -733,7 +733,7 @@ One item ordered by hand with `"part_of": "<larger key>"` is recorded as part of
 <summary><b>Review someone else's pull request</b></summary>
 <a name="review-someone-elses-pull-request"></a>
 
-`inspect` reads a pull request's own description as the item, runs the review and the test check on the proposed commit, and posts the same kind of report with findings on their lines. It changes nothing in the pull request. It asks the forge for the pull request's head (`pr.head`), which the GitHub forge plugin has from the release after v0.18.0; with an older plugin the run fails and says to update it. Run it from the project's checkout:
+`inspect` reads a pull request's own description as the item, runs the review and the test check on the proposed commit, and posts the same kind of report with findings on their lines. It changes nothing in the pull request. A pull request that is merged or closed when the run starts is not reviewed: the run ends with no verdict and no report, and its `read` step says why. It asks the forge for the pull request's head (`pr.head`), which the GitHub forge plugin has from the release after v0.18.0; with an older plugin the run fails and says to update it. Run it from the project's checkout:
 
 ```bash
 archon workflow run dynamous-community/archon-software-factory:inspect --input change=https://github.com/<owner>/<name>/pull/45
