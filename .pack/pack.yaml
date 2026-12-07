@@ -126,7 +126,7 @@ inputs:
     default: ""
     description: >-
       The name of a label the order stage adds to the issue an item was ordered
-      from while the item is in work, removed when the item lands or is dropped.
+      from while the item is in work, removed when the item lands, is dropped or goes back to shaping.
       The label must already exist in the repository. Empty adds none.
   member_issues:
     type: enum
@@ -470,6 +470,7 @@ bindings:
       option: [drop, reshape]
     inputs:
       answers: { answers: true }
+      asked: { result: "" }
   split-after-triage:
     workflow: split
     resource: split
@@ -933,7 +934,7 @@ bindings:
       discoveries: { result: /noticed }
   # A work order whose members are all done. The order-done stage starts on every item a
   # member is part of, each time a member ends in a way that can finish it: its change
-  # landed, the close step dropped it, or it was dropped while it waited or on its plan's ask. The engine does
+  # landed, the close step dropped it or sent it back to shaping, or it was dropped while it waited or on its plan's ask. The engine does
   # not count the members: the stage reads the work order's state from its item, does
   # nothing while a member is open, and reports once when none is. It observes the item,
   # so a run that finds a member open shows nowhere. A member ended by hand
@@ -956,7 +957,7 @@ bindings:
     overlap: queue
     run_ended:
       workflow: close
-      outcome: dropped
+      outcome: [dropped, reshape]
       linked: { kind: part_of, holder: to }
     inputs:
       member: { item: key }
@@ -1182,6 +1183,7 @@ bindings:
     inputs:
       change: { result: /change }
       answers: { answers: true }
+      asked: { result: "" }
   close-after-check-answers:
     workflow: close
     resource: close
@@ -1194,6 +1196,7 @@ bindings:
     inputs:
       change: { result: /change }
       answers: { answers: true }
+      asked: { result: "" }
   close-after-host-answers:
     workflow: close
     resource: close
@@ -1206,6 +1209,7 @@ bindings:
     inputs:
       change: { result: /change }
       answers: { answers: true }
+      asked: { result: "" }
   close-after-landgate-answers:
     workflow: close
     resource: close
@@ -1218,6 +1222,7 @@ bindings:
     inputs:
       change: { result: /change }
       answers: { answers: true }
+      asked: { result: "" }
   close-after-land-answers:
     workflow: close
     resource: close
@@ -1230,6 +1235,7 @@ bindings:
     inputs:
       change: { result: /change }
       answers: { answers: true }
+      asked: { result: "" }
 
   # The attend stage, since 2026-11-25: when a stage's run ends with asks, an agent records
   # the answer it would give to each, as advice for whoever answers. It answers nothing and starts nothing. Each binding
