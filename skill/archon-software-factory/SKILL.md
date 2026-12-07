@@ -118,7 +118,8 @@ these, suggest how to improve it; edit it only when the person agrees.
   seen starts nothing; remove it and add it again. Only issues are ordered by it.
 - **The label as a review.** With the `inspect-on-label` binding set up the same way, adding
   the label `factory-review` to a pull request someone else proposed starts `inspect` on
-  `pr-<number>`: it posts its report on the pull request and changes nothing in it.
+  `pr-<number>`: it posts its report on the pull request and changes nothing in it. One that is
+  merged or closed when the run starts is not reviewed.
 - **A backlog drain.** Fire the drain file with a new key, such as
   `--input key=drain-<date>`. It judges the open issues it has no judgment for, chooses what
   to take now, and records the list, asks (`approve`, `edit` with the changes in the answer,
