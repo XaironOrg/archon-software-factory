@@ -891,11 +891,13 @@ bindings:
       change: { input: change }
   # A land run that ends `stop` or `ask` leaves an ask with the same three options.
   # The landing branch moved after the combined tree was checked, so the merge node merged
-  # nothing: the land stage starts again and checks the tree on the new base.
-  land-after-land-moved:
-    workflow: land
-    resource: land
-    capacity: 1
+  # nothing. The engine refuses a binding that starts the workflow whose end fires it, so the
+  # change goes the short way back: catch-up finds it unchanged and green, and starts the land
+  # stage, which checks the tree on the new base.
+  catchup-after-land-moved:
+    workflow: catchup
+    resource: stage-host
+    capacity: 5
     overlap: queue
     run_ended:
       workflow: land
@@ -903,10 +905,8 @@ bindings:
       checkout: ended-run
     inputs:
       item: { input: item }
-      land_on: { input: land_on }
       answers: { item: answers }
-      change: { input: change }
-      noticed: { input: noticed }
+      change: { result: /change }
   land-after-land-answers:
     workflow: land
     resource: land

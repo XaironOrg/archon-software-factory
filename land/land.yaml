@@ -155,7 +155,7 @@ nodes:
 
   # On a host the agent decides and this merges: right before the merge it re-reads the
   # landing branch, and merges only onto the base the combined tree was checked on. A branch
-  # that moved ends `moved`, and `land-after-land-moved` starts the land stage again.
+  # that moved ends `moved`, and `catchup-after-land-moved` takes it the short way back to land.
   - id: merge
     display: { label: Merges onto the checked base }
     depends_on: [land, combined]

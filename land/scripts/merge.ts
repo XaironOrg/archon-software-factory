@@ -34,7 +34,7 @@ function land() {
     const now = line.split(/\s+/)[0] ?? '';
     if (now !== combined.base)
       return { outcome: 'moved', onto, base: combined.base, now, head, landed: '', onto_checked: false,
-        said: `The landing branch ${onto} moved from ${combined.base} to ${now || '(unread)'} after the combined tree was checked. Nothing was merged; the land stage starts again and checks the tree on the new base.` };
+        said: `The landing branch ${onto} moved from ${combined.base} to ${now || '(unread)'} after the combined tree was checked. Nothing was merged; it goes the short way back through catch-up, and the land stage checks the tree on the new base.` };
   }
   const where = forge('resolve', { remote: change, web: true });
   if (where.kind !== 'resolved' || where.subject?.kind !== 'pr') throw new Error(`merge: ${change} names no pull request on the forge`);

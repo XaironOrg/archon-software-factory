@@ -42,7 +42,7 @@ What must hold:
 - The head you read the checks at is the combined tree's `head`. When the change moved since, it is behind.
 - Change nothing on the host, and nothing in the checkout.
 
-When all of that holds, end `merge`, with `method` as the land policy says (`squash` unless it says otherwise). A script then re-reads the landing branch and merges the change pinned to `head`, only onto the base the combined tree was checked on; when the branch moved, nothing is merged and this stage runs again.
+When all of that holds, end `merge`, with `method` as the land policy says (`squash` unless it says otherwise). A script then re-reads the landing branch and merges the change pinned to `head`, only onto the base the combined tree was checked on; when the branch moved, nothing is merged and the change comes back here through catch-up.
 
 ## When the project has no host
 
