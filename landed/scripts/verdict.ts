@@ -11,7 +11,8 @@ const parse = (name: string) => { try { return JSON.parse(input(name) || 'null')
 // them unfinished asks instead of waiting again. Settled checks have no run left, so this is
 // a check that could not read them, not CI that is slow.
 const waitedBefore = parse('earlier')?.outcome === 'waiting';
-const waits = f.outcome === 'waiting' && !waitedBefore ? checksWait(input('change').trim(), 'merge') : [];
+const waited = f.outcome === 'waiting' && !waitedBefore ? checksWait(input('change').trim(), 'merge') : { waits: [], why: '' };
+const { waits } = waited;
 const needs = ['unclear', 'broken_before', 'not_landed'].includes(f.outcome) || (f.outcome === 'waiting' && waits.length === 0);
 const order = f.work_order || [f.why, ...(f.failures ?? []).map((x: any) => `${x.check}: ${x.what}`)].filter(Boolean).join('\n');
 const fix: { key: string }[] = [];
@@ -35,12 +36,13 @@ emit({
   waits,
   asks: needs ? [{
     question: f.outcome === 'waiting'
-      ? `After this change merged, its checks are still not finished: ${f.why} ${waitedBefore ? 'The check already waited for them once.' : 'The forge did not give the pull request and merge commit to wait on.'} Order a fix, or leave it?`
+      ? `After this change merged, its checks are still not finished: ${f.why} ${waitedBefore ? 'The check already waited for them once.' : 'There was nothing to wait on.'} Order a fix, or leave it?`
       : `After this change merged, the check reads "${f.outcome}": ${f.why} Order a fix, or leave it?`,
     context: [
       `Branch ${f.facts?.branch || '(unknown)'} at ${f.facts?.landed_at || '(not merged)'}. Checks: ${f.facts?.checks || '(not read)'}.`,
       failures ? `What failed:\n${failures}` : '',
       (f.candidates ?? []).length ? `Changes it may belong to: ${f.candidates.join(', ')}` : '',
+      waited.why,
       f.for_next,
     ].filter(Boolean).join('\n\n'),
     recommendation: f.would === 'fix_forward'

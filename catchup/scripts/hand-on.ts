@@ -8,10 +8,12 @@ const checks = parse('checks');
 const change = input('change').trim();
 const ready = same.same === true && checks?.checks === 'green' && checks?.merges === true;
 // Checks still running on an unchanged change: wait for them to settle on the pull
-// request's head. With no head to wait on, it goes the long way through the host round.
-const waits = same.same === true && checks?.checks === 'waiting' ? checksWait(change, 'head') : [];
+// request's head. With no head to wait on, it goes the long way through the host round, and
+// says why in its summary.
+const waited = same.same === true && checks?.checks === 'waiting' ? checksWait(change, 'head') : { waits: [], why: '' };
+const { waits } = waited;
 const why = same.same !== true ? `The change itself differs from what was approved: ${same.why ?? 'not compared'}`
-  : checks?.checks !== 'green' ? `The change is unchanged, but its checks are ${checks?.checks ?? 'unread'}. ${checks?.summary ?? ''}`
+  : checks?.checks !== 'green' ? `The change is unchanged, but its checks are ${checks?.checks ?? 'unread'}. ${checks?.summary ?? ''} ${waited.why}`.trim()
   : checks?.merges !== true ? 'The change is unchanged and green, but the host says it still does not merge.'
   : 'The lines the change adds and removes are the ones that were approved, and the checks are green at the new head.';
 emit({

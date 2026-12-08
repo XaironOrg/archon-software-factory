@@ -40,7 +40,8 @@ const outcome = usedUp ? 'ask'
   : stage === 'stage-build' && said === 'built' ? ({ host: 'built_for_host', land: 'built_for_land' }[input('next').trim()] ?? 'built')
   : said;
 // The wait a host stage that ends `waiting` leaves: the pull request's checks at its head.
-const waits = stage === 'stage-host' && outcome === 'waiting' ? checksWait(change, 'head') : [];
+const waited = stage === 'stage-host' && outcome === 'waiting' ? checksWait(change, 'head') : { waits: [], why: '' };
+const { waits } = waited;
 // An outcome that a binding hands on to the next stage leaves no ask. `waiting` hands on
 // only through its wait: with none, an operator is asked.
 const handsOn = ['built', 'built_for_host', 'built_for_land', 'approve', 'return', 'replan', 'ready'].includes(outcome) || waits.length > 0;
@@ -94,7 +95,7 @@ if (!handsOn && asks.length === 0) {
     'Work on this item stopped. What should happen to the change now?',
     [[`${stage} ended as ${usedUp ? said : outcome} and attached no question.`,
       usedUp ? 'That ending has started its next stage on this item as often as it may without an operator.' : '',
-      outcome === 'waiting' ? 'Its checks were still running, and the forge did not give the pull request and head commit to wait on.' : '',
+      outcome === 'waiting' ? `Its checks were still running, and there was nothing to wait on. ${waited.why}` : '',
       ...new Set([summary, String(last.stop ?? ''), String(last.for_next ?? '')])].filter(Boolean).join(' ')],
     '',
     'the stage left no question, so no judgment of the options exists.',
