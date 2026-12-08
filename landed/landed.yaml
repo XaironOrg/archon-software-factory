@@ -5,9 +5,10 @@ description: |
   policy. It merges, reverts and writes nothing itself. When the change broke the branch,
   the fix becomes an item of its own, `<key>-fix-<n>`, recorded as depending on this one,
   and a binding orders it. When it cannot tell, or the break is older, it leaves an ask;
-  its `fix` answer starts this check again, which orders the fix the same way. When the
-  checks at the merge commit are still running, it ends `waiting` and the engine starts it
-  again when they finish. `clear` and `none` are only recorded.
+  its `fix` answer starts this check again, which orders the fix the same way. The checks
+  that prove the merge are the newest finished ones on the landing branch at a commit that
+  contains it: the merge commit, or a later push when CI replaced the run there. When they
+  are still running, it ends `waiting` and the engine starts it again when they finish. `clear` and `none` are only recorded.
 
 model: ['@judge', medium]
 
@@ -27,10 +28,10 @@ inputs:
 # it as an item of its own through a binding: the landed item's merge is recorded, so the
 # engine never lists it as stopped and keeps its first merge, and a fix run on it would be
 # invisible when it stalled and its merge never recorded. `waiting` leaves a wait on the
-# checks at the merge commit, which `landed-after-checks` wakes when they settle, so no
+# checks at the commit `runs` chose, which `landed-after-checks` wakes when they settle, so no
 # agent sits polling CI. Every other outcome that needs an operator (unclear,
 # broken_before, not_landed, and `waiting` when there is nothing to wait on or the check
-# already waited once) leaves an ask, made by the `verdict` node, so it shows in
+# already waited at the same commit) leaves an ask, made by the `verdict` node, so it shows in
 # attention. `fix` starts this check again, which ends `fix`; `dismiss` leaves it.
 # `observes: true`: its runs act on an item without being steps of it, so they never
 # stop, end or move the item, and never hide a stop on it. It can still leave asks.
@@ -68,7 +69,7 @@ display:
   phases:
     - label: After the merge
       cards:
-        - { title: Is the branch still sound, text: "Reads the branch after the merge, waits for CI still running there, orders a fix when the change broke it, and asks you when it cannot tell", icon: shield-check, kind: agent, covers: [policy, landed, verdict] }
+        - { title: Is the branch still sound, text: "Reads the branch after the merge, waits for CI still running there, orders a fix when the change broke it, and asks you when it cannot tell", icon: shield-check, kind: agent, covers: [policy, runs, landed, verdict] }
 
 nodes:
   # The project's land policy as the branch the change landed on has it now, the branch the
@@ -83,9 +84,33 @@ nodes:
       change: $INPUTS.change
       onto: ""
 
+  # The checks on the landing branch that can prove the merge: at the merge commit and at
+  # the later commits that contain it, newest first. A run at the merge commit may be
+  # cancelled or replaced by a later push; a finished run at a later commit proves it too.
+  - id: runs
+    display: { label: Reads the checks on the landing branch since the merge }
+    runtime: bun
+    script: runs
+    mutates_checkout: false
+    with:
+      change: $INPUTS.change
+    output_format:
+      type: object
+      properties:
+        merged: { type: boolean }
+        branch: { type: string }
+        merge_commit: { type: string }
+        tip: { type: string, description: 'The landing branch as it was read.' }
+        commits: { type: array, description: 'Newest first, down to the newest commit whose checks all finished without a cancelled one, and always the merge commit.' }
+        proof: { type: string, description: 'That newest finished commit. Empty when none is listed.' }
+        wait_at: { type: string, description: 'Where a wait settles while checks still run. Empty when nothing newer than the proof is pending and CI has reported at the merge commit.' }
+        unlisted: { type: integer, description: 'Commits above the merge not read, past the newest fifteen.' }
+        note: { type: string }
+      required: [merged, branch, merge_commit, tip, commits, proof, wait_at, unlisted, note]
+
   - id: landed
     display: { label: Checks the branch after the merge }
-    depends_on: [policy]
+    depends_on: [policy, runs]
     command: landed
     mutates_checkout: false
     output_format:
@@ -102,12 +127,12 @@ nodes:
           properties:
             landed_at: { type: string, description: 'The commit the change landed as. Empty when it is not merged.' }
             branch: { type: string, description: 'The branch it landed on.' }
-            checks: { type: string, description: 'The state of the checks the policy names at that commit.' }
+            checks: { type: string, description: 'The state of the checks the policy names at the commit whose run you read (the merge commit or a later one), naming that commit.' }
             before: { type: string, description: 'The state of the same checks at the commit just before. Empty when you did not need it.' }
           required: [landed_at, branch, checks, before]
         failures:
           type: array
-          description: 'Each thing that failed at the landing commit. Empty when nothing did.'
+          description: 'Each thing that failed in the run you read. Empty when nothing did.'
           items:
             type: object
             additionalProperties: false
@@ -132,6 +157,7 @@ nodes:
     mutates_checkout: false
     with:
       found: $landed.output
+      runs: $runs.output
       earlier: $INPUTS.earlier
       change: $INPUTS.change
     script: verdict

@@ -1,17 +1,22 @@
 // Turns the check's finding into what the engine and the bindings act on. A fix is its own
 // item, `<key>-fix-<n>`, recorded as depending on this one: recording the link writes the
 // item, and `order-after-landed` orders each item `fix` lists. Checks still running at the
-// merge commit leave a wait on them, which `landed-after-checks` wakes when they settle. An
-// outcome that needs an operator becomes an ask, so it shows in attention.
+// commit `runs` chose on the landing branch leave a wait on them, which `landed-after-checks`
+// wakes when they settle. An outcome that needs an operator becomes an ask, so it shows in
+// attention.
 import { emit, input, item, linkItem } from 'archon:script';
 import { checksWait } from '../../.shared/checks-wait.ts';
 const f = JSON.parse(input('found'));
 const parse = (name: string) => { try { return JSON.parse(input(name) || 'null'); } catch { return null; } };
-// The bound on waiting: a check that already waited once for the checks and still reads
-// them unfinished asks instead of waiting again. Settled checks have no run left, so this is
-// a check that could not read them, not CI that is slow.
-const waitedBefore = parse('earlier')?.outcome === 'waiting';
-const waited = f.outcome === 'waiting' && !waitedBefore ? checksWait(input('change').trim(), 'merge') : { waits: [], why: '' };
+// Where to wait: the commit `runs` chose on the landing branch, never one the agent named.
+// The bound on waiting: a check that already waited at that same commit and still reads its
+// checks unfinished asks instead of waiting again. Settled checks have no run left, so this
+// is a check that could not read them, not CI that is slow. A wait at a later commit is
+// progress: the run it waited on was replaced by a newer push, which a new run proves.
+const waitAt = String(parse('runs')?.wait_at ?? '');
+const earlier = parse('earlier');
+const waitedBefore = earlier?.outcome === 'waiting' && (earlier?.waits ?? []).some((wait: { about?: string }) => wait.about === waitAt);
+const waited = f.outcome === 'waiting' && !waitedBefore ? checksWait(input('change').trim(), { revision: waitAt }) : { waits: [], why: '' };
 const { waits } = waited;
 const needs = ['unclear', 'broken_before', 'not_landed'].includes(f.outcome) || (f.outcome === 'waiting' && waits.length === 0);
 const order = f.work_order || [f.why, ...(f.failures ?? []).map((x: any) => `${x.check}: ${x.what}`)].filter(Boolean).join('\n');
@@ -36,7 +41,7 @@ emit({
   waits,
   asks: needs ? [{
     question: f.outcome === 'waiting'
-      ? `After this change merged, its checks are still not finished: ${f.why} ${waitedBefore ? 'The check already waited for them once.' : 'There was nothing to wait on.'} Order a fix, or leave it?`
+      ? `After this change merged, its checks are still not finished: ${f.why} ${waitedBefore ? `The check already waited for them once at ${waitAt}.` : 'There was nothing to wait on.'} Order a fix, or leave it?`
       : `After this change merged, the check reads "${f.outcome}": ${f.why} Order a fix, or leave it?`,
     context: [
       `Branch ${f.facts?.branch || '(unknown)'} at ${f.facts?.landed_at || '(not merged)'}. Checks: ${f.facts?.checks || '(not read)'}.`,
