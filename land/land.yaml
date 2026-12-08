@@ -178,6 +178,7 @@ nodes:
         landed: { type: string, description: 'The commit the change landed as. Empty unless landed.' }
         onto_checked: { type: boolean, description: 'Whether the landed commit''s parent is the checked base.' }
         branch_deleted: { type: boolean, description: 'Whether the change''s head branch was deleted after the merge.' }
+        refusal: { type: object, description: 'Only with stop, when the forge refused: its typed `kind` and the write''s `mutation` outcome (null when it gave none).' }
         said: { type: string }
       required: [outcome, onto, base, now, head, landed, onto_checked, branch_deleted, said]
 

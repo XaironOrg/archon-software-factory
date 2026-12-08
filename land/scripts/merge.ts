@@ -11,7 +11,7 @@
 // `decided`, the land agent's result, with the merge `method`.
 // Outcomes: `landed` (with the landed commit); `moved`, the landing branch moved past the
 // checked base and nothing was merged; `stop`, the forge refused or could not confirm the
-// merge, with what it said.
+// merge, with what it said and, for a refusal, its typed kind in `refusal`.
 //
 // After a merge the forge confirmed, the change's head branch is deleted, so merged branches
 // do not pile up on the host (the forge contract has no branch delete, so this is git). Only a
@@ -50,11 +50,14 @@ function land() {
     merged = forge('pr.merge', { ref, method, conditions: { head } });
   } catch (error) {
     // Never retried: past an unknown outcome the change may be merged, and an operator decides.
-    const what = error instanceof ForgeError ? `${error.mutation?.outcome ?? error.kind}: ${error.message}`
+    // The refusal's typed kind (`rate_limited`, `conflict`, ...) and the write's outcome, as
+    // fields, so whoever reads the stop sees why without reading the message.
+    const refusal = error instanceof ForgeError ? { kind: error.kind, mutation: error.mutation?.outcome ?? null } : null;
+    const what = refusal ? `${refusal.kind}${refusal.mutation ? `, ${refusal.mutation}` : ''}: ${error.message}`
       : error instanceof HostCommandError ? `no answer from the host, so it may be merged: ${error.message}` : null;
     if (what === null) throw error;
     return { outcome: 'stop', onto, base: combined.base ?? '', now: '', head, landed: '', onto_checked: false,
-      branch_deleted: false, said: `The forge did not confirm a merge (${what})` };
+      branch_deleted: false, ...(refusal ? { refusal } : {}), said: `The forge did not confirm a merge (${what})` };
   }
   const landed = merged?.landed?.commit ?? '';
   const parent = merged?.landed?.parents?.[0] ?? null;
