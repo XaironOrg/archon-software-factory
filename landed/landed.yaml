@@ -113,7 +113,7 @@ nodes:
       required: [outcome, would, why, facts, failures, candidates, work_order, for_next]
 
   - id: verdict
-    display: { label: Waits for CI, or asks you when the branch needs a decision }
+    display: { label: "Waits for CI, or asks you when the branch needs a decision" }
     depends_on: [landed]
     runtime: bun
     mutates_checkout: false
