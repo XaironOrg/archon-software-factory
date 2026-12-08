@@ -53,40 +53,39 @@ if (change) {
 }
 
 const facts = { onto, base, head, command };
-if (!command) {
-  emit({ result: 'skipped', ...facts, commit: '', lines: '', conflicts: [], removed: true });
-  process.exit(0);
-}
+emit(command ? check() : { result: 'skipped', ...facts, commit: '', lines: '', conflicts: [], removed: true });
 
-const tree = join(process.env.NODE_SCRATCH_DIR ?? '', `combined-${head.slice(0, 9)}`);
-if (!process.env.NODE_SCRATCH_DIR) throw new Error('combined: NODE_SCRATCH_DIR is not set');
-git(root, 'worktree', 'add', '-q', '--detach', tree, base);
-let result: { result: 'passed' | 'failed' | 'conflict'; commit: string; lines: string; conflicts: string[] };
-let removed = false;
-try {
-  const merged = spawnSync('git', ['-c', 'user.name=archon-land-check', '-c', 'user.email=land-check@localhost',
-    'merge', '-q', '--no-ff', '--no-edit', head], { cwd: tree, encoding: 'utf8' });
-  if (merged.status !== 0) {
-    const conflicts = spawnSync('git', ['diff', '--name-only', '--diff-filter=U'], { cwd: tree, encoding: 'utf8' })
-      .stdout.split('\n').filter(Boolean);
-    spawnSync('git', ['merge', '--abort'], { cwd: tree });
-    result = { result: 'conflict', commit: '', lines: tail(`${merged.stdout}\n${merged.stderr}`, 20), conflicts };
-  } else {
-    const commit = git(tree, 'rev-parse', 'HEAD');
-    const ran = spawnSync('bash', ['-c', command], {
-      cwd: tree,
-      encoding: 'utf8',
-      env: { ...process.env, LAND_BASE: base, LAND_HEAD: head },
-      maxBuffer: 64 * 1024 * 1024,
-      timeout: 30 * 60_000,
-    });
-    const output = `${ran.stdout ?? ''}\n${ran.stderr ?? ''}${ran.error ? `\n${ran.error.message}` : ''}`;
-    result = { result: ran.status === 0 ? 'passed' : 'failed', commit, lines: ran.status === 0 ? '' : tail(output, 80), conflicts: [] };
+function check() {
+  const tree = join(process.env.NODE_SCRATCH_DIR ?? '', `combined-${head.slice(0, 9)}`);
+  if (!process.env.NODE_SCRATCH_DIR) throw new Error('combined: NODE_SCRATCH_DIR is not set');
+  git(root, 'worktree', 'add', '-q', '--detach', tree, base);
+  let result: { result: 'passed' | 'failed' | 'conflict'; commit: string; lines: string; conflicts: string[] };
+  let removed = false;
+  try {
+    const merged = spawnSync('git', ['-c', 'user.name=archon-land-check', '-c', 'user.email=land-check@localhost',
+      'merge', '-q', '--no-ff', '--no-edit', head], { cwd: tree, encoding: 'utf8' });
+    if (merged.status !== 0) {
+      const conflicts = spawnSync('git', ['diff', '--name-only', '--diff-filter=U'], { cwd: tree, encoding: 'utf8' })
+        .stdout.split('\n').filter(Boolean);
+      spawnSync('git', ['merge', '--abort'], { cwd: tree });
+      result = { result: 'conflict', commit: '', lines: tail(`${merged.stdout}\n${merged.stderr}`, 20), conflicts };
+    } else {
+      const commit = git(tree, 'rev-parse', 'HEAD');
+      const ran = spawnSync('bash', ['-c', command], {
+        cwd: tree,
+        encoding: 'utf8',
+        env: { ...process.env, LAND_BASE: base, LAND_HEAD: head },
+        maxBuffer: 64 * 1024 * 1024,
+        timeout: 30 * 60_000,
+      });
+      const output = `${ran.stdout ?? ''}\n${ran.stderr ?? ''}${ran.error ? `\n${ran.error.message}` : ''}`;
+      result = { result: ran.status === 0 ? 'passed' : 'failed', commit, lines: ran.status === 0 ? '' : tail(output, 80), conflicts: [] };
+    }
+  } finally {
+    // Always removed, passed or not; `--force` because the command leaves untracked files
+    // (an install, build output). The engine would remove it with the node scratch anyway.
+    removed = spawnSync('git', ['worktree', 'remove', '--force', tree], { cwd: root }).status === 0;
+    if (!removed) console.error(`combined: could not remove the worktree ${tree}`);
   }
-} finally {
-  // Always removed, passed or not; `--force` because the command leaves untracked files
-  // (an install, build output). The engine would remove it with the node scratch anyway.
-  removed = spawnSync('git', ['worktree', 'remove', '--force', tree], { cwd: root }).status === 0;
-  if (!removed) console.error(`combined: could not remove the worktree ${tree}`);
+  return { ...facts, ...result, removed };
 }
-emit({ ...facts, ...result, removed });
