@@ -12,7 +12,13 @@
 // Outcomes: `landed` (with the landed commit); `moved`, the landing branch moved past the
 // checked base and nothing was merged; `stop`, the forge refused or could not confirm the
 // merge, with what it said.
-import { execFileSync } from 'node:child_process';
+//
+// After a merge the forge confirmed, the change's head branch is deleted, so merged branches
+// do not pile up on the host (the forge contract has no branch delete, so this is git). Only a
+// branch in the same repository, never the landing branch, and only while it still points at
+// the merged head: the push carries that as its lease. A delete that fails is said in the
+// result and never fails the landing. A change closed without merging keeps its branch.
+import { execFileSync, spawnSync } from 'node:child_process';
 import { emit, forge, ForgeError, HostCommandError, input } from 'archon:script';
 
 const parse = (name: string) => { try { return JSON.parse(input(name) || 'null'); } catch { return null; } };
@@ -33,26 +39,43 @@ function land() {
     const line = execFileSync('git', ['ls-remote', 'origin', `refs/heads/${onto}`], { encoding: 'utf8' }).trim();
     const now = line.split(/\s+/)[0] ?? '';
     if (now !== combined.base)
-      return { outcome: 'moved', onto, base: combined.base, now, head, landed: '', onto_checked: false,
+      return { outcome: 'moved', onto, base: combined.base, now, head, landed: '', onto_checked: false, branch_deleted: false,
         said: `The landing branch ${onto} moved from ${combined.base} to ${now || '(unread)'} after the combined tree was checked. Nothing was merged; it goes the short way back through catch-up, and the land stage checks the tree on the new base.` };
   }
   const where = forge('resolve', { remote: change, web: true });
   if (where.kind !== 'resolved' || where.subject?.kind !== 'pr') throw new Error(`merge: ${change} names no pull request on the forge`);
   const ref = { repo: where.repo, number: where.subject.number };
+  let merged;
   try {
-    const merged = forge('pr.merge', { ref, method, conditions: { head } });
-    const landed = merged?.landed?.commit ?? '';
-    const parent = merged?.landed?.parents?.[0] ?? null;
-    return { outcome: 'landed', onto, base: combined.base ?? '', now: parent ?? '', head, landed, onto_checked: checked && parent === combined.base,
-      said: checked && parent !== null && parent !== combined.base
-        ? `Merged as ${landed}, but onto ${parent}, not the checked base ${combined.base}: the landing branch moved in the moment between the last read and the merge. The check after the merge reads the branch.`
-        : `Merged as ${landed}${checked ? ` onto the checked base ${combined.base}` : ''}.` };
+    merged = forge('pr.merge', { ref, method, conditions: { head } });
   } catch (error) {
     // Never retried: past an unknown outcome the change may be merged, and an operator decides.
     const what = error instanceof ForgeError ? `${error.mutation?.outcome ?? error.kind}: ${error.message}`
       : error instanceof HostCommandError ? `no answer from the host, so it may be merged: ${error.message}` : null;
     if (what === null) throw error;
     return { outcome: 'stop', onto, base: combined.base ?? '', now: '', head, landed: '', onto_checked: false,
-      said: `The forge did not confirm a merge (${what})` };
+      branch_deleted: false, said: `The forge did not confirm a merge (${what})` };
   }
+  const landed = merged?.landed?.commit ?? '';
+  const parent = merged?.landed?.parents?.[0] ?? null;
+  const cleanup = deleteHeadBranch(merged?.pr, ref.repo);
+  return { outcome: 'landed', onto, base: combined.base ?? '', now: parent ?? '', head, landed, onto_checked: checked && parent === combined.base,
+    branch_deleted: cleanup.deleted,
+    said: [checked && parent !== null && parent !== combined.base
+      ? `Merged as ${landed}, but onto ${parent}, not the checked base ${combined.base}: the landing branch moved in the moment between the last read and the merge. The check after the merge reads the branch.`
+      : `Merged as ${landed}${checked ? ` onto the checked base ${combined.base}` : ''}.`, cleanup.said].filter(Boolean).join(' ') };
+}
+
+type Repo = { host: string; path: string };
+function deleteHeadBranch(pr: { head?: string; head_repo?: Repo | null } | undefined, repo: Repo) {
+  const branch = String(pr?.head ?? '');
+  const same = pr?.head_repo != null && pr.head_repo.host.toLowerCase() === repo.host.toLowerCase()
+    && pr.head_repo.path.toLowerCase() === repo.path.toLowerCase();
+  if (!branch || !same) return { deleted: false, said: '' };
+  if (branch === onto) return { deleted: false, said: `Its branch ${branch} is the landing branch, so it stays.` };
+  const pushed = spawnSync('git', ['push', '--quiet', `--force-with-lease=refs/heads/${branch}:${head}`, 'origin', `:refs/heads/${branch}`],
+    { encoding: 'utf8', timeout: 60_000 });
+  if (pushed.status === 0) return { deleted: true, said: `Its branch ${branch} was deleted.` };
+  const why = `${pushed.stderr ?? ''}${pushed.error ? ` ${pushed.error.message}` : ''}`.trim().split('\n').slice(-2).join(' ');
+  return { deleted: false, said: `Its branch ${branch} was not deleted (${why || `git exited ${pushed.status}`}); delete it by hand when it is no longer needed.` };
 }
