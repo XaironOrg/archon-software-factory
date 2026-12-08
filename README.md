@@ -619,7 +619,7 @@ It needs a forge plugin as new as your Archon (`archon plugin update coleam00/Ar
 <summary><b>CI waits: the factory waits for checks without an agent</b></summary>
 <a name="ci-waits"></a>
 
-**What it does.** When the host round or the catch-up stage finds a change's checks still running, it ends `waiting` with a wait on the pull request's checks at its head, and frees its agent and its slot. When those checks have all finished, the engine starts the same stage again, in the same checkout, and it reads them. The landed check does the same with the checks at the merge commit after a merge; when they still read unfinished after it waited once, it asks you. No agent sits polling CI.
+**What it does.** When the host round or the catch-up stage finds a change's checks still running, it ends `waiting` with a wait on the pull request's checks at its head, and frees its agent and its slot. When those checks have all finished, the engine starts the same stage again, in the same checkout, and it reads them. A pull request that conflicts with the branch it targets gets no checks on GitHub, so the host round does not wait on it: when the forge says the change no longer merges, the round returns it to its builder to be brought up to date. The landed check does the same with the checks at the merge commit after a merge; when they still read unfinished after it waited once, it asks you. No agent sits polling CI.
 
 **Default.** Needs setup. Without it, a waiting item is listed as `overdue_wait` in `archon workflow attention` after 90 minutes, and nothing reads it again: start the stage on the item by hand, or withdraw the wait with `archon workflow answer --withdraw wait:<run-id>`.
 
