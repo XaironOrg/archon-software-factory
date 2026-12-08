@@ -8,7 +8,10 @@
 // where the change is proposed; `delivered`, gate only, what the host round ended with; `land_gate`, gate only, the pack
 // setting of that name; `unchecked`, gate only, the commits on the head no approving check
 // read (unchecked.ts); `noticed`, land only, what the checks noticed, carried to the
-// discoveries drain that starts when the change has landed.
+// discoveries drain that starts when the change has landed; `merged`, land only, what the
+// merge node did when the agent decided to merge on a host, whose outcome then replaces the
+// agent's `merge`; `combined`, land only, the combined-tree check, so a change that is behind
+// because that check failed is told to fix what it showed.
 import { emit, input } from 'archon:script';
 const parse = (name: string) => { try { return JSON.parse(input(name) || 'null'); } catch { return null; } };
 const stage = input('stage').trim();
@@ -26,10 +29,14 @@ const would = gate ? (last.policy === 'named' && failed.length === 0 ? 'land' : 
 const failedText = last.policy !== 'named' ? 'no land policy is named'
   : failed.map(f => `${String(f.line ?? '').trim()}: ${String(f.why ?? '').trim()}`).join('; ');
 const shadow = gate && input('land_gate').trim() !== 'policy';
-const outcome = gate ? (shadow ? 'ask' : would) : String(last.outcome ?? '');
+const merged = gate ? null : parse('merged');
+const outcome = gate ? (shadow ? 'ask' : would) : String(merged?.outcome ?? last.outcome ?? '');
 // An outcome that a binding hands on to the next stage leaves no ask.
-const handsOn = ['land', 'landed', 'behind', 'returned'].includes(outcome);
-const summary = String(gate ? last.why ?? '' : last.summary || last.stop || '');
+const handsOn = ['land', 'landed', 'moved', 'behind', 'returned'].includes(outcome);
+const summary = [String(gate ? last.why ?? '' : last.summary || last.stop || ''), String(merged?.said ?? '')].filter(Boolean).join(' ');
+// Behind because the combined tree failed: the builder fixes what the check showed, not
+// only the conflicts.
+const combinedFailed = !gate && parse('combined')?.result === 'failed';
 const shadowed = !shadow ? ''
   : would === 'land' ? `Shadow: the land policy would have landed this without asking: every line holds. ${summary}`
   : `Shadow: the land policy would have asked, because: ${failedText || summary}`;
@@ -78,7 +85,7 @@ const asked = asks.length ? [
   ...asks.map(a => [`**${a.question}**`, a.context, recommended(a)].filter(Boolean).join('\n\n')),
   'The operator\'s answer is among the decisions you were given. Carry it out.',
 ].join('\n\n') : '';
-const said = [last.returned, last.stop, gate ? last.why : ''].map(text => String(text ?? '').trim()).filter(Boolean).join('\n\n');
+const said = [last.returned, last.stop, merged?.outcome === 'stop' ? merged.said : '', gate ? last.why : ''].map(text => String(text ?? '').trim()).filter(Boolean).join('\n\n');
 emit({
   ...last,
   outcome,
@@ -86,7 +93,11 @@ emit({
   summary,
   // What the builder gets when the change goes back: from the land stage, or from an
   // operator who answered `send-back`, whose answer the builder is given beside it.
-  returned: outcome === 'land' || outcome === 'landed' ? '' : outcome === 'behind' ? [
+  returned: outcome === 'land' || outcome === 'landed' || outcome === 'moved' ? '' : outcome === 'behind' && combinedFailed ? [
+    `The change is proposed at ${change}`,
+    `It was approved, but merged into its landing branch as it is now, the tree fails the project's combined-tree check:\n\n${said}`,
+    'Merge the landing branch into the change\'s branch, then fix what the check shows, and nothing more. Do not rebase and do not force-push. Commit and push it to where the change is proposed. The change then goes through the host round and the land gate again, because it changed.',
+  ].join('\n\n') : outcome === 'behind' ? [
     `The change is proposed at ${change}`,
     `It was approved and is sound, but its landing branch moved and it no longer merges:\n\n${said}`,
     'Merge the landing branch into the change\'s branch and resolve the conflicts. Change nothing else: what was approved is the change as it is, and anything more sends it through the host round and the land gate again. Do not rebase and do not force-push. Commit the merge and push it to where the change is proposed.',

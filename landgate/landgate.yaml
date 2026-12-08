@@ -162,6 +162,8 @@ nodes:
       land_gate: $INPUTS.land_gate
       unchecked: $unchecked.output
       noticed: ""   # land stage only
+      merged: ""    # land stage only
+      combined: ""  # land stage only
     output_format:
       type: object
       properties:

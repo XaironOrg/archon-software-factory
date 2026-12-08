@@ -890,6 +890,23 @@ bindings:
       item: { input: item }
       change: { input: change }
   # A land run that ends `stop` or `ask` leaves an ask with the same three options.
+  # The landing branch moved after the combined tree was checked, so the merge node merged
+  # nothing: the land stage starts again and checks the tree on the new base.
+  land-after-land-moved:
+    workflow: land
+    resource: land
+    capacity: 1
+    overlap: queue
+    run_ended:
+      workflow: land
+      outcome: moved
+      checkout: ended-run
+    inputs:
+      item: { input: item }
+      land_on: { input: land_on }
+      answers: { item: answers }
+      change: { input: change }
+      noticed: { input: noticed }
   land-after-land-answers:
     workflow: land
     resource: land
