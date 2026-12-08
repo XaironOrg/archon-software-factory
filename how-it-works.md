@@ -89,7 +89,7 @@ The host round reads what the project's own CI and the reviewers on the pull req
 
 - **Land gate.** Asks you before every merge, unless the project set `land_gate: policy`; then a change its land policy allows lands without asking.
 - **Land.** Merges the change into its landing branch: the project's base branch, or the branch its work order names.
-- **Landed check.** Looks at the branch after the landing, and starts a fix when the change broke it.
+- **Landed check.** Looks at the branch after the landing, waits for CI still running there, and starts a fix when the change broke it.
 - **Discoveries.** What the agents noticed along the way becomes new work.
 - **Close.** A change you dropped is closed with your reason; one you sent back to shaping is closed too, its branch kept. A comment on the issue says what was decided and what has to happen first, and the item ends until it is ordered again.
 - **Order done.** When the last member of a work order is done, the order is reported: each member and how it ended. An issue the order came from gets the report and is closed; a PRD stays open for its verdict. Members that landed together on a branch of their own are proposed against the base branch as one change, which goes to the land gate.

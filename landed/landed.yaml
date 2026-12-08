@@ -5,8 +5,9 @@ description: |
   policy. It merges, reverts and writes nothing itself. When the change broke the branch,
   the fix becomes an item of its own, `<key>-fix-<n>`, recorded as depending on this one,
   and a binding orders it. When it cannot tell, or the break is older, it leaves an ask;
-  its `fix` answer starts this check again, which orders the fix the same way. `clear`
-  and `none` are only recorded.
+  its `fix` answer starts this check again, which orders the fix the same way. When the
+  checks at the merge commit are still running, it ends `waiting` and the engine starts it
+  again when they finish. `clear` and `none` are only recorded.
 
 model: ['@judge', medium]
 
@@ -25,10 +26,12 @@ inputs:
 # The check after a merge. `broken_here`, and `fix` when an operator ordered the fix, order
 # it as an item of its own through a binding: the landed item's merge is recorded, so the
 # engine never lists it as stopped and keeps its first merge, and a fix run on it would be
-# invisible when it stalled and its merge never recorded. Every other outcome that needs an
-# operator (unclear, broken_before, not_landed, waiting) leaves an ask, made by the
-# `verdict` node, so it shows in attention. `fix` starts this check again, which ends
-# `fix`; `dismiss` leaves it.
+# invisible when it stalled and its merge never recorded. `waiting` leaves a wait on the
+# checks at the merge commit, which `landed-after-checks` wakes when they settle, so no
+# agent sits polling CI. Every other outcome that needs an operator (unclear,
+# broken_before, not_landed, and `waiting` when there is nothing to wait on or the check
+# already waited once) leaves an ask, made by the `verdict` node, so it shows in
+# attention. `fix` starts this check again, which ends `fix`; `dismiss` leaves it.
 # `observes: true`: its runs act on an item without being steps of it, so they never
 # stop, end or move the item, and never hide a stop on it. It can still leave asks.
 observes: true
@@ -36,6 +39,7 @@ returns:
   node: verdict
   outcome: outcome
   asks: asks
+  waits: waits
   summary: why
   options:
     - id: fix
@@ -60,11 +64,11 @@ display:
     none: { label: nothing to check }
     not_landed: { label: not merged }
     unclear: { label: unclear }
-    waiting: { label: waiting on CI }
+    waiting: { label: waiting on CI, story: "CI was still running at the merge commit; the check reads it again when it settles" }
   phases:
     - label: After the merge
       cards:
-        - { title: Is the branch still sound, text: "Reads the branch after the merge, orders a fix when the change broke it, and asks you when it cannot tell", icon: shield-check, kind: agent, covers: [landed, verdict] }
+        - { title: Is the branch still sound, text: "Reads the branch after the merge, waits for CI still running there, orders a fix when the change broke it, and asks you when it cannot tell", icon: shield-check, kind: agent, covers: [landed, verdict] }
 
 nodes:
   - id: landed
@@ -108,53 +112,16 @@ nodes:
         for_next: { type: string, description: 'Anything the operator who reads this needs from you that has no field here.' }
       required: [outcome, would, why, facts, failures, candidates, work_order, for_next]
 
-  # Turns an outcome that needs an operator into an ask, so it shows in attention. A fix is
-  # its own item, `<key>-fix-<n>`, recorded as depending on this one: recording the link
-  # writes the item, and `order-after-landed` orders each item `fix` lists.
   - id: verdict
-    display: { label: Asks you when the branch needs a decision }
+    display: { label: "Waits for CI, or asks you when the branch needs a decision" }
     depends_on: [landed]
     runtime: bun
     mutates_checkout: false
     with:
       found: $landed.output
-    script: |
-      import { emit, input, item, linkItem } from 'archon:script';
-      const f = JSON.parse(input('found'));
-      const needs = ['unclear', 'broken_before', 'not_landed', 'waiting'].includes(f.outcome);
-      const order = f.work_order || [f.why, ...(f.failures ?? []).map((x: any) => `${x.check}: ${x.what}`)].filter(Boolean).join('\n');
-      const fix: { key: string }[] = [];
-      // The fix lands where this change landed: the branch the engine records on this item.
-      const land_on = item()?.landing?.branch ?? '';
-      if ((f.outcome === 'broken_here' || f.outcome === 'fix') && order) {
-        const read = item();
-        const key = read?.item.key;
-        if (!key) throw new Error('landed: the run is on no item, so its fix cannot be linked to one');
-        const before = (read?.links ?? []).filter(link => link.kind === 'depends_on' && link.direction === 'incoming' && link.other.key.startsWith(`${key}-fix-`));
-        const fixKey = `${key}-fix-${before.length + 1}`;
-        linkItem({ kind: 'depends_on', from: fixKey });
-        fix.push({ key: fixKey });
-      }
-      const failures = (f.failures ?? []).map((x: any) => `- ${x.check}: ${x.what} (${x.whose})`).join('\n');
-      emit({
-        ...f,
-        work_order: order,
-        fix,
-        land_on,
-        asks: needs ? [{
-          question: `After this change merged, the check reads "${f.outcome}": ${f.why} Order a fix, or leave it?`,
-          context: [
-            `Branch ${f.facts?.branch || '(unknown)'} at ${f.facts?.landed_at || '(not merged)'}. Checks: ${f.facts?.checks || '(not read)'}.`,
-            failures ? `What failed:\n${failures}` : '',
-            (f.candidates ?? []).length ? `Changes it may belong to: ${f.candidates.join(', ')}` : '',
-            f.for_next,
-          ].filter(Boolean).join('\n\n'),
-          recommendation: f.would === 'fix_forward'
-            ? { option: 'fix', why: f.why }
-            : { option: null, why: `The check would ${f.would}; it has no basis to choose between fixing and leaving it.` },
-          artifacts: [],
-        }] : [],
-      });
+      earlier: $INPUTS.earlier
+      change: $INPUTS.change
+    script: verdict
     output_format:
       type: object
       properties:

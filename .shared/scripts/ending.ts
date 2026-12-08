@@ -16,7 +16,8 @@
 // with its `last_round` shadow, passed on as `last_round` and the `sf.last_round_would_narrow` metric.
 // A host stage that ends `waiting` leaves a wait on the change's checks at the head the
 // forge reports, which the `stage-host-after-checks` binding wakes when they settle.
-import { emit, forge, input, recordChange } from 'archon:script';
+import { emit, input, recordChange } from 'archon:script';
+import { checksWait } from '../checks-wait.ts';
 const parse = (name: string) => { try { return JSON.parse(input(name) || 'null'); } catch { return null; } };
 const stage = input('stage').trim();
 const last = parse('last') ?? {};
@@ -39,17 +40,8 @@ const outcome = usedUp ? 'ask'
   : stage === 'stage-build' && said === 'built' ? ({ host: 'built_for_host', land: 'built_for_land' }[input('next').trim()] ?? 'built')
   : said;
 // The wait a host stage that ends `waiting` leaves: the pull request's checks at its head.
-// Checks settle on a pull request, so the wait names it. Empty when the forge cannot say.
-const checksWait = () => {
-  try {
-    const where = forge('resolve', { remote: change, web: true });
-    if (where.kind !== 'resolved' || where.subject?.kind !== 'pr') return [];
-    const read = forge('pr.view', { selector: { kind: 'number', ref: { repo: where.repo, number: where.subject.number } } });
-    const head = read?.pr.head_revision;
-    return head ? [{ event: 'checks', about: head, subject: { kind: 'pr', number: where.subject.number }, within_minutes: 90 }] : [];
-  } catch { return []; }
-};
-const waits = stage === 'stage-host' && outcome === 'waiting' && change ? checksWait() : [];
+const waited = stage === 'stage-host' && outcome === 'waiting' ? checksWait(change, 'head') : { waits: [], why: '' };
+const { waits } = waited;
 // An outcome that a binding hands on to the next stage leaves no ask. `waiting` hands on
 // only through its wait: with none, an operator is asked.
 const handsOn = ['built', 'built_for_host', 'built_for_land', 'approve', 'return', 'replan', 'ready'].includes(outcome) || waits.length > 0;
@@ -103,7 +95,7 @@ if (!handsOn && asks.length === 0) {
     'Work on this item stopped. What should happen to the change now?',
     [[`${stage} ended as ${usedUp ? said : outcome} and attached no question.`,
       usedUp ? 'That ending has started its next stage on this item as often as it may without an operator.' : '',
-      outcome === 'waiting' ? 'Its checks were still running, and the forge did not give the pull request and head commit to wait on.' : '',
+      outcome === 'waiting' ? `Its checks were still running, and there was nothing to wait on. ${waited.why}` : '',
       ...new Set([summary, String(last.stop ?? ''), String(last.for_next ?? '')])].filter(Boolean).join(' ')],
     '',
     'the stage left no question, so no judgment of the options exists.',
