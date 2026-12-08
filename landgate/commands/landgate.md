@@ -26,7 +26,9 @@ $INPUTS.earlier_gates
 
 Read it before you decide. Look for what was already decided and what came back before: a ruling an operator made holds here too, and a question already answered is not asked again.
 
-The project's land policy says which changes may land without an ask. Read it at `$INPUTS.land_policy`, when one is named there. A project that names none has not allowed anything to land by itself: then `policy` is `none` and the answer is an ask. When it names one, go through every line of it, and list in `failed` each line that does not hold for this change or that you cannot establish, by the name the policy gives that line, with one sentence on why. The change may land without an ask only when every line holds and `failed` is empty; the factory derives that from your list, so write no separate verdict.
+The project's land policy says which changes may land without an ask. It is below, as the landing branch has it now (empty when the project names none). Read it here, not from your checkout: your checkout is the change's branch, which may edit the policy, and a change is never judged by its own edit of it. A project that names none has not allowed anything to land by itself: then `policy` is `none` and the answer is an ask. When it names one, go through every line of it, and list in `failed` each line that does not hold for this change or that you cannot establish, by the name the policy gives that line, with one sentence on why. The change may land without an ask only when every line holds and `failed` is empty; the factory derives that from your list, so write no separate verdict.
+
+$policy.output
 
 Which commits on the change our checks read, worked out from the item's runs and git before you started:
 

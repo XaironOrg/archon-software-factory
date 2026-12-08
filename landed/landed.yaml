@@ -68,11 +68,24 @@ display:
   phases:
     - label: After the merge
       cards:
-        - { title: Is the branch still sound, text: "Reads the branch after the merge, waits for CI still running there, orders a fix when the change broke it, and asks you when it cannot tell", icon: shield-check, kind: agent, covers: [landed, verdict] }
+        - { title: Is the branch still sound, text: "Reads the branch after the merge, waits for CI still running there, orders a fix when the change broke it, and asks you when it cannot tell", icon: shield-check, kind: agent, covers: [policy, landed, verdict] }
 
 nodes:
+  # The project's land policy as the branch the change landed on has it now, the branch the
+  # pull request targets, not as the change's own branch had it.
+  - id: policy
+    display: { label: Reads the land policy on the landing branch }
+    runtime: bun
+    script: policy
+    mutates_checkout: false
+    with:
+      path: $INPUTS.land_policy
+      change: $INPUTS.change
+      onto: ""
+
   - id: landed
     display: { label: Checks the branch after the merge }
+    depends_on: [policy]
     command: landed
     mutates_checkout: false
     output_format:

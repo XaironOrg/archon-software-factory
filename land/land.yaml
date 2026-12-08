@@ -78,7 +78,7 @@ display:
     - label: Merge
       cards:
         - { title: Landing branch, text: Finds the branch the change lands on, icon: git-branch, kind: script, covers: [onto] }
-        - { title: Check command, text: "Reads which command the land policy names for the combined tree", icon: book-open, kind: agent, covers: [command] }
+        - { title: Check command, text: "Reads which command the land policy names for the combined tree, from the policy as the landing branch has it now", icon: book-open, kind: agent, covers: [policy, command] }
         - { title: Combined tree, text: "Merges the change into the landing branch as it is now, in a throwaway worktree, and runs that command", icon: git-compare, kind: script, covers: [combined] }
         - { title: Merge, text: "Told \"land\" by the gate or by you, the factory merges the change", icon: git-merge, kind: agent, covers: [land] }
         - { title: Merge on the checked base, text: "Re-reads the landing branch and merges only onto the base the combined tree was checked on", icon: git-merge, kind: script, covers: [merge] }
@@ -93,8 +93,22 @@ nodes:
 
   # The command that checks the combined tree is named in the land policy, which is prose:
   # an agent reads it into one typed value, and the script below runs exactly that.
+  # The project's land policy as the landing branch has it now, not as this run's checkout
+  # (the change's branch) has it. The gate and the landed check read it the same way.
+  - id: policy
+    display: { label: Reads the land policy on the landing branch }
+    depends_on: [onto]
+    runtime: bun
+    script: policy
+    mutates_checkout: false
+    with:
+      path: $INPUTS.land_policy
+      change: $INPUTS.change
+      onto: $onto.output
+
   - id: command
     display: { label: Reads the combined-tree command }
+    depends_on: [policy]
     command: combined-command
     mutates_checkout: false
     output_format:
