@@ -993,12 +993,14 @@ archon plugin update dynamous-community/archon-software-factory
 archon pack bindings dynamous-community.archon-software-factory --repo github.com/<owner>/<name> --force
 ```
 
-Pass `--config` again if you used it. Then:
+Pass every option you wrote the bindings with again: `--config`, `--labellers`, and `--workflow-source`, `--host`, `--run-as` and `--cwd` if you used them. Without one, every file it shapes comes out different from the one registered, and the list no longer tells you what the update changed. Then:
 
 1. Run every `archon trigger add` line the command printed. A file with the same name replaces the one registered before.
 2. Remove what the pack no longer declares. A binding the update dropped leaves its old file in Archon's triggers directory (`~/.archon/triggers/`, or `triggers/` under `ARCHON_HOME`). Delete each file there that an earlier `pack bindings` run wrote for this repository and that is not in the list the command just printed. `archon trigger check` reports a leftover whose stage no longer exists.
-3. If you use label intake, replace the binding object in your sources file with the new `...-order-on-label-<digest>.json`.
+3. Put every event binding the command printed into your sources file again, replacing the object with the same `bindingId` and adding new ones: `...-order-on-label-`, `...-inspect-on-label-`, and the [CI waits](#ci-waits) wakes `...-stage-host-after-checks-`, `...-catchup-after-checks-` and `...-landed-after-checks-`. These are not registered with `archon trigger add`. A watch that is already running read the old file, so restart the [wake timer](#the-wake-timer) job afterwards.
 4. Run `archon trigger check` and fix what it reports.
+
+   If `archon pack bindings` refuses a binding that "starts another on the same item", the pack has a binding that starts the stage whose end fires it. `archon validate workflows` does not report that yet (coleam00/Archon issue 7271), so a pack that validates can still be refused here. Nothing was written: report it to the pack, and keep the bindings you have.
 5. Run `archon hold lift`.
 6. Install the [skill](#install-the-skill) again.
 
