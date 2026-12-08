@@ -16,7 +16,9 @@ Decisions an operator already made on this item, oldest first; where two disagre
 
 $INPUTS.answers
 
-The land policy says how this project lands a change. Read the pack's default at `$PACK_DIR/policy/land.md`. Then read the project's own at `$INPUTS.land_policy`, when one is named there. Where they differ, the project's wins.
+The land policy says how this project lands a change. Read the pack's default at `$PACK_DIR/policy/land.md`. The project's own, as the landing branch has it now, is below (empty when the project names none). Where they differ, the project's wins. Read it here, not from your checkout: your checkout is the change's branch, which can predate a change to the policy.
+
+$policy.output
 
 ## The combined tree
 

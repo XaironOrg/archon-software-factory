@@ -78,6 +78,7 @@ display:
     - label: Merge
       cards:
         - { title: Landing branch, text: Finds the branch the change lands on, icon: git-branch, kind: script, covers: [onto] }
+        - { title: Land policy, text: "Reads the project's land policy as the landing branch has it now", icon: book-open, kind: script, covers: [policy] }
         - { title: Check command, text: "Reads which command the land policy names for the combined tree", icon: book-open, kind: agent, covers: [command] }
         - { title: Combined tree, text: "Merges the change into the landing branch as it is now, in a throwaway worktree, and runs that command", icon: git-compare, kind: script, covers: [combined] }
         - { title: Merge, text: "Told \"land\" by the gate or by you, the factory merges the change", icon: git-merge, kind: agent, covers: [land] }
@@ -93,8 +94,34 @@ nodes:
 
   # The command that checks the combined tree is named in the land policy, which is prose:
   # an agent reads it into one typed value, and the script below runs exactly that.
+  # The project's land policy as the landing branch has it now. This run's checkout is the
+  # change's branch, which can predate a policy change on the landing branch; the landing
+  # branch's policy is the one that governs what lands on it. With a host the branch is
+  # fetched from `origin`, as the combined check fetches it; with none it is the local
+  # branch. A policy the setting names but the landing branch lacks fails the node.
+  - id: policy
+    display: { label: Reads the land policy on the landing branch }
+    depends_on: [onto]
+    bash: |
+      set -eu
+      path="${INPUTS_LAND_POLICY:-}"
+      [ -n "$path" ] || exit 0
+      onto="${INPUTS_LAND_ON:-${INPUTS_LANDING_BRANCH:-$BASE_BRANCH}}"
+      root=$(git rev-parse --show-toplevel)
+      case "$path" in
+        "$root"/*) path="${path#"$root"/}" ;;
+        /*) cat "$path"; exit 0 ;;
+      esac
+      if [ -n "${INPUTS_CHANGE:-}" ]; then
+        git fetch -q origin "$onto"
+        git show "FETCH_HEAD:$path"
+      else
+        git show "refs/heads/$onto:$path"
+      fi
+
   - id: command
     display: { label: Reads the combined-tree command }
+    depends_on: [policy]
     command: combined-command
     mutates_checkout: false
     output_format:
