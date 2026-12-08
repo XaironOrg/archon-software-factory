@@ -70,7 +70,7 @@ display:
     - label: Gate
       cards:
         - { title: Unchecked commits, text: "Finds the commits on the head that no approving check read", icon: git-commit, kind: script, covers: [onto, unchecked] }
-        - { title: Land gate, text: "Decides, by the land policy, whether the change may land without asking you", icon: shield-check, kind: agent, covers: [gate] }
+        - { title: Land gate, text: "Decides, by the land policy, whether the change may land without asking you", icon: shield-check, kind: agent, covers: [policy, gate] }
         - { title: Gate's answer, text: "Lands it when the policy allows, otherwise asks you", icon: send, kind: script, covers: [end] }
   results: { change: /change }
 
@@ -100,9 +100,22 @@ nodes:
         commits: { type: array }
       required: [outcome, text, approved, head, rewritten, commits]
 
+  # The project's land policy as the landing branch has it now. The gate's checkout is the
+  # change's branch, so reading the policy there would judge a change by its own edit of it.
+  - id: policy
+    display: { label: Reads the land policy on the landing branch }
+    depends_on: [onto]
+    runtime: bun
+    script: policy
+    mutates_checkout: false
+    with:
+      path: $INPUTS.land_policy
+      change: $INPUTS.change
+      onto: $onto.output
+
   - id: gate
     display: { label: Decides whether it may merge }
-    depends_on: [unchecked]
+    depends_on: [unchecked, policy]
     command: landgate
     mutates_checkout: false
     asks: true
