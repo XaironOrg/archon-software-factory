@@ -1,9 +1,12 @@
 name: land
 description: |
-  Land one ready change on its landing branch. On a host, that is merging the proposed
-  change into the branch it targets, when that is the landing branch, it still merges
-  and the host's checks at its head are green. With no host, the landing branch is a
-  local branch, moved after checking the tree that would land, and nothing is pushed.
+  Land one ready change on its landing branch. First a script checks the tree that would
+  land: the landing branch as it is now with the change merged in, in a throwaway
+  worktree, with the command the land policy names (with no host, the declared check).
+  On a host, landing is then merging the proposed change into the branch it targets, when
+  that is the landing branch, it still merges, the host's checks at its head are green and
+  the combined tree passed. With no host, the landing branch is a local branch, moved to
+  the checked tree, and nothing is pushed.
 
 model: ['@lander', medium]
 
@@ -73,13 +76,62 @@ display:
   phases:
     - label: Merge
       cards:
+        - { title: Landing branch, text: Finds the branch the change lands on, icon: git-branch, kind: script, covers: [onto] }
+        - { title: Check command, text: "Reads which command the land policy names for the combined tree", icon: book-open, kind: agent, covers: [command] }
+        - { title: Combined tree, text: "Merges the change into the landing branch as it is now, in a throwaway worktree, and runs that command", icon: git-compare, kind: script, covers: [combined] }
         - { title: Merge, text: "Told \"land\" by the gate or by you, the factory merges the change", icon: git-merge, kind: agent, covers: [land] }
         - { title: Merge's answer, text: "Says merged, sent back, or asks you", icon: send, kind: script, covers: [end] }
   results: { change: /change }
 
 nodes:
+  - id: onto
+    display: { label: Reads the landing branch }
+    bash: |
+      echo "${INPUTS_LAND_ON:-${INPUTS_LANDING_BRANCH:-$BASE_BRANCH}}"
+
+  # The command that checks the combined tree is named in the land policy, which is prose:
+  # an agent reads it into one typed value, and the script below runs exactly that.
+  - id: command
+    display: { label: Reads the combined-tree command }
+    command: combined-command
+    mutates_checkout: false
+    output_format:
+      type: object
+      additionalProperties: false
+      properties:
+        command: { type: string, description: 'One shell line, run from the combined tree''s root. Empty when the policy names none on a host.' }
+        why: { type: string, description: 'Where the command comes from: the policy line, the declared command, or the one the maintainers use.' }
+      required: [command, why]
+
+  # Two changes that are each green can break the branch together. Before anything is
+  # merged, the tree that would land is built and checked; the land agent reads the result.
+  - id: combined
+    display: { label: Checks the combined tree }
+    depends_on: [onto, command]
+    runtime: bun
+    script: combined
+    mutates_checkout: false
+    with:
+      change: $INPUTS.change
+      onto: $onto.output
+      command: $command.output
+    output_format:
+      type: object
+      properties:
+        result: { type: string, enum: [passed, failed, conflict, skipped] }
+        onto: { type: string }
+        base: { type: string, description: 'The landing branch commit the tree was built on.' }
+        head: { type: string, description: 'The change head that was merged in.' }
+        commit: { type: string, description: 'The checked merge commit. Never pushed. Empty unless merged.' }
+        command: { type: string }
+        lines: { type: string, description: 'With failed: the last lines the command printed.' }
+        conflicts: { type: array, items: { type: string } }
+        removed: { type: boolean, description: 'Whether the throwaway worktree was removed.' }
+      required: [result, onto, base, head, commit, command, lines, conflicts, removed]
+
   - id: land
     display: { label: Merges the change }
+    depends_on: [combined]
     command: land
     asks: true
     output_format:
@@ -91,7 +143,7 @@ nodes:
         landing_branch: { type: string, description: 'The branch it landed on, or would have.' }
         from: { type: string, description: 'The commit the landing branch pointed at when you started.' }
         to: { type: string, description: 'The commit it points at now: on a host, the commit the change landed as. Empty unless landed.' }
-        checked: { type: string, description: 'On a host: the state of its checks at the head commit you merged. With no host: the command run on the combined tree, and what it showed.' }
+        checked: { type: string, description: 'On a host: the state of its checks at the head commit you merged, and what the combined-tree check showed. With no host: the combined-tree check and what it showed.' }
         returned: { type: string, description: 'With returned: what a builder needs to fix. With behind: what it conflicts with on the landing branch. Empty otherwise.' }
         stop: { type: string, description: 'With stop: what prevents landing, and what you recommend. Empty otherwise.' }
         notes: { type: string, description: 'Anything worth saying that has no field here: caveats, doubts, things noticed.' }

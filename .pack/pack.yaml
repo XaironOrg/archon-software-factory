@@ -150,8 +150,9 @@ inputs:
     description: >-
       The command that proves a change works in this project, run from the
       project's root, for example `cargo test && cargo clippy -- -D warnings`.
-      The land stage runs it when the project has no host. Empty means none is
-      declared: the land stage then uses the check the maintainers use and says which.
+      The land stage runs it on the tree that would land when the project has no host
+      and its land policy names no combined-tree check. Empty means none is declared:
+      the land stage then uses the check the maintainers use and says which.
   attend_policy:
     section: Policies
     file: true
