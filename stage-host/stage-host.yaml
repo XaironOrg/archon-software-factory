@@ -29,7 +29,8 @@ inputs:
 # The options every ask of this stage offers. The id an operator chooses decides what starts
 # next: the pack's asks-settled bindings name them.
 # `waiting` ends the run with a wait on the change's checks at its head; the
-# `stage-host-after-checks` binding starts this stage again when they settle.
+# `stage-host-after-checks` binding starts this stage again when they settle. A change that
+# conflicts with its target gets no checks, so the `conflict` node returns it instead.
 returns:
   node: end
   outcome: outcome
@@ -77,6 +78,7 @@ display:
         - { title: Read CI and reviews, text: Reads CI and the pull request's reviews, icon: git-pull-request, kind: agent, covers: [rounds__host] }
     - label: Round ends
       cards:
+        - { title: Still merges, text: "Sends a change that conflicts back to its builder, instead of waiting on CI that cannot run", icon: git-merge, kind: script, covers: [conflict] }
         - { title: Rounds left, text: Reads whether the rounds allowed are used up, icon: ruler, kind: script, covers: [limit] }
         - { title: Sizes, text: Reads the change's size at each delivery run since it was last planned, icon: ruler, kind: script, covers: [sizes] }
         - { title: Rounds ran out, text: Asks you when the allowed rounds are used up, icon: circle-alert, kind: agent, covers: [exhausted] }
@@ -99,15 +101,28 @@ nodes:
       builder_reply: $INPUTS.builder_reply
       earlier_rounds: $INPUTS.earlier_rounds
 
+  # A round that would wait on checks the host never runs: a pull request that conflicts with
+  # the branch it targets gets none. It returns instead; every node after this reads its
+  # result as the round's, so the rounds limit counts the return.
+  - id: conflict
+    display: { label: Reads whether it still merges }
+    depends_on: [rounds]
+    runtime: bun
+    mutates_checkout: false
+    script: conflict
+    with:
+      last: $rounds.output
+      change: $INPUTS.change
+
   # Whether the start a return needs is used up: a return goes to the builder twice on an
   # item by itself.
   - id: limit
     display: { label: Reads the rounds left }
-    depends_on: [rounds]
+    depends_on: [conflict]
     runtime: bun
     script: limit
     with:
-      last: $rounds.output
+      last: $conflict.output
     output_format:
       type: object
       properties:
@@ -137,7 +152,7 @@ nodes:
     mutates_checkout: false
     retry: { max_attempts: 2, on_error: schema_unmet }
     with:
-      last: $rounds.output
+      last: $conflict.output
       sizes: $sizes.output
     output_format: exhausted
 
@@ -152,7 +167,7 @@ nodes:
     script: ending
     with:
       stage: stage-host
-      last: $rounds.output
+      last: $conflict.output
       change: $INPUTS.change
       limit: $limit.output
       earlier_rounds: $INPUTS.earlier_rounds
@@ -164,7 +179,7 @@ nodes:
       returned: |
         The change is proposed at $INPUTS.change
 
-        $rounds.output
+        $conflict.output
 
         Commit on the same branch and push it to where the change is proposed, so the host looks again.
     output_format:
@@ -187,4 +202,4 @@ nodes:
     with:
       change: $INPUTS.change
       ending: $end.output
-      host: $rounds.output
+      host: $conflict.output
