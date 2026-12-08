@@ -335,7 +335,7 @@ Except for plan and split, a stage's options are declared in its workflow (`retu
 | `replan` | Plan, then delivery. |
 | `fix` | On an ask of the check after a merge: the check runs again and orders its work order as a new item, `<key>-fix-<n>`, linked to the landed one. `dismiss` leaves it. |
 | `take-as-is` | After a build or check ask: the host round, on the change as it is. After a host ask: the land gate. |
-| `land` | The land stage, which merges the change when it still merges and its checks are green. |
+| `land` | The land stage, which merges the change when it still merges, its checks are green and the tree it would land passes the land policy's combined-tree check. |
 | `drop` | The close step: the change is closed without merging, with your answer written on it. A comment on the issue says what was decided and why, and the item ends. The issue stays open. On a link ask there is no change yet: the link stage writes the comment and ends `dropped`. A plan's ask has options the planner wrote, so no fixed one starts the close step: say in your answer that the item is to be dropped, and the plan stage writes the comment and ends `dropped`, which ends the item. |
 | `wait` | The link stage, which ends `waiting` again. The item goes on when what it waits on lands. |
 | `start-anyway` | The link stage, which ends the item's links to what it waited on and ends `place`, so plan starts. On an ask about two items that overlap, the item is planned as it is. |
@@ -515,7 +515,7 @@ The paths are examples. Create each file before you name it, or leave its key ou
 | `admit_policy` | Which items may start without an operator being asked | The backlog drain with `drain: auto`: a pick the policy reserves is asked about, not ordered. No policy reserves every pick. |
 | `drain_policy` | What the backlog drain should take now and what never, or which direction document and open epics say so | The backlog drain |
 | `attend_policy` | What an agent may do with an ask: which are always the operator's, which kinds it may answer alone, the rulings already made | The attend stage. It advises; nothing acts on its answers. |
-| `validate_command` | Not a document: the command that proves a change works, run from the project's root | The land stage when the project has no host |
+| `validate_command` | Not a document: the command that proves a change works, run from the project's root | The land stage when the project has no host and its land policy names no combined-tree check |
 | `in_work_label` | Not a document: the label an issue carries while its item is in work | The order stage, and every stage that ends an item |
 | `land_gate` | Not a document: `shadow` (the default) or `policy`. Whether the land gate acts on the land policy | Land gate |
 
@@ -527,7 +527,7 @@ A policy can point at other files in the project, and the stage reads and follow
 
 Two settings matter most:
 
-- **`land_policy` and `land_gate`.** A land policy names which ready changes may land by themselves, for example by size, by green checks and by paths the change must not touch, and what must hold on the branch after a landing. Protected paths are written in the policy itself, as a list of what a change must not touch (a database schema, a public API, CI workflows, a folder); there is no separate setting for them, and the gate judges each one by reading the change. The land gate judges every ready change against it. With `land_gate: shadow`, the default, nothing acts on that judgment: the gate asks an operator before every merge, and the ask's context says what the policy would have done ("the land policy would have landed this without asking", or "would have asked, because ..."). The gate's result carries the same as `would` (`land` or `ask`), with `failed`, the policy lines that did not hold, each named as the policy names it, and the metric `sf.landgate_would_land` counts it, so you can compare the policy with your own answers before you trust it. Set `land_gate: policy` to let it act: a change the policy lets land then starts the land stage with no ask. The landed check reads the policy's after-landing part either way.
+- **`land_policy` and `land_gate`.** A land policy names which ready changes may land by themselves, the command that checks the tree a change would land before it merges (with none, the host's checks at the change's head are all the land stage reads), for example by size, by green checks and by paths the change must not touch, and what must hold on the branch after a landing. Protected paths are written in the policy itself, as a list of what a change must not touch (a database schema, a public API, CI workflows, a folder); there is no separate setting for them, and the gate judges each one by reading the change. The land gate judges every ready change against it. With `land_gate: shadow`, the default, nothing acts on that judgment: the gate asks an operator before every merge, and the ask's context says what the policy would have done ("the land policy would have landed this without asking", or "would have asked, because ..."). The gate's result carries the same as `would` (`land` or `ask`), with `failed`, the policy lines that did not hold, each named as the policy names it, and the metric `sf.landgate_would_land` counts it, so you can compare the policy with your own answers before you trust it. Set `land_gate: policy` to let it act: a change the policy lets land then starts the land stage with no ask. The landed check reads the policy's after-landing part either way.
 - **Rulings.** Keep a file named `rulings.md` beside your policy files: one entry per question your maintainers have already answered, with the answer. Every stage reads it before it leaves an ask, and a question a ruling answers is not asked again. [`policy/rulings.md`](policy/rulings.md) says how it is kept.
 
 For an example from a mature project, see [Archon's own policy files](https://github.com/coleam00/Archon/tree/dev/.archon/factory/policy).
@@ -851,7 +851,7 @@ When the order was taken from an issue, as an epic or a PRD that was split is, a
 
 Read the report in the run's result (`archon workflow get <run-id> --json`, under `terminal_record.returns.value.report`). One line of it is a notice: `archon workflow attention --watch --notices` prints it, and `archon workflow attention --notices --since 1d` lists it afterwards. It is not an ask, because it asks nothing.
 
-After `proposed`, the change goes the way of any ready change. The land gate asks you, or acts on the land policy with `land_gate: policy`; `land` merges it into the base branch when it still merges and its checks are green; `drop` closes it and ends the item. The gate's run is a step on the work order's item, so the item is open again and its ask shows in attention. The stage proposes and does nothing else: it merges nothing and changes no branch.
+After `proposed`, the change goes the way of any ready change. The land gate asks you, or acts on the land policy with `land_gate: policy`; `land` merges it into the base branch when it still merges, its checks are green and the combined tree passes; `drop` closes it and ends the item. The gate's run is a step on the work order's item, so the item is open again and its ask shows in attention. The stage proposes and does nothing else: it merges nothing and changes no branch.
 
 Things to know:
 
@@ -924,14 +924,14 @@ archon workflow run dynamous-community/archon-software-factory:stage-build --ite
 <summary><b>A change that fell behind: the short way back to landing</b></summary>
 <a name="a-change-that-fell-behind-the-short-way-back-to-landing"></a>
 
-A change can be approved and then fall behind: another change lands first and the two no longer merge. Nothing is wrong with it. The land stage ends `behind`, and the item takes a short way back:
+A change can be approved and then fall behind: another change lands first, and the two no longer merge, or they merge but break the branch together. Before it merges anything, the land stage builds the tree that would land (the landing branch as it is now with the change merged in, in a throwaway worktree that is never pushed and is removed afterwards) and runs the command the land policy names for it. A conflict, or a failure of that command, ends the land stage `behind`, and the item takes a short way back:
 
-1. **The same builder** merges the landing branch into the change and resolves the conflicts. It is told to change nothing else.
+1. **The same builder** merges the landing branch into the change, resolves the conflicts, and fixes what the combined-tree check showed.
 2. **The `catchup` stage** compares the change before and after. A script lists the lines the change adds and removes on top of its landing branch at the commit the land stage read, and at the new head. Context lines are left out, because a merge moves them. Equal lists mean the change is the one that was approved. An agent then reads the host's checks at the new head. When they are still running, the stage ends `waiting` and starts again when they finish ([CI waits](#ci-waits)).
 3. **Same and green:** the land stage starts again. There is no host round and no second land gate, because the approval was for this change and it still holds.
 4. **Anything else** (other lines added or removed, a red check, nothing pushed) goes the long way: the host round and then the land gate, where an operator is asked again.
 
-`archon metrics sf.catchup_ready` counts the changes that took the short way (1) and the long way (0). A check that fails at land time, or anything else wrong with the change, still ends the land stage `returned` and goes to the builder and the host round.
+`archon metrics sf.catchup_ready` counts the changes that took the short way (1) and the long way (0). A red check at the change's head, or anything else wrong with the change, still ends the land stage `returned` and goes to the builder and the host round.
 
 </details>
 
