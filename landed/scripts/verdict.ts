@@ -2,10 +2,13 @@
 // item, `<key>-fix-<n>`, recorded as depending on this one: recording the link writes the
 // item, and `order-after-landed` orders each item `fix` lists. Checks still running at the
 // commit `runs` chose on the landing branch leave a wait on them, which `landed-after-checks`
-// wakes when they settle. An outcome that needs an operator becomes an ask, so it shows in
-// attention.
-import { emit, input, item, linkItem } from 'archon:script';
+// wakes when they settle. A branch red for a cause that is not this change's (`broken_before`,
+// `unclear`) gets a repair: an issue labelled for it, unless one is open already, ordered with
+// priority as its own item by `order-repair-after-landed`. An outcome that needs an operator
+// becomes an ask, so it shows in attention.
+import { emit, forge, input, item, linkItem } from 'archon:script';
 import { checksWait } from '../../.shared/checks-wait.ts';
+import { openRepairs, prioritize, repairIssue, REPAIR_LABEL } from '../../.shared/repair.ts';
 const f = JSON.parse(input('found'));
 const parse = (name: string) => { try { return JSON.parse(input(name) || 'null'); } catch { return null; } };
 // Where to wait: the commit `runs` chose on the landing branch, never one the agent named.
@@ -13,12 +16,58 @@ const parse = (name: string) => { try { return JSON.parse(input(name) || 'null')
 // checks unfinished asks instead of waiting again. Settled checks have no run left, so this
 // is a check that could not read them, not CI that is slow. A wait at a later commit is
 // progress: the run it waited on was replaced by a newer push, which a new run proves.
-const waitAt = String(parse('runs')?.wait_at ?? '');
+const runs = parse('runs');
+const waitAt = String(runs?.wait_at ?? '');
 const earlier = parse('earlier');
 const waitedBefore = earlier?.outcome === 'waiting' && (earlier?.waits ?? []).some((wait: { about?: string }) => wait.about === waitAt);
 const waited = f.outcome === 'waiting' && !waitedBefore ? checksWait(input('change').trim(), { revision: waitAt }) : { waits: [], why: '' };
 const { waits } = waited;
-const needs = ['unclear', 'broken_before', 'not_landed'].includes(f.outcome) || (f.outcome === 'waiting' && waits.length === 0);
+const change = input('change').trim();
+// The repair. The red the check read is at `runs.proof`, the newest finished commit of the
+// branch; the issue says what failed there and which merges the run covered. One open repair
+// is enough for a branch: a second check that reads the red finds it and orders nothing.
+const repair: { key: string; title: string; source: string }[] = [];
+let repairSaid = '';
+let repairOpen = false;
+if (['broken_before', 'unclear'].includes(f.outcome) && runs?.merged && runs?.proof) {
+  try {
+    const where = forge('resolve', { remote: change, web: true });
+    if (where.kind !== 'resolved') throw new Error(`the forge did not resolve ${change}`);
+    const repo = where.repo;
+    const open = openRepairs(repo);
+    if (open.length) {
+      repairOpen = true;
+      repairSaid = `A repair is already open for the branch: issue ${open.join(', ')}.`;
+    } else {
+      forge('repo.label.ensure', { repo, name: REPAIR_LABEL, color: 'b60205', description: 'The software factory repairs its red landing branch' });
+      const proof = (runs.commits ?? []).find((c: { revision: string }) => c.revision === runs.proof);
+      const issue = repairIssue({
+        branch: runs.branch,
+        at: runs.proof,
+        subject: String(proof?.subject ?? ''),
+        failing: (f.failures ?? []).map((x: any) => ({ check: String(x.check), what: String(x.what), evidence: String(x.evidence ?? '') })),
+        covered: f.candidates ?? [],
+        found_by: change,
+        why: f.why,
+      });
+      const made = forge('workitem.create', { repo, title: issue.title, body: issue.body, marker: issue.marker, labels: [REPAIR_LABEL] });
+      repairOpen = true;
+      // A create that found its marker returns the issue an earlier check opened and ordered.
+      if (made.changed) {
+        const key = `issue-${made.workitem.ref.number}`;
+        // The engine starts the order only on items linked to this one (`items: /repair`).
+        linkItem({ kind: 'depends_on', from: key });
+        prioritize(key);
+        repair.push({ key, title: issue.title, source: made.workitem.url });
+      }
+      repairSaid = `Repair ${made.changed ? 'opened' : 'already open'}: ${made.workitem.url}.`;
+    }
+  } catch (error) {
+    repairSaid = `Opening a repair for the branch failed: ${error instanceof Error ? error.message : String(error)}`;
+  }
+}
+// A red branch with a repair open needs no operator: the repair is the factory's.
+const needs = (['unclear', 'broken_before'].includes(f.outcome) && !repairOpen) || f.outcome === 'not_landed' || (f.outcome === 'waiting' && waits.length === 0);
 const order = f.work_order || [f.why, ...(f.failures ?? []).map((x: any) => `${x.check}: ${x.what}`)].filter(Boolean).join('\n');
 const fix: { key: string }[] = [];
 // The fix lands where this change landed: the branch the engine records on this item.
@@ -37,6 +86,8 @@ emit({
   ...f,
   work_order: order,
   fix,
+  repair,
+  repair_said: repairSaid,
   land_on,
   waits,
   asks: needs ? [{
@@ -48,6 +99,7 @@ emit({
       failures ? `What failed:\n${failures}` : '',
       (f.candidates ?? []).length ? `Changes it may belong to: ${f.candidates.join(', ')}` : '',
       waited.why,
+      repairSaid,
       f.for_next,
     ].filter(Boolean).join('\n\n'),
     recommendation: f.would === 'fix_forward'

@@ -4,8 +4,11 @@ description: |
   whose failure is it and what should happen? It reads the host and the project's land
   policy. It merges, reverts and writes nothing itself. When the change broke the branch,
   the fix becomes an item of its own, `<key>-fix-<n>`, recorded as depending on this one,
-  and a binding orders it. When it cannot tell, or the break is older, it leaves an ask;
-  its `fix` answer starts this check again, which orders the fix the same way. The checks
+  and a binding orders it. When the branch is red and it is not this change's failure, or it
+  cannot tell whose, the branch gets a repair: an issue labelled `factory-repair`, unless
+  one is open already, ordered with priority as an item of its own; while the branch is red
+  the land stage lands nothing else. When opening the repair fails, it leaves an ask; its
+  `fix` answer starts this check again, which orders the fix as for a break of its own. The checks
   that prove the merge are the newest finished ones on the landing branch at a commit that
   contains it: the merge commit, or a later push when CI replaced the run there. When they
   are still running, it ends `waiting` and the engine starts it again when they finish. `clear` and `none` are only recorded.
@@ -29,10 +32,12 @@ inputs:
 # engine never lists it as stopped and keeps its first merge, and a fix run on it would be
 # invisible when it stalled and its merge never recorded. `waiting` leaves a wait on the
 # checks at the commit `runs` chose, which `landed-after-checks` wakes when they settle, so no
-# agent sits polling CI. Every other outcome that needs an operator (unclear,
-# broken_before, not_landed, and `waiting` when there is nothing to wait on or the check
-# already waited at the same commit) leaves an ask, made by the `verdict` node, so it shows in
-# attention. `fix` starts this check again, which ends `fix`; `dismiss` leaves it.
+# agent sits polling CI. `broken_before` and `unclear` open the branch's repair, which
+# `order-repair-after-landed` orders on the items `repair` lists (none when one was open
+# already). Every other outcome that needs an operator (not_landed, `broken_before` and
+# `unclear` when no repair could be opened, and `waiting` when there is nothing to wait on or
+# the check already waited at the same commit) leaves an ask, made by the `verdict` node, so
+# it shows in attention. `fix` starts this check again, which ends `fix`; `dismiss` leaves it.
 # `observes: true`: its runs act on an item without being steps of it, so they never
 # stop, end or move the item, and never hide a stop on it. It can still leave asks.
 observes: true
@@ -168,5 +173,7 @@ nodes:
         why: { type: string }
         work_order: { type: string }
         fix: { type: array, description: 'The fix item this check ordered, as `{ key }`. Empty when it ordered none.' }
+        repair: { type: array, description: 'The repair this check opened for its red branch, as `{ key, title, source }`, the source being its issue. Empty when it opened none, also when one was open already.' }
+        repair_said: { type: string, description: 'Which repair the red branch has, or why none could be opened. Empty when the branch needed none.' }
         land_on: { type: string, description: 'The branch the fix lands on: the one recorded on this item. Empty means the base branch.' }
-      required: [outcome, why, work_order, fix, land_on]
+      required: [outcome, why, work_order, fix, repair, repair_said, land_on]

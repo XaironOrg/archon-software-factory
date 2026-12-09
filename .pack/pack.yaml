@@ -547,6 +547,23 @@ bindings:
     inputs:
       text: { result: /work_order }
       land_on: { result: /land_on }
+  # A branch red for a cause that is not the landed change's: the check opened its repair as
+  # an issue labelled `factory-repair`, gave its item `issue-<n>` priority and recorded it as
+  # depending on the landed item. The order stage starts on it from that issue, so its pull
+  # request closes it. While the branch is red the land stage lands nothing but the repair
+  # (land.yaml). A check that finds a repair already open lists none, and nothing starts.
+  order-repair-after-landed:
+    workflow: order
+    resource: order
+    capacity: 3
+    overlap: queue
+    run_ended:
+      workflow: landed
+      outcome: [broken_before, unclear]
+      linked: { kind: depends_on, holder: from, items: /repair }
+    inputs:
+      source: { entry: /source }
+      land_on: { result: /land_on }
   # An ask the check after a merge left (see landed.yaml): `fix` starts the check again,
   # which ends `fix` and orders the fix as above.
   landed-after-answers:

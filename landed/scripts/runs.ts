@@ -14,6 +14,7 @@
 // Inputs: `change`, where the change was proposed. Reads the forge and git, writes nothing.
 import { execFileSync } from 'node:child_process';
 import { emit, forge, input } from 'archon:script';
+import { checksAt, finished } from '../../.shared/branch-checks.ts';
 
 /** How many of the branch's newest commits are read at most, besides the merge commit. */
 const NEWEST = 15;
@@ -42,19 +43,7 @@ if (read.pr.state !== 'merged' || !merge) {
   // Newest first: the branch's first-parent commits above the merge, then the merge itself.
   const above = contained && merge !== tip ? git('rev-list', '--first-parent', '--ancestry-path', `${merge}..${tip}`).split('\n').filter(Boolean) : [];
   const listed = [...above.slice(0, NEWEST), merge];
-  const at = (revision: string) => {
-    const checks = forge('checks.state', { ref, revision });
-    const units = checks.units.map(unit => ({ name: unit.unit.name, phase: unit.phase, result: unit.result ?? unit.nativeResult }));
-    return {
-      revision,
-      subject: git('log', '-1', '--format=%s', revision),
-      state: checks.summary.state,
-      pending: checks.summary.state === 'pending' || checks.runsPending === true,
-      cancelled: units.some(unit => unit.result === 'cancelled'),
-      units,
-    };
-  };
-  const finished = (commit: ReturnType<typeof at>) => commit.units.length > 0 && !commit.pending && !commit.cancelled;
+  const at = (revision: string) => ({ ...checksAt(ref, revision), subject: git('log', '-1', '--format=%s', revision) });
   const commits: ReturnType<typeof at>[] = [];
   for (const revision of listed) {
     commits.push(at(revision));

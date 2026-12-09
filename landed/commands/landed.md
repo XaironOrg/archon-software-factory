@@ -48,6 +48,8 @@ End in one of these:
 - **broken_here**: a check failed there, it passed just before, and the failure is in what this change touched or follows from it.
 - **broken_before**: a check failed there, and it was already failing before this change landed, or it is a flake this change did not cause, or it follows from a change merged after this one.
 - **unclear**: a check failed and you cannot tell whose failure it is.
+
+A branch that is red for a cause that is not this change's, `broken_before` or `unclear`, gets a repair: the factory opens an issue from what you write here and builds it before anything else lands on the branch. So name every failure fully, with its evidence, and in `candidates` every change the failing run covered that may have caused it.
 - **waiting**: the checks the policy names have finished at no listed commit and are still running or queued. Say which, at which commit, and what has already finished.
 - **not_landed**: the change is not merged.
 - **none**: the policy names nothing to wait for after landing.
