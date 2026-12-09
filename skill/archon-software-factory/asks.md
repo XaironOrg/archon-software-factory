@@ -5,10 +5,10 @@ Read with the `archon-software-factory` skill. Run every command from the projec
 ## Answering asks
 
 Until the person tells you which asks you may answer, bring every ask to them, with the
-attend stage's advice (below). Once they have told you, answer only those, and still bring
+option you would choose and why. Once they have told you, answer only those, and still bring
 them any ask about landing unless they named which changes you may land; an ask whose answer
-adds or changes something public (a format, an API, a stored shape); an ask the advice
-marks `operators: true`; and any ask on an item where a stage was already overruled. The project's rules
+adds or changes something public (a format, an API, a stored shape); and any ask on an item
+where a stage was already overruled. The project's rules
 for this are in its attend policy: the file the `attend_policy` setting names in
 `.archon/packs/dynamous-community.archon-software-factory.yaml`. Read it once a session.
 
@@ -80,25 +80,6 @@ since, the change itself unchanged, green checks, no new failing policy line and
 review. So answer `land` on what you would land again after a catch-up; put a condition
 the factory must check in the answer's words (for example "after X merges"), and the gate
 asks again when it is not met.
-
-## The attend stage's advice
-
-When a run leaves asks, the `attend` stage reads the whole item and records, for each
-ask, the option it would choose and why, and whether the ask is still the operator's. It answers
-nothing. Read it before you answer:
-
-```bash
-archon workflow runs --item <key>                 # the attend run follows the run that asked
-archon workflow get <attend run id> --json        # .terminal_record.returns.value.answers
-```
-
-Each entry has `ref`, `would` (the option id it would pick, on every ask), `text`, `why`,
-`confidence`, `read` (what it saw that the asking stage did not), `alone`, `operators` and
-`escalated_because`. `operators: true` means bring the ask to the person, with `would` as
-the agent's pick and `escalated_because` as why it is theirs. `alone` is true when the project's attend policy names that kind of
-ask as one an agent may answer without the person; it is recorded only, so today it tells
-you what the policy would allow and nothing answers by itself. The policy is the file the
-`attend_policy` setting names: the person edits it to change what an agent may do alone.
 
 An ask that is already answered no longer shows in attention. Its question, context and recommendation are in the asking run's result: `archon workflow get <run id> --json --verbose`, under `terminal_record.returns.value.asks`.
 
