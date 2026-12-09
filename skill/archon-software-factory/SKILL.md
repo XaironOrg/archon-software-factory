@@ -180,7 +180,9 @@ Runs that started before the update finish on the pack revision they started wit
   host round, catch-up or landed check that ends `waiting` waits for the change's checks
   and starts again when they finish; an `overdue_wait` on it usually means the install does not observe them. A triage judgment that is not `build`, `narrow` or
   `split` leaves an ask, and its answer starts the next stage.
-- Nothing lands without an answer unless the project set `land_gate: policy`.
+- Nothing lands without an answer unless the project set `land_gate: policy`. An answer
+  `land` is carried out again, once and without an ask, when the change comes back to the
+  gate with only merges of its landing branch since and nothing new on the host.
 - A split member that waits on a ruling or a signal starts only when the split runs
   again, and a split does not create the landing branch.
 - With a tracker, split members are filed as issues unless the project set

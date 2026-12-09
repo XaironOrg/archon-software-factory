@@ -26,6 +26,20 @@ $INPUTS.earlier_gates
 
 Read it before you decide. Look for what was already decided and what came back before: a ruling an operator made holds here too, and a question already answered is not asked again.
 
+The operator's last answer on landing this change, and whether it covers the commits on the head, worked out from the item's records and git before you started:
+
+$ruling.output.text
+
+This is a fact about the commits, not a judgment: use it as it is. When it covers them, the operator already said `land` to this change, and the factory carries that out instead of asking again, if it still holds as you read the host now. Fill `ruling`: `holds` is true only when all of these hold, and false when any fails or you cannot tell:
+
+- the ruling step above says it covers the commits;
+- the project's checks are green at the head you read;
+- every line in your `failed` list also failed in the gate run the operator answered, or in the last gate run before it when the answer was to the land stage (`earlier_gates` has their results), or fails now only because of the commits the ruling covers, such as the checks line for a merge of the landing branch no check of ours read;
+- no review and no review comment on the change came in after the ruling's time;
+- the answer's own words set no condition the change does not meet now, such as "after X merges" when X is still open. A step the answer ordered is met once it was done: "catch up first" is met by a merge of the landing branch since the ruling, even when the branch moved again after it, because the land stage merges onto the branch as it is and brings the change up to date when it no longer merges.
+
+Write in `why` what you read. The ruling step decides which ruling counts and which commits it covers; you judge only the host and the answer's words. Leave your ask as below either way: it is what the operator reads when the ruling does not hold.
+
 The project's land policy says which changes may land without an ask. It is below, as the landing branch has it now (empty when the project names none). Read it here, not from your checkout: your checkout is the change's branch, which may edit the policy, and a change is never judged by its own edit of it. A project that names none has not allowed anything to land by itself: then `policy` is `none` and the answer is an ask. When it names one, go through every line of it, and list in `failed` each line that does not hold for this change or that you cannot establish, by the name the policy gives that line, with one sentence on why. The change may land without an ask only when every line holds and `failed` is empty; the factory derives that from your list, so write no separate verdict.
 
 $policy.output

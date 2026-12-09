@@ -83,9 +83,11 @@ inputs:
     default: shadow
     description: >-
       Whether the land gate acts on the land policy. `shadow`: the gate asks an
-      operator every time, and its ask, its result and the metric
+      operator whatever the policy decides, and its ask, its result and the metric
       `sf.landgate_would_land` say what the policy would have done. `policy`: a
-      change the policy lets land starts the land stage with no ask.
+      change the policy lets land starts the land stage with no ask. In both, an
+      operator's earlier answer `land` that still covers the change is carried out
+      once without a second ask (the README's "A ruling is not asked again").
   shadows:
     type: enum
     values: ["off", "on"]
@@ -716,7 +718,8 @@ bindings:
   # change that goes back from landing reaches its builder on its own branch. With the
   # setting `land_gate: shadow`, the default, the gate ends `ask` every time and says what
   # the project's land policy would have done; with `land_gate: policy` it ends `land`
-  # when the policy lets the change land by itself. Its ask and the land stage's offer the
+  # when the policy lets the change land by itself. In both, an earlier answer `land` that
+  # still covers the change ends `land` without an ask. Its ask and the land stage's offer the
   # options their workflows declare: `land` starts the land stage, `send-back` the builder
   # with the answer, then the checks; `drop` and `reshape` the close step (see Asks below).
   landgate-after-stage-host:
