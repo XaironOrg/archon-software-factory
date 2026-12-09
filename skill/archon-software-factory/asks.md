@@ -24,6 +24,11 @@ with the recommendation; it is refused on an ask that has none. An ask without a
 recommendation says in the recommendation's place why the stage could not choose: decide it or bring it
 to the person, do not pick at random. To keep an item waiting, leave its ask open.
 
+An ask from a build, check, host, land-gate, land or landed stage starts with the item's
+complexity as triage judged it (`Complexity at triage: involved. ...`), and so does the
+summary attention shows. `involved` items come back from their checks far more often than
+`ordinary` ones; weigh a `take-as-is` or a `land` on one with that in mind.
+
 | Ask left by | Options |
 |---|---|
 | triage | `build`, `split`, `drop`, `reshape`. An answer in your own words starts triage again with it. |

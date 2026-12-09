@@ -10,8 +10,6 @@
     "sf.drain_picked": "Times the backlog drain picked an issue",
     "sf.drain_ordered": "Issues the backlog drain ordered",
     "sf.complexity_at_triage": "Items triage judged for complexity, by step",
-    "sf.complexity_after_build": "Built changes judged for complexity, by step",
-    "sf.complexity_agrees": "Built changes whose complexity matched triage's",
     "sf.last_round_would_narrow": "Rounds-used-up asks one narrowed round would have settled",
     "sf.split_cut_reviewed": "Splits the cut-review shadow read, by whether the cut met the policy",
     "sf.split_cut_flagged": "Split members the cut-review shadow flagged",
@@ -38,13 +36,6 @@
       "shape": "count",
       "title": "Ordered by the backlog drain",
       "metric": "sf.drain_ordered"
-    },
-    {
-      "shape": "ratio",
-      "title": "Complexity: the build agreed with triage",
-      "numerator": "sf.complexity_agrees",
-      "denominator": "sf.complexity_after_build",
-      "denominator_label": "changes judged after the build"
     }
   ]
 }

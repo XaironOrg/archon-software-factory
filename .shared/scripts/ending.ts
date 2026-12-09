@@ -22,6 +22,7 @@
 // forge reports, which the `stage-host-after-checks` binding wakes when they settle.
 import { emit, input, recordChange } from 'archon:script';
 import { checksWait } from '../checks-wait.ts';
+import { complexityLine, withComplexity } from '../complexity-line.ts';
 const parse = (name: string) => { try { return JSON.parse(input(name) || 'null'); } catch { return null; } };
 const stage = input('stage').trim();
 const last = parse('last') ?? {};
@@ -135,10 +136,12 @@ const narrowing = narrowed ? [
 ].join('\n\n') : '';
 const count = (name: string, unit: string, value: number) => ({ name, unit, subject: change || null, kind: 'count', value });
 // The ask does not carry `last_round`, so an operator's answer is not led by it.
+// The item's complexity, beside every ask this run leaves and in the summary attention shows.
+const complexity = asks.length ? complexityLine() : '';
 emit({
   outcome,
   change,
-  summary,
+  summary: [complexity, summary].filter(Boolean).join(' '),
   for_next: String(last.for_next ?? ''),
   returned: [returned, narrowing, asked].filter(Boolean).join('\n\n'),
   ...(stage === 'stage-build'
@@ -147,7 +150,7 @@ emit({
     : { noticed: last.noticed ?? parse('checked')?.noticed ?? [], round }),
   // What the host reading declined, for the discoveries drain after a landing.
   ...(stage === 'stage-host' ? { declined: last.declined ?? [] } : {}),
-  asks,
+  asks: withComplexity(asks, complexity),
   ...(stage === 'stage-host' ? { waits } : {}),
   ...(lastRound ? { last_round: lastRound } : {}),
   metrics: [
