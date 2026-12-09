@@ -101,7 +101,9 @@ nodes:
         head: { type: string }
         rewritten: { type: boolean }
         commits: { type: array }
-      required: [outcome, text, approved, head, rewritten, commits]
+        own_unchanged: { type: boolean, description: 'With moved: the change''s own lines against the landing branch are the same as at the approved commit, so only the landing branch came in since.' }
+        own_differs: { type: array, items: { type: string }, description: 'With moved: the files whose own lines differ from the approved commit''s.' }
+      required: [outcome, text, approved, head, rewritten, commits, own_unchanged, own_differs]
 
   # The change's own size against its merge base with the landing branch, at the head the
   # gate reads: the size the gate states and judges a size line by.
