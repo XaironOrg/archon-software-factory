@@ -10,8 +10,9 @@
 // Inputs: `change`, where the change is proposed; `combined`, the combined node's result;
 // `decided`, the land agent's result, with the merge `method`.
 // Outcomes: `landed` (with the landed commit); `moved`, the landing branch moved past the
-// checked base and nothing was merged; `stop`, the forge refused or could not confirm the
-// merge, with what it said and, for a refusal, its typed kind in `refusal`.
+// checked base and nothing was merged; `stop`, nothing checked the change, or the forge
+// refused or could not confirm the merge, with what it said and, for a refusal, its typed
+// kind in `refusal`.
 //
 // After a merge the forge confirmed, the change's head branch is deleted, so merged branches
 // do not pile up on the host (the forge contract has no branch delete, so this is git). Only a
@@ -33,6 +34,11 @@ if (!change || !head || !onto) throw new Error('merge: the change, its checked h
 emit(land());
 
 function land() {
+  // A merge needs a check: the combined tree passed, or the host has checks at the head
+  // (`skipped`). Anything else stops here whatever the agent decided.
+  if (combined.result !== 'passed' && combined.result !== 'skipped')
+    return { outcome: 'stop', onto, base: combined.base ?? '', now: '', head, landed: '', onto_checked: false, branch_deleted: false,
+      said: `Nothing was merged: the combined-tree check ended \`${combined.result ?? 'unread'}\`, and a change merges only when it passed or the host has checks at its head.` };
   // Only a checked tree pins the base: with no combined-tree command there is nothing to pin.
   const checked = combined.result === 'passed';
   if (checked) {
