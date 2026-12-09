@@ -14,9 +14,10 @@
 // check and host stages, the stage's earlier runs on the item since it was last planned; `exhausted`,
 // check and host stages, what the `exhausted` node judged when the rounds are used up,
 // with its `last_round` judgment, passed on as `last_round` and the `sf.last_round_would_narrow` metric.
-// When the rounds are used up on a return and `last_round` says one narrowed round settles
-// what is left, the stage ends `narrowed` and takes that round itself instead of asking,
-// once since the item was last planned.
+// In the check stage, when the rounds are used up on a return and `last_round` says one
+// narrowed round settles what is left, the stage ends `narrowed` and takes that round itself
+// instead of asking, once since the item was last planned. The host stage records
+// `last_round` only and asks: too few host cases were recorded to act on it there.
 // A host stage that ends `waiting` leaves a wait on the change's checks at the head the
 // forge reports, which the `stage-host-after-checks` binding wakes when they settle.
 import { emit, input, recordChange } from 'archon:script';
@@ -45,7 +46,7 @@ const lastRound = judged?.last_round ?? null;
 // left and names the fix. Once since the item was last planned: an earlier round of this
 // stage that carries `last_round` had its rounds used up already, and asked or narrowed then.
 const earlier: { result?: { last_round?: unknown } | null }[] = parse('earlier_rounds') ?? [];
-const narrowed = usedUp && said === 'return' && lastRound?.would === 'narrowed-round'
+const narrowed = stage === 'stage-check' && usedUp && said === 'return' && lastRound?.would === 'narrowed-round'
   && String(lastRound.narrowed_to ?? '').trim() !== ''
   && !earlier.some(run => run.result?.last_round);
 
@@ -59,7 +60,11 @@ const { waits } = waited;
 // An outcome that a binding hands on to the next stage leaves no ask. `waiting` hands on
 // only through its wait: with none, an operator is asked.
 const handsOn = ['built', 'built_for_host', 'built_for_land', 'approve', 'return', 'narrowed', 'behind', 'replan', 'ready'].includes(outcome) || waits.length > 0;
-const summary = String(last.summary || last.stop || '');
+// A narrowed round names the judgment it acted on, so whoever reads the item sees why no
+// one was asked.
+const summary = narrowed
+  ? `The rounds are used up; the checks sent the change back once more for the fixes they named, instead of asking: ${String(lastRound.why ?? '').trim()} ${String(last.summary ?? '')}`.trim()
+  : String(last.summary || last.stop || '');
 
 type Ask = { question: string; context: string; recommendation: { option: string | null; why: string } | null; artifacts: unknown[] };
 // An ask this script writes, in the form the stage's agent writes one (`asks: true`). One with
