@@ -7,7 +7,7 @@ groups:
   - name: Plan and build
     blurb: Plan, then build
     kind: build
-    stages: [plan, stage-build, attend]
+    stages: [plan, stage-build]
   - name: Checks
     blurb: Checks, CI and PR reviews, catching up, and reviewing others' PRs
     kind: check

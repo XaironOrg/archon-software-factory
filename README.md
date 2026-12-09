@@ -429,7 +429,7 @@ Everything in this section has a working default. Change a setting when its "cha
 | `@host` | Reading what the host's own checks and reviews say | `large` |
 | `@lander` | The land stage | `medium` |
 | `@reporter` | Writing the report on the pull request, and the report of a work order that is done | `medium` |
-| `@manager` | The discoveries drain, the backlog drain's choice of what to take now, and the attend stage's advice | `large` |
+| `@manager` | The discoveries drain, and the backlog drain's choice of what to take now | `large` |
 
 **How.** Define aliases for the whole install:
 
@@ -446,7 +446,7 @@ Copy the file you choose to a file of your own and give the copy to `--config` o
 | Role | Recommendation | Reason |
 |---|---|---|
 | `@planner`, `@builder` | Your strongest coding model | The plan and the first build decide how many rounds follow. A weaker model here costs more in fix rounds than it saves. |
-| `@manager` | Your strongest model | It decides what becomes new work in the project's tracker, and it runs at most once per landed change. The attend stage runs on it once for each run that leaves asks, and the backlog drain once for each drain. |
+| `@manager` | Your strongest model | It decides what becomes new work in the project's tracker, and it runs at most once per landed change, and the backlog drain once for each drain. |
 | `@reviewer`, `@test-checker`, `@product-reviewer`, `@simplifier` | A strong model from a different provider than the builder | A check that shares the builder's model tends to share its blind spots. The bench results behind each model are in the file's comments. |
 | `@host` | A strong model | It reads CI logs and review comments and decides what goes back to the builder. |
 | `@land-gate` | Your strongest model | Once the gate acts on its decision, a wrong one merges a change into the branch everyone builds on. |
@@ -514,13 +514,13 @@ The paths are examples. Create each file before you name it, or leave its key ou
 | `discoveries_policy` | What maintainers want filed from what agents notice | Discoveries drain |
 | `admit_policy` | Which items may start without an operator being asked | The backlog drain with `drain: auto`: a pick the policy reserves is asked about, not ordered. No policy reserves every pick. |
 | `drain_policy` | What the backlog drain should take now and what never, or which direction document and open epics say so | The backlog drain |
-| `attend_policy` | What an agent may do with an ask: which are always the operator's, which kinds it may answer alone, the rulings already made | The attend stage. It advises; nothing acts on its answers. |
+| `attend_policy` | What an agent answering asks for the operator may do: which asks are always the operator's, which kinds it may answer alone, the rulings already made | No stage: the factory skill points the operator's agent at it |
 | `validate_command` | Not a document: the command that proves a change works, run from the project's root | The land stage when its land policy names no combined-tree check and the project has no host, or its host reports no checks at the change's head |
 | `in_work_label` | Not a document: the label an issue carries while its item is in work | The order stage, and every stage that ends an item |
 | `land_gate` | Not a document: `shadow` (the default) or `policy`. Whether the land gate acts on the land policy | Land gate |
 
 A policy can point at other files in the project, and the stage reads and follows them. To bring a skill you already use into the build or the review, write in the policy, for example, "Build by the steps in `.claude/skills/tdd/SKILL.md`." The stages don't load project skills or plugins as skills: what they are given stays the same on every project, so the pack's evals measure what runs. For a plugin's skill, copy the part you rely on into the repository.
-| `shadows` | Not a document: `off` (the default) or `on`. Whether the factory runs its shadows: judgments and workflows that run beside the factory and record what they would have done, to test behaviour before it is turned on (complexity, attend's advice, split's cut review, and the backlog drain as a shadow when `drain` is `off`). Use it to test new edges or workflows before you build or extend your factory | Complexity, attend, check, cut review, drain |
+| `shadows` | Not a document: `off` (the default) or `on`. Whether the factory runs its shadows: judgments and workflows that run beside the factory and record what they would have done, to test behaviour before it is turned on (complexity, split's cut review, and the backlog drain as a shadow when `drain` is `off`). Use it to test new edges or workflows before you build or extend your factory | Complexity, attend, check, cut review, drain |
 | `drain` | Not a document: `off` (the default), `shadow`, `ask` or `auto`. What the [backlog drain](#drain-the-backlog) does with its list: nothing runs, record it, ask you to approve it, or order its picks itself except the ones the admit policy reserves | Drain |
 | `drain_size` | Not a document: how many issues one drain may pick, and so order. Default 3 | Drain |
 | `member_issues` | Not a document: `on` or `off`. Whether each piece a split orders is filed as an issue too. Not set: `on` when the project's repository has a tracker, `off` otherwise ([items that are not one change](#items-that-are-not-one-change)) | Split, order done |
@@ -680,7 +680,7 @@ Remove and install the job again after you change its `PATH`, after `brew upgrad
 |---|---|
 | Order, triage, link, plan, split, land gate, landed check | 3 each |
 | Build, check, host round, inspect | 5 each; catchup shares the host round's slots |
-| Discoveries drain, close, order-done, attend, complexity | 2 each |
+| Discoveries drain, close, order-done, complexity | 2 each |
 | Backlog drain | 1 |
 | Land | 1 |
 
@@ -959,24 +959,6 @@ Two changes that each passed their checks can still break their landing branch t
 
 </details>
 
-<details>
-<summary><b>The attend stage: advice on each ask</b></summary>
-<a name="the-attend-stage-advice-on-each-ask"></a>
-
-**Advice, as of 2026-11-25.** When a stage's run ends with asks, the `attend` stage starts on the item and an agent (`@manager`) reads them the way an operator's own agent would: the asks with their options, every earlier run and answer on the item, its rulings, and the project's policies. For each open ask it records the option it would choose and the answer text it would give, and whether the ask is still the operator's, with why, how sure it is, and what it read that the asking stage did not have. It answers nothing, starts nothing and changes nothing on the item or the change. It observes the item (`observes: true`), so its runs never stop, end or move it.
-
-It marks as the operator's (`operators: true`, with the reason in `escalated_because`), while still recording the option it would pick, an ask about landing or merging; one whose answer would change a workflow language, a plugin or provider contract, a stored schema or a public API; any ask on an item where an operator already overruled a stage; one it cannot place among the ask's options; and what the project's policy names as the operator's. The `attend_policy` setting adds to or narrows that list.
-
-**The policy is the dial.** The project's attend policy is one document with three parts: the asks that are always the operator's, the kinds of ask an agent may answer alone, and the rulings already made. Today the second part is recorded only: an entry carries `alone: true` when the policy names its kind and the agent would answer it, and nothing acts on that. Compare those entries with what the operator answered; when a kind has held up, the same list is what will let the stage answer it. A project widens or narrows what an agent does with and without its operator by editing that document, never the pack.
-
-**Read it on an item.** `archon workflow runs --item <key>` lists the `attend` runs beside the stage runs they follow. `archon workflow get <attend run id> --json` has, under `terminal_record.returns.value.answers`, one entry per ask: `ref`, `would` (the option id it would pick, always one the ask offers), `text`, `why`, `confidence`, `alone`, `read`, `operators` (true when the ask is still the operator's) and `escalated_because`. Whoever answers an ask reads its entry first, as advice.
-
-**Compare.** Match each entry by `ref` with the answer the operator gave in the item's `answers` (`archon workflow runs --item <key> --json`): same option, same option with a materially different instruction, or a different option; `operators` says whether it would have answered at all. `archon metrics sf.attend_would_answer` and `sf.attend_would_escalate` count the asks it would have answered itself and those it marks as the operator's, and `sf.attend_would_answer_alone` those the policy would let it answer alone, one record per ask.
-
-It starts after these endings, the ones that carry asks: plan `ask`, link `waiting` and `fold`, split `whole_ask` and `split_ask`, and `ask` of each delivery stage, the land gate and the land stage. Landing asks are always the operator's; the option it would pick on them is recorded to compare with the answer. A split that ends `waiting` and a plan that ends `stop` are left out: they carry no asks. A second ask on an item while its first `attend` run is still running is skipped, not queued.
-
-</details>
-
 ## Troubleshooting and updates
 
 <details>
@@ -990,7 +972,7 @@ Work through these in order, from the project's checkout.
 3. **The hold is set.** `archon workflow status` says so. Lift it with `archon hold lift`.
 4. **A binding is broken or missing.** `archon trigger check` exits nonzero and names the file. `archon pack graph dynamous-community.archon-software-factory` shows every arrow between stages, whether it is active on this install, and which outcomes start nothing.
 5. **The item waits on another item.** Its last link run ended `waiting`. The item read lists what it depends on under `Links`, and the run's result names it in `waits_on`. See [items that wait](#items-that-wait).
-6. **The item stopped, or it is finished.** `archon workflow attention` lists an item as `stopped`, with the stage, the outcome and one line of why, when nothing moves it: its last run failed, was cancelled or abandoned, left asks or waits that all closed with nothing started after them, or ended where nothing starts and left no ask: an order that was `refused`; a plan that ended `stop`; a split that ended `waiting` on a signal; a link run that ended `none`; a close step that ended `not_closed`. It needs an operator, takes no answer, and stays listed until a run starts on the item again. An item that is finished is not listed: each stage declares the outcomes that finish its item (`returns.ends`). Those are an order that ended `work_order`, a split that ended `split`, a link run that ended `dropped`, a close step that ended `dropped` or `reshape`, and a backlog drain that ended `off`, `proposed`, `nothing`, `order` or `answered`. The stages that only observe an item (`observes: true`: attend, complexity, landed, inspect, order-done) never stop, end or move it, whatever they end with. A link run that ended `waiting` is not listed either: the item holds a `depends_on` the engine counts as a wait, and it is woken when what it waits on ends. Nor is a host round, catch-up or landed check that ended `waiting`: it left a wait on the change's checks, which shows under `Waiting for` and as `overdue_wait` once it is late ([CI waits](#ci-waits)). Read any run's result with `archon workflow get <run-id> --json`.
+6. **The item stopped, or it is finished.** `archon workflow attention` lists an item as `stopped`, with the stage, the outcome and one line of why, when nothing moves it: its last run failed, was cancelled or abandoned, left asks or waits that all closed with nothing started after them, or ended where nothing starts and left no ask: an order that was `refused`; a plan that ended `stop`; a split that ended `waiting` on a signal; a link run that ended `none`; a close step that ended `not_closed`. It needs an operator, takes no answer, and stays listed until a run starts on the item again. An item that is finished is not listed: each stage declares the outcomes that finish its item (`returns.ends`). Those are an order that ended `work_order`, a split that ended `split`, a link run that ended `dropped`, a close step that ended `dropped` or `reshape`, and a backlog drain that ended `off`, `proposed`, `nothing`, `order` or `answered`. The stages that only observe an item (`observes: true`: complexity, landed, inspect, order-done) never stop, end or move it, whatever they end with. A link run that ended `waiting` is not listed either: the item holds a `depends_on` the engine counts as a wait, and it is woken when what it waits on ends. Nor is a host round, catch-up or landed check that ended `waiting`: it left a wait on the change's checks, which shows under `Waiting for` and as `overdue_wait` once it is late ([CI waits](#ci-waits)). Read any run's result with `archon workflow get <run-id> --json`.
 7. **Its stage is full.** The item read says what the start waits behind. See [how many items run at once](#how-many-items-run-at-once).
 8. **A start was admitted and nothing runs it.** The item read shows its state as `unowned`. Run it once with `archon trigger execute <request-id> --host <host-id>`.
 9. **A run on the item lost its process.** One run of a stage works an item at a time, so a dead run holds the item. The item read says when a run's owner is gone and prints `archon workflow resume <run-id>` and `archon workflow abandon <run-id>`.
