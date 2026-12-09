@@ -48,12 +48,15 @@ Do these before anything else, and tell the person what you found in a few lines
 
 1. `archon workflow status --json`: is the install hold set (`hold`), which runs are active,
    and which have a stalled tool call (`attention`).
-2. `archon workflow attention --json`: every open ask, and every item that stopped (`kind: stopped`,
-   with the stage, the outcome and why), including one whose last run failed, a run whose
-   process is gone and a start that was refused. All of them wait on an operator. A stopped
-   item takes no answer: `items.md`, "An item that stopped or failed", says what to run.
-   An empty list means nothing recorded a stop; it does not prove every item is moving,
-   so do step 4 as well.
+2. `archon workflow attention --json`: every open ask, and every item that nothing moves
+   (`kind: stopped`, with the stage, the outcome and why): its last run failed, ended where
+   nothing starts, was cancelled or abandoned (`cancelled: true`), or left asks or waits that
+   all closed with nothing started after them; also a run whose process is gone and a start
+   that was refused. A failed run that only observes its item (a landed check, say), failed
+   at launch, or ran on no item is `kind: run_failed`. All of them wait on an operator and
+   take no answer; each entry's text names the commands that close it, and `items.md`, "An
+   item that stopped or failed", says which to choose. Step 4 is the cross-check: an item
+   whose runs all predate recorded stops can still rest unlisted.
 3. `archon trigger check`: exits nonzero and names the file when a binding is broken.
    A broken binding refuses item runs on the whole install, so fix it first.
 4. `archon workflow items --since 7d --limit 100 --json`: every item with a run in the window,
