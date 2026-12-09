@@ -37,6 +37,7 @@ display:
     - label: Read the asks
       cards:
         - { title: Count the asks, text: "Counts the asks the stage left, so no agent starts when there are none", icon: clipboard-list, kind: script, covers: [given] }
+        - { title: Read the item, text: "Reads every run of the item with its result, and every ask, answer and ruling on it", icon: history, kind: script, covers: [history] }
     - label: Advise
       cards:
         - { title: Advise, text: "Says how your agent would answer each ask, or that it would bring the ask to you", icon: message-square, kind: agent, covers: [attend] }
@@ -59,9 +60,26 @@ nodes:
       try { asks = JSON.parse(input('asks') || '[]'); } catch {}
       emit({ asks: Array.isArray(asks) ? asks.length : 0 });
 
+  # The item's runs, results, asks, answers and rulings, read once here rather than walked
+  # by the agent through the CLI.
+  - id: history
+    display: { label: Reads the whole item }
+    depends_on: [given]
+    when: "$given.output.asks > 0 && $INPUTS.shadows == 'on'"
+    runtime: bun
+    mutates_checkout: false
+    script: history
+    output_format:
+      type: object
+      properties:
+        item: { type: string }
+        runs: { type: array, description: 'Every step run of the item, oldest first: `run_id`, `workflow`, `status`, `outcome`, `started_at`, and `result`, what it returned (null when it returned nothing).' }
+        answers: { type: array, description: 'Every answer, ask and ruling recorded on the item, oldest first, as the engine reads them.' }
+      required: [item, runs, answers]
+
   - id: attend
     display: { label: Advises on each ask }
-    depends_on: [given]
+    depends_on: [given, history]
     when: "$given.output.asks > 0 && $INPUTS.shadows == 'on'"
     command: attend
     mutates_checkout: false

@@ -8,7 +8,9 @@ $INPUTS.asks
 
 ## Read the whole item
 
-The stage saw only its own run. You can see the item. `archon workflow runs --item-of $WORKFLOW_ID --json` lists its runs, its open asks with their refs and options, every answer given on it and the rulings recorded on it. `archon workflow get <run id> --json --verbose` holds what a run returned: each earlier round of a stage, what was sent back and what the builder replied. Read the asking run and every earlier run of the item that bears on the asks, and the project's rulings: `rulings.md` beside the project's policy files, when there is one.
+The stage saw only its own run. You see the item, read for you below: `runs` holds every step run of the item, oldest first, with the outcome it ended with and the `result` it returned, the asking run among them. The results hold each earlier round of a stage, what was sent back, what the builder replied, and the asks each run left with their recommendations. `answers` holds every answer given on the item, oldest first: each answered ask with the option chosen, and the rulings recorded on it. Read the asking run and every earlier run that bears on the asks, and the project's rulings: `rulings.md` beside the project's policy files, when there is one. Do not read the item again through `archon workflow`.
+
+$history.output
 
 An ask chooses among the options it offers. For every ask, choose one of those ids in `would`, also when the ask is the operator's: what you would pick is the advice they read. `other` means none of them fits, so the ask is the operator's.
 
@@ -18,7 +20,7 @@ Some asks are the operator's whatever you think. Set `operators` to true, say in
 
 - the ask is about landing or merging a change. An ask whose options start a later stage is not about landing; only the land gate and the land stage land;
 - the answer you would give changes a workflow language, a plugin or provider contract, a stored shape or a public API. That the item or the change already touches one is not enough: judge what your answer adds or removes. Two asks on the same change get the same treatment unless the change itself moved between them;
-- an operator already overruled a stage on this item. For each earlier answer on the item, find the ask it answered in the result of the run that left it (`archon workflow get <that run> --json`, the ask's `recommendation`), and compare. An answer that chose another option than the one recommended is an overrule, and so is a ruling on the item that corrects a stage. After one, every later ask on the item is the operator's;
+- an operator already overruled a stage on this item. For each earlier answer on the item, find the ask it answered in the result of the run that left it (the ask's `recommendation` there), and compare. An answer that chose another option than the one recommended is an overrule, and so is a ruling on the item that corrects a stage. After one, every later ask on the item is the operator's;
 - the ask cannot be placed among the options it offers;
 - the project's own policy names it as the operator's.
 
