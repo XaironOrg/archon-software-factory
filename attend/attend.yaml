@@ -69,6 +69,13 @@ nodes:
     runtime: bun
     mutates_checkout: false
     script: history
+    output_format:
+      type: object
+      properties:
+        item: { type: string }
+        runs: { type: array, description: 'Every step run of the item, oldest first: `run_id`, `workflow`, `status`, `outcome`, `started_at`, and `result`, what it returned (null when it returned nothing).' }
+        answers: { type: array, description: 'Every answer, ask and ruling recorded on the item, oldest first, as the engine reads them.' }
+      required: [item, runs, answers]
 
   - id: attend
     display: { label: Advises on each ask }
