@@ -25,7 +25,7 @@ const branch = input('onto').trim();
 const names: string[] = (parse('checks')?.branch_checks ?? []).map((name: unknown) => String(name).trim()).filter(Boolean);
 const change = input('change').trim();
 /** How long a held change waits before it reads the branch again. */
-const PAUSE_MS = 10 * 60 * 1000;
+const PAUSE_MS = 15 * 60 * 1000;
 const go = (why: string, more: Record<string, unknown> = {}) =>
   emit({ outcome: 'go', branch, at: '', failing: [], repairs: [], next: new Date().toISOString(), why, ...more });
 

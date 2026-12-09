@@ -3,7 +3,7 @@ description: |
   Land one ready change on its landing branch. First a script reads whether the landing
   branch is red: the checks the land policy says must hold there after a landing failed at
   its newest commit where they finished. While it is red, only the branch's repair lands;
-  any other change waits, reading the branch again every ten minutes, and lands when it is
+  any other change waits, reading the branch again every fifteen minutes, and lands when it is
   green. Then a script checks the tree that would land: the landing branch as it is now with the change merged in, in a throwaway
   worktree, with the command the land policy names (with no host, the declared check).
   On a host, landing is then merging the proposed change into the branch it targets, when
@@ -128,7 +128,7 @@ nodes:
       required: [command, why, branch_checks]
 
   # Nothing but the repair lands on a red branch. `red` reads the branch, and while it is red
-  # and this change is not its repair, `pause` waits ten minutes and the group reads it again.
+  # and this change is not its repair, `pause` waits fifteen minutes and the group reads it again.
   # The paused run gives back its land slot, so the repair lands meanwhile. `hold` then reads
   # it once more for the nodes after it: a group whose body ends in a wait gives the wait's
   # output, not the read's. After a day of red it is still `held`, and the end node asks.
@@ -136,7 +136,7 @@ nodes:
     display: { label: Waits while the landing branch is red }
     depends_on: [onto, command]
     loop_group:
-      max_iterations: 144
+      max_iterations: 96
       on_exhausted: complete
       until_bash: 'outcome=$red.output.outcome; test "$outcome" = go'
       nodes:
@@ -158,11 +158,11 @@ nodes:
               at: { type: string, description: 'The newest commit of the branch where its checks finished. Empty when none did.' }
               failing: { type: array, items: { type: string }, description: 'The checks that failed there.' }
               repairs: { type: array, items: { type: integer }, description: 'The open repair issues, read only when the branch is red.' }
-              next: { type: string, description: 'When to read the branch again: ten minutes on while it is held, now when it is not.' }
+              next: { type: string, description: 'When to read the branch again: fifteen minutes on while it is held, now when it is not.' }
               why: { type: string }
             required: [outcome, branch, at, failing, repairs, next, why]
         - id: pause
-          display: { label: Waits ten minutes before reading the branch again }
+          display: { label: Waits fifteen minutes before reading the branch again }
           depends_on: [red]
           wait: { until: $red.output.next }
 
