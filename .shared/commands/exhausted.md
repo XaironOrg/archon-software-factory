@@ -25,7 +25,7 @@ Leave one ask. Its question is what should happen to this change now. Its contex
 - drop: the change is closed without merging. Right when the item is no longer worth this change.
 - reshape: the change is closed, its branch kept, and the item is shaped again with the operator. Right when what is open is what the item should be, not how it was built.
 
-When the latest decision on this item is a `one-more-round` from this stage, the round the operator granted did not settle it, because only a real defect returns the change after one. Say so in the first sentence of the context, name the defect, and recommend another round only when you can say why it would settle what that one did not.
+When the latest decision on this item is a `one-more-round` from this stage, or the latest earlier round ended `narrowed` (the stage took one narrowed round itself), that round did not settle it, because only a real defect returns the change after one. Say so in the first sentence of the context, name the defect, and recommend another round only when you can say why it would settle what that one did not.
 
 Recommend one. When you have no basis to choose, recommend none: the operator then sees that the ask has no recommendation, which is better than a guess. Say why you cannot choose and what you would need to know to choose: the operator reads that in place of a recommendation. When one small fix closes a kind that came back, that is one more round, not a replan. Read the earlier rounds before you recommend. Say what kind of finding each round returned, whether a kind came back, and what an operator already decided on it. When a kind came back, say in your why how its cause goes away, the way `$PACK_DIR/.shared/came-back.md` says, whatever option you recommend.
 
@@ -35,4 +35,4 @@ $INPUTS.sizes
 
 Say in the context how it moved and after which return. A change that grew a lot after a return, and is returned for what it grew, points to removing what was added rather than another round of adding.
 
-Last, read `$PACK_DIR/.shared/last-round.md` and answer it in `last_round`. It is recorded only: it changes nothing in your ask.
+Last, read `$PACK_DIR/.shared/last-round.md` and answer it in `last_round`. Write the ask whatever you answer there: when the stage takes the narrowed round instead, the ask is not raised.

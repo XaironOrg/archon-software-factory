@@ -1,6 +1,6 @@
-# Would one narrowed round have settled it without asking?
+# Would one narrowed round settle it without asking?
 
-A shadow judgment, recorded since 2026-11-30. Nothing acts on it: the ask is raised as before, and what you say here is not shown in it. It is compared later with what the operator answered and with what the round after the answer changed, to learn whether the stage could send the change back once more by itself instead of asking.
+With `narrowed-round`, the stage sends the change back once more by itself, with `narrowed_to` as what the builder is given, and the ask you wrote is not raised. It does that once since the item was last planned; after that it always asks. With `ask`, the ask is raised. Nothing you say here is shown in the ask.
 
 Answer it in `last_round`, after you have read every round and decided your ask.
 
@@ -15,8 +15,8 @@ A finding of the same kind as an earlier round's does not rule it out, when the 
 
 **`ask`** otherwise: what is left needs a different design or a wider change, the fixes would add more than they remove, or an operator's choice is open.
 
-`narrowed_to` is what the builder would be given with `narrowed-round`: every finding that is left, each with the fix you would ask for, and that nothing else in the change is touched. It carries every finding; leaving one out is a decision for the operator, so that is `ask`. Empty with `ask`.
+`narrowed_to` is what the builder is given with `narrowed-round`: every finding that is left, each with the fix you would ask for, and that nothing else in the change is touched. It carries every finding; leaving one out is a decision for the operator, so that is `ask`. Empty with `ask`.
 
-`lines` is how many lines you expect that fix to add and remove, together; 0 with `ask`. It is compared with what the next round really changed.
+`lines` is how many lines you expect that fix to add and remove, together; 0 with `ask`. It is compared later with what that round really changed.
 
 `why` says in one or two sentences what decided it.

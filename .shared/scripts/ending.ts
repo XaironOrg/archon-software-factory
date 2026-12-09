@@ -13,7 +13,10 @@
 // `limit` node's word on whether the start this ending needs is used up; `earlier_rounds`,
 // check and host stages, the stage's earlier runs on the item since it was last planned; `exhausted`,
 // check and host stages, what the `exhausted` node judged when the rounds are used up,
-// with its `last_round` shadow, passed on as `last_round` and the `sf.last_round_would_narrow` metric.
+// with its `last_round` judgment, passed on as `last_round` and the `sf.last_round_would_narrow` metric.
+// When the rounds are used up on a return and `last_round` says one narrowed round settles
+// what is left, the stage ends `narrowed` and takes that round itself instead of asking,
+// once since the item was last planned.
 // A host stage that ends `waiting` leaves a wait on the change's checks at the head the
 // forge reports, which the `stage-host-after-checks` binding wakes when they settle.
 import { emit, input, recordChange } from 'archon:script';
@@ -34,9 +37,20 @@ if (stage === 'stage-build' && change) recordChange(change);
 const round = (parse('earlier_rounds') ?? []).length + 1;
 // The binding this ending would start has no starts left on the item, so it ends in an ask.
 const usedUp = parse('limit')?.state === 'used_up';
+// Rounds used up: the question, its context, the recommendation and `last_round` are the
+// `exhausted` node's judgment. It names a declared option by schema, or `none`.
+const judged = parse('exhausted');
+const lastRound = judged?.last_round ?? null;
+// One narrowed round in place of the ask, when the judgment says it settles every finding
+// left and names the fix. Once since the item was last planned: an earlier round of this
+// stage that carries `last_round` had its rounds used up already, and asked or narrowed then.
+const earlier: { result?: { last_round?: unknown } | null }[] = parse('earlier_rounds') ?? [];
+const narrowed = usedUp && said === 'return' && lastRound?.would === 'narrowed-round'
+  && String(lastRound.narrowed_to ?? '').trim() !== ''
+  && !earlier.some(run => run.result?.last_round);
 
 // A build names the stage that reads the change next, which the build agent does not know.
-const outcome = usedUp ? 'ask'
+const outcome = narrowed ? 'narrowed' : usedUp ? 'ask'
   : stage === 'stage-build' && said === 'built' ? ({ host: 'built_for_host', land: 'built_for_land' }[input('next').trim()] ?? 'built')
   : said;
 // The wait a host stage that ends `waiting` leaves: the pull request's checks at its head.
@@ -44,7 +58,7 @@ const waited = stage === 'stage-host' && outcome === 'waiting' ? checksWait(chan
 const { waits } = waited;
 // An outcome that a binding hands on to the next stage leaves no ask. `waiting` hands on
 // only through its wait: with none, an operator is asked.
-const handsOn = ['built', 'built_for_host', 'built_for_land', 'approve', 'return', 'behind', 'replan', 'ready'].includes(outcome) || waits.length > 0;
+const handsOn = ['built', 'built_for_host', 'built_for_land', 'approve', 'return', 'narrowed', 'behind', 'replan', 'ready'].includes(outcome) || waits.length > 0;
 const summary = String(last.summary || last.stop || '');
 
 type Ask = { question: string; context: string; recommendation: { option: string | null; why: string } | null; artifacts: unknown[] };
@@ -81,10 +95,7 @@ const asOne = (all: Ask[]): Ask[] => {
       : `the questions recommend different routes (${options.map(o => o ?? 'none').join(', ')}), so the answer has to pick one.`,
   ), artifacts: all.flatMap(a => a.artifacts) }];
 };
-// Rounds used up: the question, its context and the recommendation are the `exhausted`
-// node's judgment. It names a declared option by schema, or `none`.
-const judged = parse('exhausted');
-const left = judged?.ask;
+const left = narrowed ? null : judged?.ask;
 const asks: Ask[] = left
   ? [ask(left.question, [`Round ${round}: the rounds this item is allowed without an operator are used up.`, left.context, judged.same_kind],
       left.recommendation?.option === 'none' ? '' : String(left.recommendation?.option ?? ''), left.recommendation?.why)]
@@ -110,16 +121,21 @@ const asked = asks.length ? [
   ...asks.map(a => [`**${a.question}**`, a.context, recommended(a)].filter(Boolean).join('\n\n')),
   'The operator\'s answer is among the decisions you were given. Carry it out.',
 ].join('\n\n') : '';
+// What the builder is given in the narrowed round: the findings as returned, and the fix
+// for each that the judgment named, with nothing else touched.
+const narrowing = narrowed ? [
+  '## The narrowed round',
+  'The rounds this item is allowed are used up. The stage judged that one narrowed round settles every finding left, and sends the change back once more by itself instead of asking the operator. Make exactly these fixes and touch nothing else in the change:',
+  String(lastRound.narrowed_to).trim(),
+].join('\n\n') : '';
 const count = (name: string, unit: string, value: number) => ({ name, unit, subject: change || null, kind: 'count', value });
-// Shadow: what the exhausted judgment says one narrowed round would have done. Recorded
-// only; the ask above does not carry it, so the operator's answer is not led by it.
-const lastRound = judged?.last_round ?? null;
+// The ask does not carry `last_round`, so an operator's answer is not led by it.
 emit({
   outcome,
   change,
   summary,
   for_next: String(last.for_next ?? ''),
-  returned: [returned, asked].filter(Boolean).join('\n\n'),
+  returned: [returned, narrowing, asked].filter(Boolean).join('\n\n'),
   ...(stage === 'stage-build'
     // What the builder says it did about what it was given; nothing on a first build.
     ? { reply: returned ? input('last') : '' }

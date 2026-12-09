@@ -639,6 +639,22 @@ bindings:
       item: { input: item }
       answers: { item: answers }
       returned: { result: /returned }
+  # The rounds are used up and the check stage took one narrowed round itself (`narrowed`):
+  # the builder fixes exactly what it named, then the checks run again. No start limit: the
+  # stage takes it once since the item was last planned, and asks after that.
+  stage-build-after-check-narrowed:
+    workflow: stage-build
+    resource: stage-build
+    capacity: 5
+    overlap: queue
+    run_ended:
+      workflow: stage-check
+      outcome: narrowed
+      checkout: ended-run
+    inputs:
+      item: { input: item }
+      answers: { item: answers }
+      returned: { result: /returned }
   stage-host-after-check:
     workflow: stage-host
     resource: stage-host
@@ -664,6 +680,21 @@ bindings:
     run_ended:
       workflow: stage-host
       outcome: return
+      checkout: ended-run
+    inputs:
+      item: { input: item }
+      answers: { item: answers }
+      returned: { result: /returned }
+      next: host
+  # The host round's narrowed round, as the check stage's: once, with no start limit.
+  stage-build-after-host-narrowed:
+    workflow: stage-build
+    resource: stage-build
+    capacity: 5
+    overlap: queue
+    run_ended:
+      workflow: stage-host
+      outcome: narrowed
       checkout: ended-run
     inputs:
       item: { input: item }
