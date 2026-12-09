@@ -44,7 +44,7 @@ const waited = stage === 'stage-host' && outcome === 'waiting' ? checksWait(chan
 const { waits } = waited;
 // An outcome that a binding hands on to the next stage leaves no ask. `waiting` hands on
 // only through its wait: with none, an operator is asked.
-const handsOn = ['built', 'built_for_host', 'built_for_land', 'approve', 'return', 'replan', 'ready'].includes(outcome) || waits.length > 0;
+const handsOn = ['built', 'built_for_host', 'built_for_land', 'approve', 'return', 'behind', 'replan', 'ready'].includes(outcome) || waits.length > 0;
 const summary = String(last.summary || last.stop || '');
 
 type Ask = { question: string; context: string; recommendation: { option: string | null; why: string } | null; artifacts: unknown[] };
