@@ -15,6 +15,7 @@
 // because that check failed is told to fix what it showed; `held`, land only, the hold on a
 // red landing branch, which ends the stage `held` when the branch stayed red past its waits.
 import { emit, input } from 'archon:script';
+import { complexityLine, withComplexity } from '../complexity-line.ts';
 const parse = (name: string) => { try { return JSON.parse(input(name) || 'null'); } catch { return null; } };
 const stage = input('stage').trim();
 const last = parse('last') ?? {};
@@ -105,11 +106,13 @@ const asked = asks.length ? [
   'The operator\'s answer is among the decisions you were given. Carry it out.',
 ].join('\n\n') : '';
 const said = [isHeld ? held.why : '', last.returned, last.stop, merged?.outcome === 'stop' ? merged.said : '', gate ? last.why : ''].map(text => String(text ?? '').trim()).filter(Boolean).join('\n\n');
+// The item's complexity, beside every ask this run leaves and in the summary attention shows.
+const complexity = asks.length ? complexityLine() : '';
 emit({
   ...last,
   outcome,
   change,
-  summary,
+  summary: [complexity, summary].filter(Boolean).join(' '),
   // What the builder gets when the change goes back: from the land stage, or from an
   // operator who answered `send-back`, whose answer the builder is given beside it.
   returned: outcome === 'land' || outcome === 'landed' || outcome === 'moved' ? '' : outcome === 'behind' && combinedFailed ? [
@@ -130,7 +133,7 @@ emit({
   // Gate only. `would` is what the land policy decided; `shadow` says nothing acted on it.
   // `ruled` is the operator ruling carried out instead of an ask, or null.
   ...(gate ? { would, shadow, ruled: carried, ...gateMetrics() } : {}),
-  asks,
+  asks: withComplexity(asks, complexity),
 });
 
 // Gate only. `sf.landgate_ruling_carried`, when an earlier ruling covered the commits: 1 when
