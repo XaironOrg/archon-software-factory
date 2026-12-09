@@ -16,7 +16,7 @@ $INPUTS.validate_command
 
 Which command:
 
-- **When the change is proposed on a host:** the command the land policy names for checking the combined tree before a merge. When the policy names none, answer with an empty command: the host's checks at the change's head are then all that is read, as before.
+- **When the change is proposed on a host:** the command the land policy names for checking the combined tree before a merge. When the policy names none, answer with an empty command: the host's checks at the change's head are then what is read. When the host reports no checks there, the script runs the declared command above instead.
 - **When the project has no host:** the command the land policy names for the combined tree, when it names one; otherwise the declared command above; when that is empty too, the one the maintainers use, and say which in `why`.
 
 Write the command as one line a POSIX shell runs from the tree's root, exactly as declared. Where it needs the landing branch's commit or the change's head, use `"$LAND_BASE"` and `"$LAND_HEAD"`: the script sets both. Name no path outside the tree.

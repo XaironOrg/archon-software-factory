@@ -9,18 +9,26 @@
 // other's checks ran. The host's checks at the change's head cannot see that; this can.
 //
 // Inputs: `change`, where the change is proposed (empty with no host); `onto`, the landing
-// branch; `command`, what the `command` node read from the policy, as `{ command, why }`.
+// branch; `command`, what the `command` node read from the policy, as `{ command, why }`;
+// `validate_command`, the command the maintainers declared.
 // On a host the landing branch and the head are fetched from `origin`; with no host they
 // are the local branch and this run's checkout's HEAD. The command runs in the tree's root
 // with `LAND_BASE` (the landing branch's commit) and `LAND_HEAD` (the change's head) set.
 //
+// On a host whose policy names no command, the host's checks at the head are what is read.
+// When the host reports none there, nothing would check the change: the declared command
+// runs instead.
+//
 // Result: `passed`, `failed` with the command's last lines, `conflict` with the conflicting
-// files, or `skipped` when the policy names no command. `base`, `head` and `commit` (the
-// checked merge, never pushed) say exactly what was checked, so the agent merges pinned to
-// `head` and, with no host, moves the landing branch from `base` to `commit` only.
+// files, `skipped` when no command runs and the host's checks at the head are read, or
+// `unchecked` when nothing checks the change at all: no command, and no host checks there.
+// `base`, `head` and `commit` (the checked merge, never pushed) say exactly what was checked,
+// so the agent merges pinned to `head` and, with no host, moves the landing branch from
+// `base` to `commit` only.
 import { execFileSync, spawnSync } from 'node:child_process';
 import { join } from 'node:path';
 import { emit, forge, input } from 'archon:script';
+import { checksAt } from '../branch-checks.ts';
 
 const git = (cwd: string, ...args: string[]) =>
   execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
@@ -30,12 +38,14 @@ const tail = (text: string, lines: number) => text.split('\n').slice(-lines).joi
 const root = git(process.cwd(), 'rev-parse', '--show-toplevel');
 const change = input('change').trim();
 const onto = input('onto').trim();
-const command = String(parse('command')?.command ?? '').trim();
+const named = String(parse('command')?.command ?? '').trim();
+const declared = input('validate_command').trim();
 if (!onto) throw new Error('combined: no landing branch was given');
 
 // What would land, read now: they may have moved since the change was called ready.
 let base: string;
 let head: string;
+let hostChecks = 0;
 if (change) {
   const where = forge('resolve', { remote: change, web: true });
   if (where.kind !== 'resolved' || where.subject?.kind !== 'pr')
@@ -47,13 +57,16 @@ if (change) {
   base = git(root, 'rev-parse', 'FETCH_HEAD');
   git(root, 'fetch', '-q', 'origin', at);
   head = at;
+  if (!named) hostChecks = checksAt({ repo: where.repo, number: where.subject.number }, head).units.length;
 } else {
   base = git(root, 'rev-parse', `refs/heads/${onto}`);
   head = git(root, 'rev-parse', 'HEAD');
 }
 
+// With no host, the `command` node already fell back to the declared command.
+const command = named || (change && hostChecks === 0 ? declared : '');
 const facts = { onto, base, head, command };
-emit(command ? check() : { result: 'skipped', ...facts, commit: '', lines: '', conflicts: [], removed: true });
+emit(command ? check() : { result: hostChecks > 0 ? 'skipped' : 'unchecked', ...facts, commit: '', lines: '', conflicts: [], removed: true });
 
 function check() {
   const tree = join(process.env.NODE_SCRATCH_DIR ?? '', `combined-${head.slice(0, 9)}`);

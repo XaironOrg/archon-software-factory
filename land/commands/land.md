@@ -29,7 +29,8 @@ $combined.output
 - **passed**: the combined tree is sound. Land exactly what was checked: `head` onto `base`.
 - **failed**: nothing lands. On a host, the change's own checks can be green while this fails, because the landing branch moved under it: end `behind`, with the command and its failing lines in `returned`, so the builder brings the change up to date and fixes what they show. With no host, see below.
 - **conflict**: nothing lands. End `behind`, with the conflicting files in `returned`.
-- **skipped**: no command was named for the combined tree. On a host, land as below on the host's checks alone. With no host nothing would have checked the change: stop and say so.
+- **skipped**: on a host, no command was named for the combined tree, and the host reports checks at the change's head. Land as below on the host's checks alone.
+- **unchecked**: nothing would have checked this change: no command for the combined tree, none declared, and on a host no checks at its head. Nothing lands. Stop, and say the project needs a CI on its host, a `validate_command`, or a combined-tree command in its land policy.
 
 Do not run the check yourself, and do not build the tree again.
 

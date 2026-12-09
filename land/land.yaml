@@ -5,7 +5,8 @@ description: |
   its newest commit where they finished. While it is red, only the branch's repair lands;
   any other change waits, reading the branch again every fifteen minutes, and lands when it is
   green. Then a script checks the tree that would land: the landing branch as it is now with the change merged in, in a throwaway
-  worktree, with the command the land policy names (with no host, the declared check).
+  worktree, with the command the land policy names (with no host, or on a host that reports
+  no checks at the change's head, the declared check). Nothing lands that no check read.
   On a host, landing is then merging the proposed change into the branch it targets, when
   that is the landing branch, it still merges, the host's checks at its head are green and
   the combined tree passed. With no host, the landing branch is a local branch, moved to
@@ -190,10 +191,11 @@ nodes:
       change: $INPUTS.change
       onto: $onto.output
       command: $command.output
+      validate_command: $INPUTS.validate_command
     output_format:
       type: object
       properties:
-        result: { type: string, enum: [passed, failed, conflict, skipped] }
+        result: { type: string, enum: [passed, failed, conflict, skipped, unchecked] }
         onto: { type: string }
         base: { type: string, description: 'The landing branch commit the tree was built on.' }
         head: { type: string, description: 'The change head that was merged in.' }
