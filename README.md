@@ -929,7 +929,9 @@ A change can be approved and then fall behind: another change lands first, and t
 1. **The same builder** merges the landing branch into the change, resolves the conflicts, and fixes what the combined-tree check showed.
 2. **The `catchup` stage** compares the change before and after. A script lists the lines the change adds and removes on top of its landing branch at the commit the land stage read, and at the new head. Context lines are left out, because a merge moves them. Equal lists mean the change is the one that was approved. An agent then reads the host's checks at the new head. When they are still running, the stage ends `waiting` and starts again when they finish ([CI waits](#ci-waits)).
 3. **Same and green:** the land stage starts again. There is no host round and no second land gate, because the approval was for this change and it still holds.
-4. **Anything else** (other lines added or removed, a red check, nothing pushed) goes the long way: the host round and then the land gate, where an operator is asked again.
+4. **Anything else** (other lines added or removed, a red check, nothing pushed after `behind`) goes the long way: the host round and then the land gate, where an operator is asked again.
+
+After `moved` no builder runs: catch-up starts at once, finds the head the land stage read, and counts it as the same change, so a green change goes straight back to the land stage.
 
 <a name="a-ruling-is-not-asked-again"></a>
 
