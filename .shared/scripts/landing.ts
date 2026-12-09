@@ -7,7 +7,8 @@
 // Inputs: `stage`, the workflow's name; `last`, what the stage's agent ended with; `change`,
 // where the change is proposed; `delivered`, gate only, what the host round ended with; `land_gate`, gate only, the pack
 // setting of that name; `unchecked`, gate only, the commits on the head no approving check
-// read (unchecked.ts); `noticed`, land only, what the checks noticed, carried to the
+// read (unchecked.ts); `ruling`, gate only, the operator's last answer on landing and whether it
+// covers the head (landgate/scripts/ruling.ts); `noticed`, land only, what the checks noticed, carried to the
 // discoveries drain that starts when the change has landed; `merged`, land only, what the
 // merge node did when the agent decided to merge on a host, whose outcome then replaces the
 // agent's `merge`; `combined`, land only, the combined-tree check, so a change that is behind
@@ -29,11 +30,20 @@ const would = gate ? (last.policy === 'named' && failed.length === 0 ? 'land' : 
 const failedText = last.policy !== 'named' ? 'no land policy is named'
   : failed.map(f => `${String(f.line ?? '').trim()}: ${String(f.why ?? '').trim()}`).join('; ');
 const shadow = gate && input('land_gate').trim() !== 'policy';
+// An operator's ruling is not the policy's judgment, so `land_gate` does not hold it back: the
+// gate carries out an earlier answer `land` when the ruling step found it covers the commits
+// and the agent found it still holds on the host. Either one missing, and the gate asks.
+const ruling = gate ? parse('ruling') : null;
+const carried = gate && ruling?.covers === true && ruling.ruling && last.ruling?.holds === true ? ruling.ruling : null;
 const merged = gate ? null : parse('merged');
-const outcome = gate ? (shadow ? 'ask' : would) : String(merged?.outcome ?? last.outcome ?? '');
+const outcome = gate ? (carried ? 'land' : shadow ? 'ask' : would) : String(merged?.outcome ?? last.outcome ?? '');
 // An outcome that a binding hands on to the next stage leaves no ask.
 const handsOn = ['land', 'landed', 'moved', 'behind', 'returned'].includes(outcome);
-const summary = [String(gate ? last.why ?? '' : last.summary || last.stop || ''), String(merged?.said ?? '')].filter(Boolean).join(' ');
+const summary = [
+  carried ? `Carried out the operator's ruling ${carried.ref} (answered \`land\` at ${carried.at}${carried.text ? `: "${carried.text}"` : ''}) instead of asking again. ${ruling.why} ${String(last.ruling?.why ?? '')}` : '',
+  String(gate ? last.why ?? '' : last.summary || last.stop || ''),
+  String(merged?.said ?? ''),
+].filter(Boolean).join(' ');
 // Behind because the combined tree failed: the builder fixes what the check showed, not
 // only the conflicts.
 const combinedFailed = !gate && parse('combined')?.result === 'failed';
@@ -109,11 +119,14 @@ emit({
   ].filter(Boolean).join('\n\n'),
   noticed: (gate ? parse('delivered')?.noticed : parse('noticed')) ?? [],
   // Gate only. `would` is what the land policy decided; `shadow` says nothing acted on it.
-  ...(gate ? { would, shadow, ...gateMetrics() } : {}),
+  // `ruled` is the operator ruling carried out instead of an ask, or null.
+  ...(gate ? { would, shadow, ruled: carried, ...gateMetrics() } : {}),
   asks,
 });
 
-// Gate only. `sf.landgate_unchecked_commits` counts the commits no approving check read, split
+// Gate only. `sf.landgate_ruling_carried`, when an earlier ruling covered the commits: 1 when
+// the gate carried it out, 0 when the agent found it no longer holds and asked.
+// `sf.landgate_unchecked_commits` counts the commits no approving check read, split
 // by whether the head moved and what the policy decided; only when there was an approved
 // commit to compare with.
 function gateMetrics() {
@@ -123,6 +136,7 @@ function gateMetrics() {
   const records = [
     { name: 'sf.landgate_would_land', unit: 'changes', subject, kind: 'count', value: would === 'land' ? 1 : 0 },
     ...(last.resolution && last.resolution.new_logic !== 'no_catchup' ? [{ name: 'sf.landgate_resolution_new_logic', unit: 'changes', subject, kind: 'count', value: last.resolution.new_logic === 'yes' ? 1 : 0 }] : []),
+    ...(ruling?.covers === true ? [{ name: 'sf.landgate_ruling_carried', unit: 'changes', subject, kind: 'count', value: carried ? 1 : 0 }] : []),
     ...(compared ? [{ name: 'sf.landgate_unchecked_commits', unit: 'commits', subject, kind: 'count', value: Array.isArray(unchecked.commits) ? unchecked.commits.length : 0 }] : []),
   ];
   return {

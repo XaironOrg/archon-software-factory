@@ -87,7 +87,7 @@ The host round reads what the project's own CI and the reviewers on the pull req
 
 ## Landing
 
-- **Land gate.** Asks you before every merge, unless the project set `land_gate: policy`; then a change its land policy allows lands without asking.
+- **Land gate.** Asks you before every merge, unless the project set `land_gate: policy`; then a change its land policy allows lands without asking. A change you already answered `land` on, which came back with nothing new but merges of its landing branch, lands on that answer without a second ask.
 - **Land.** Checks the tree the change would land, merged into its landing branch as it is now, with the command the land policy names; then merges the change into its landing branch: the project's base branch, or the branch its work order names.
 - **Landed check.** Looks at the branch after the landing, waits for CI still running there, and starts a fix when the change broke it.
 - **Discoveries.** What the agents noticed along the way becomes new work.
