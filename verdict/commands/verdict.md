@@ -60,7 +60,7 @@ The outcome follows from the reports and is not yours to judge:
 - otherwise **ask** when any report leaves an ask.
 - otherwise **approve**.
 
-Before you write the summary, look at how this change's size moved across its rounds. Its size at the end of each delivery run on this item since it was last planned, in files and lines added and removed against the commit the item's work was cut from, as the engine recorded it (`null` where it could not measure):
+Before you write the summary, look at how this change's size moved across its rounds. Its own size at the end of each delivery run on this item since it was last planned (`runs`), and now (`now`): files and lines added and removed against its merge base with the landing branch, so a merge of the landing branch into the change adds nothing to it. A run the engine recorded no commit for reads `null`, and one that could not be measured says why (`unmeasured`). These are the numbers to state; do not measure the change yourself:
 
 $INPUTS.sizes
 

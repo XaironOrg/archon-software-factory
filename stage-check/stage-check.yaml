@@ -79,7 +79,7 @@ display:
     - label: Prepare
       cards:
         - { title: Read the base, text: Reads the commit the change is checked against, icon: git-branch, kind: script, covers: [base] }
-        - { title: Sizes, text: Reads the change's size at each delivery run since it was last planned, icon: ruler, kind: script, covers: [sizes] }
+        - { title: Sizes, text: "Reads the change's own size against its merge base, at each delivery run since it was last planned and now", icon: ruler, kind: script, covers: [onto, sizes] }
     - label: Check
       cards:
         - { title: Code review, text: Reviews the change, icon: search-code, kind: check, covers: [review__review] }
@@ -102,18 +102,29 @@ display:
 nodes:
   # The commit this change sits on, read after the builder's last commit: a builder
   # may move its branch onto newer work, and the checks must compare against that.
+  # The branch the change lands on.
+  - id: onto
+    display: { label: Reads the landing branch }
+    bash: |
+      echo "$BASE_BRANCH"
+
   - id: base
     display: { label: Reads the base commit }
     bash: |
       git merge-base HEAD "origin/$BASE_BRANCH" 2>/dev/null || git merge-base HEAD "$BASE_BRANCH"
 
-  # The change's size at the end of each delivery run since the item was last planned, as
-  # the engine recorded it, for the verdict and the exhausted ask.
+  # The change's own size against its merge base with the landing branch, at the end of
+  # each delivery run since the item was last planned and now, for the verdict and the
+  # exhausted ask.
   - id: sizes
     display: { label: Reads the change's sizes }
+    depends_on: [onto]
     runtime: bun
     mutates_checkout: false
     script: sizes
+    with:
+      onto: $onto.output
+      head: ""
 
   # Each check starts with a fresh context and is told what was returned last round and
   # what the builder says it did about it. Both arrive as this run's inputs, from the

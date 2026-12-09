@@ -29,7 +29,7 @@ When the latest decision on this item is a `one-more-round` from this stage, the
 
 Recommend one. When you have no basis to choose, recommend none: the operator then sees that the ask has no recommendation, which is better than a guess. Say why you cannot choose and what you would need to know to choose: the operator reads that in place of a recommendation. When one small fix closes a kind that came back, that is one more round, not a replan. Read the earlier rounds before you recommend. Say what kind of finding each round returned, whether a kind came back, and what an operator already decided on it. When a kind came back, say in your why how its cause goes away, the way `$PACK_DIR/.shared/came-back.md` says, whatever option you recommend.
 
-Look also at how the change's size moved. Its size at the end of each delivery run on this item since it was last planned, in files and lines added and removed against the commit the item's work was cut from, as the engine recorded it (`null` where it could not measure):
+Look also at how the change's size moved. Its own size at the end of each delivery run on this item since it was last planned (`runs`), and now (`now`): files and lines added and removed against its merge base with the landing branch, so a merge of the landing branch into the change adds nothing to it. A run the engine recorded no commit for reads `null`, and one that could not be measured says why (`unmeasured`). These are the numbers to state; do not measure the change yourself:
 
 $INPUTS.sizes
 

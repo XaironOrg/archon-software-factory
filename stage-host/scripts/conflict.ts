@@ -2,9 +2,11 @@
 // request that conflicts with the branch it targets gets no pull-request checks on GitHub,
 // so that wait is never met and the item sits until its wait is overdue. This reads whether
 // the change merges. When the forge says it conflicts at the head the agent read, the round
-// returns the change to its builder with the conflict as its finding, as the host prompt
-// already treats a change that no longer merges. Any other reading, `unknown` included (the
-// forge has not computed it yet), leaves the round as the agent ended it.
+// ends `behind`: the change goes to its builder to be brought up to date, and back to the
+// host round, which reads its checks then. A conflict is the landing branch moving, not a
+// fault of the change, so `behind` starts a binding with no start limit and costs no round.
+// Any other reading, `unknown` included (the forge has not computed it yet), leaves the
+// round as the agent ended it.
 //
 // A failed read leaves the round as the agent ended it too, and says so in its notes: the
 // wait is what happened before this node existed, and the attention queue lists it once
@@ -35,8 +37,8 @@ function conflicted(last: HostRound, change: string): HostRound {
   const behind = `${state.behind} commit${state.behind === 1 ? '' : 's'} behind ${state.base_branch}`;
   return {
     ...last,
-    outcome: 'return',
-    summary: `The change conflicts with ${state.base_branch} (${behind}), so the host runs no checks on it: it goes back to its builder to be brought up to date. ${last.summary ?? ''}`.trim(),
+    outcome: 'behind',
+    summary: `The change conflicts with ${state.base_branch} (${behind}), so the host runs no checks on it: it goes back to its builder to be brought up to date, which costs no round. ${last.summary ?? ''}`.trim(),
     findings: [...(last.findings ?? []), {
       what: `Merge ${state.base_branch} into the change and resolve the conflicts, keeping what was approved, then push.`,
       where: `the change's branch against ${state.base_branch}`,

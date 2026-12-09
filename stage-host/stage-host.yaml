@@ -30,7 +30,9 @@ inputs:
 # next: the pack's asks-settled bindings name them.
 # `waiting` ends the run with a wait on the change's checks at its head; the
 # `stage-host-after-checks` binding starts this stage again when they settle. A change that
-# conflicts with its target gets no checks, so the `conflict` node returns it instead.
+# conflicts with its target gets no checks, so the `conflict` node ends it `behind` instead:
+# `stage-build-after-host-behind` brings it up to date, with no start limit, so a moved
+# landing branch costs no round. A change that is only behind but green goes on `ready`.
 returns:
   node: end
   outcome: outcome
@@ -44,7 +46,7 @@ returns:
       cost: One build run and one check round.
     - id: one-more-round
       label: one more round
-      does: The same builder fixes what the host returned, and the host is read once more. Only a failed check, a conflict or a real defect returns it then, and you are asked again; anything smaller is left on the change's report as follow-up and the change goes on to land.
+      does: The same builder fixes what the host returned, and the host is read once more. Only a failed check or a real defect returns it then, and you are asked again; anything smaller is left on the change's report as follow-up and the change goes on to land.
       cost: One build run and one host read.
     - id: replan
       label: plan again
@@ -71,6 +73,7 @@ display:
     ask: { label: asked you, story: The host round asked you }
     ready: { label: ready, story: CI and the reviews passed }
     return: { label: returned, story: CI or a review sent it back }
+    behind: { label: behind its branch, story: "It conflicts with the branch it targets, so CI cannot run: it went back to be brought up to date, which costs no round" }
     waiting: { label: waiting on CI, story: "CI was still running; the host round reads it again when it settles" }
   phases:
     - label: Host round
@@ -78,9 +81,9 @@ display:
         - { title: Read CI and reviews, text: Reads CI and the pull request's reviews, icon: git-pull-request, kind: agent, covers: [rounds__host] }
     - label: Round ends
       cards:
-        - { title: Still merges, text: "Sends a change that conflicts back to its builder, instead of waiting on CI that cannot run", icon: git-merge, kind: script, covers: [conflict] }
+        - { title: Still merges, text: "Sends a change that conflicts back to be brought up to date, without costing a round, instead of waiting on CI that cannot run", icon: git-merge, kind: script, covers: [conflict] }
         - { title: Rounds left, text: Reads whether the rounds allowed are used up, icon: ruler, kind: script, covers: [limit] }
-        - { title: Sizes, text: Reads the change's size at each delivery run since it was last planned, icon: ruler, kind: script, covers: [sizes] }
+        - { title: Sizes, text: "Reads the change's own size against its merge base, at each delivery run since it was last planned and now", icon: ruler, kind: script, covers: [onto, sizes] }
         - { title: Rounds ran out, text: Asks you when the allowed rounds are used up, icon: circle-alert, kind: agent, covers: [exhausted] }
         - { title: Hand on, text: "Hands the change on to the land gate, back to the builder or to you", icon: send, kind: script, covers: [end] }
         - { title: Report, text: Writes the factory's report on the pull request, icon: message-square, kind: agent, covers: [report__report] }
@@ -102,8 +105,8 @@ nodes:
       earlier_rounds: $INPUTS.earlier_rounds
 
   # A round that would wait on checks the host never runs: a pull request that conflicts with
-  # the branch it targets gets none. It returns instead; every node after this reads its
-  # result as the round's, so the rounds limit counts the return.
+  # the branch it targets gets none. It ends `behind` instead; every node after this reads
+  # its result as the round's.
   - id: conflict
     display: { label: Reads whether it still merges }
     depends_on: [rounds]
@@ -113,6 +116,12 @@ nodes:
     with:
       last: $rounds.output
       change: $INPUTS.change
+
+  # The branch the change lands on.
+  - id: onto
+    display: { label: Reads the landing branch }
+    bash: |
+      echo "$BASE_BRANCH"
 
   # Whether the start a return needs is used up: a return goes to the builder twice on an
   # item by itself.
@@ -129,15 +138,18 @@ nodes:
         state: { type: string, enum: [open, used_up] }
       required: [state]
 
-  # The change's size at the end of each delivery run since the item was last planned, as
-  # the engine recorded it, for the exhausted ask.
+  # The change's own size against its merge base with the landing branch, at the end of
+  # each delivery run since the item was last planned and now, for the exhausted ask.
   - id: sizes
     display: { label: Reads the change's sizes }
-    depends_on: [limit]
+    depends_on: [limit, onto]
     when: "$limit.output.state == 'used_up'"
     runtime: bun
     mutates_checkout: false
     script: sizes
+    with:
+      onto: $onto.output
+      head: ""
 
   # The rounds this item is allowed are used up and the change is still returned. One more
   # round is not automatic: an agent reads what is left and recommends what to do, with
@@ -185,7 +197,7 @@ nodes:
     output_format:
       type: object
       properties:
-        outcome: { type: string, enum: [ready, return, waiting, ask] }
+        outcome: { type: string, enum: [ready, return, behind, waiting, ask] }
         change: { type: string }
         summary: { type: string }
         for_next: { type: string }

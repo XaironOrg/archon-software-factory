@@ -20,7 +20,7 @@ inputs:
     description: What plan concluded, as its result. Its `reaches` says who the outcome is for, and its `not_doing` what the change leaves alone.
   sizes:
     default: "Not measured: this change was checked on no item."
-    description: The change's size at the end of each delivery run on the item since it was last planned, as the engine recorded it.
+    description: The change's own size against its merge base with the landing branch, at the end of each delivery run on the item since it was last planned and now, from the `sizes` script.
   earlier_rounds:
     default: "None. This is the first time this change is checked."
     description: What earlier rounds of these checks on this change returned. A list of the check stage's runs, or for a change someone else proposed, the factory's report from those rounds.
