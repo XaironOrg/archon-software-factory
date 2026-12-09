@@ -46,7 +46,8 @@ Route by intent:
 
 Do these before anything else, and tell the person what you found in a few lines.
 
-1. `archon workflow status --json`: is the install hold set (`hold`), which runs are active,
+1. `archon workflow status --json`: which holds are set (`holds`, empty when none: the install
+   hold, or a hold on a project or an item), which runs are active,
    and which have a stalled tool call (`attention`).
 2. `archon workflow attention --json`: every open ask, and every item that nothing moves
    (`kind: stopped`, with the stage, the outcome and why): its last run failed, ended where
@@ -142,7 +143,8 @@ these, suggest how to improve it; edit it only when the person agrees.
 
 `archon hold set` stops every new start on the install, not only the factory's. Running
 stages finish, and orders, labels and answers are still recorded. A failed run's resume
-is refused too (`install_held`): lift the hold before you resume anything. `archon hold lift`
+is refused too (`held`, with the `holds` that keep it): lift that hold before you resume
+anything; `archon hold list` shows every hold. `archon hold lift`
 starts what was kept. Set it before a pack or Archon update, when the machine is needed,
 or when spend must stop. Nothing lifts it on a timer, so say who must lift it.
 
