@@ -75,6 +75,7 @@ display:
     ask: { label: asked you, story: The checks asked you }
     replan: { label: plan again, story: The checks sent it back to planning }
     return: { label: returned, story: The checks sent it back }
+    narrowed: { label: one narrowed round, story: "The rounds were used up, and the checks sent it back once more for fixes they named, instead of asking you" }
   phases:
     - label: Prepare
       cards:
@@ -91,7 +92,7 @@ display:
     - label: Round ends
       cards:
         - { title: Rounds left, text: Reads whether the rounds allowed are used up, icon: ruler, kind: script, covers: [limit] }
-        - { title: Rounds ran out, text: Asks you when the allowed rounds are used up, icon: circle-alert, kind: agent, covers: [exhausted] }
+        - { title: Rounds ran out, text: "When the allowed rounds are used up, takes one narrowed round when it settles what is left, or asks you", icon: circle-alert, kind: agent, covers: [exhausted] }
         - { title: Hand on, text: "Hands the change on to CI, back to the builder or to Plan, or to you", icon: send, kind: script, covers: [end] }
         - { title: Report, text: Writes the factory's report on the pull request, icon: message-square, kind: agent, covers: [report__report] }
   marks:
@@ -231,9 +232,11 @@ nodes:
         state: { type: string, enum: [open, used_up] }
       required: [state]
 
-  # The rounds this item is allowed are used up and the change is still returned. One more
-  # round is not automatic: an agent reads what is left and recommends what to do, with
-  # the prompt in .shared/commands/exhausted.md. The options are the stage's: the recommendation names one.
+  # The rounds this item is allowed are used up and the change is still returned. An agent
+  # reads what is left and recommends what to do, with the prompt in
+  # .shared/commands/exhausted.md. The options are the stage's: the recommendation names one.
+  # When it judges that one narrowed round settles what is left, the end node takes that
+  # round instead of asking, once since the item was last planned.
   - id: exhausted
     display: { label: Rounds ran out }
     depends_on: [limit, sizes]
@@ -285,13 +288,13 @@ nodes:
     output_format:
       type: object
       properties:
-        outcome: { type: string, enum: [approve, return, replan, ask] }
+        outcome: { type: string, enum: [approve, return, narrowed, replan, ask] }
         change: { type: string }
         summary: { type: string }
         for_next: { type: string }
         noticed: { type: array, description: 'What the checks noticed that this change did not cause.' }
         round: { type: integer, description: 'Which run of this stage on the item this is, counted since the item was last planned.' }
-        last_round: { type: object, description: 'Shadow: what the exhausted judgment says one narrowed round would have done. Only when the rounds are used up.' }
+        last_round: { type: object, description: 'What the exhausted judgment says one narrowed round would do. Only when the rounds are used up; with `narrowed` the stage took that round.' }
         returned: { type: string, description: 'What goes back to the builder: the verdict''s findings, and the ask when the run ends with one.' }
       required: [outcome, change, summary, for_next, noticed, round, returned]
 

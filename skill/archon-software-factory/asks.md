@@ -59,7 +59,9 @@ that chose different options start nothing: choose one option and answer each qu
 your words. `archon workflow answer` prints what it started, or that nothing started.
 Without an answer an item gets three check rounds and three host reads since it was last
 planned; the third that would return the change asks instead (`archon workflow runs --item
-<key>` shows the limits). After one `send-back` or `one-more-round` on top of those, prefer
+<key>` shows the limits), unless, in the check stage, one narrowed round of named small fixes
+settles it: the stage takes that round itself once (it ends `narrowed`) and asks after that. After one `send-back`,
+`one-more-round` or narrowed round on top of those, prefer
 `replan`, a split, or the person's ruling over another round.
 
 A check returns a change only for a finding inside the item or caused by the change; what
