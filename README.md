@@ -424,7 +424,7 @@ Everything in this section has a working default. Change a setting when its "cha
 | `@reviewer` | The review: is the change right against the item | `large` |
 | `@test-checker` | The test check: do the tests the change adds earn their place | `large` |
 | `@product-reviewer` | The product review: is the change right for the product's users | `large` |
-| `@simplifier` | The simplify check: what the change could do without. Runs in `inspect`; in the factory's own checks it is recorded only, for now | `large` |
+| `@simplifier` | The simplify check: what the change could do without. Runs in `inspect` only | `large` |
 | `@verdict` | Merging the three check reports into one verdict | `medium` |
 | `@host` | Reading what the host's own checks and reviews say | `large` |
 | `@lander` | The land stage | `medium` |
@@ -520,7 +520,7 @@ The paths are examples. Create each file before you name it, or leave its key ou
 | `land_gate` | Not a document: `shadow` (the default) or `policy`. Whether the land gate acts on the land policy | Land gate |
 
 A policy can point at other files in the project, and the stage reads and follows them. To bring a skill you already use into the build or the review, write in the policy, for example, "Build by the steps in `.claude/skills/tdd/SKILL.md`." The stages don't load project skills or plugins as skills: what they are given stays the same on every project, so the pack's evals measure what runs. For a plugin's skill, copy the part you rely on into the repository.
-| `shadows` | Not a document: `off` (the default) or `on`. Whether the factory runs its shadows: judgments and workflows that run beside the factory and record what they would have done, to test behaviour before it is turned on (complexity, attend's advice, the simplify check, split's cut review, and the backlog drain as a shadow when `drain` is `off`). Use it to test new edges or workflows before you build or extend your factory | Complexity, attend, check, cut review, drain |
+| `shadows` | Not a document: `off` (the default) or `on`. Whether the factory runs its shadows: judgments and workflows that run beside the factory and record what they would have done, to test behaviour before it is turned on (complexity, attend's advice, split's cut review, and the backlog drain as a shadow when `drain` is `off`). Use it to test new edges or workflows before you build or extend your factory | Complexity, attend, check, cut review, drain |
 | `drain` | Not a document: `off` (the default), `shadow`, `ask` or `auto`. What the [backlog drain](#drain-the-backlog) does with its list: nothing runs, record it, ask you to approve it, or order its picks itself except the ones the admit policy reserves | Drain |
 | `drain_size` | Not a document: how many issues one drain may pick, and so order. Default 3 | Drain |
 | `member_issues` | Not a document: `on` or `off`. Whether each piece a split orders is filed as an issue too. Not set: `on` when the project's repository has a tracker, `off` otherwise ([items that are not one change](#items-that-are-not-one-change)) | Split, order done |
