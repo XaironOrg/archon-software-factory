@@ -12,7 +12,8 @@
 // discoveries drain that starts when the change has landed; `merged`, land only, what the
 // merge node did when the agent decided to merge on a host, whose outcome then replaces the
 // agent's `merge`; `combined`, land only, the combined-tree check, so a change that is behind
-// because that check failed is told to fix what it showed.
+// because that check failed is told to fix what it showed; `held`, land only, the hold on a
+// red landing branch, which ends the stage `held` when the branch stayed red past its waits.
 import { emit, input } from 'archon:script';
 const parse = (name: string) => { try { return JSON.parse(input(name) || 'null'); } catch { return null; } };
 const stage = input('stage').trim();
@@ -36,10 +37,13 @@ const shadow = gate && input('land_gate').trim() !== 'policy';
 const ruling = gate ? parse('ruling') : null;
 const carried = gate && ruling?.covers === true && ruling.ruling && last.ruling?.holds === true ? ruling.ruling : null;
 const merged = gate ? null : parse('merged');
-const outcome = gate ? (carried ? 'land' : shadow ? 'ask' : would) : String(merged?.outcome ?? last.outcome ?? '');
+// Land only: the branch stayed red for as long as the hold waits, and nothing after it ran.
+const held = gate ? null : parse('held');
+const isHeld = held?.outcome === 'held';
+const outcome = gate ? (carried ? 'land' : shadow ? 'ask' : would) : isHeld ? 'held' : String(merged?.outcome ?? last.outcome ?? '');
 // An outcome that a binding hands on to the next stage leaves no ask.
 const handsOn = ['land', 'landed', 'moved', 'behind', 'returned'].includes(outcome);
-const summary = [
+const summary = isHeld ? String(held.why ?? '') : [
   carried ? `Carried out the operator's ruling ${carried.ref} (answered \`land\` at ${carried.at}${carried.text ? `: "${carried.text}"` : ''}) instead of asking again. ${ruling.why} ${String(last.ruling?.why ?? '')}` : '',
   String(gate ? last.why ?? '' : last.summary || last.stop || ''),
   String(merged?.said ?? ''),
@@ -75,7 +79,12 @@ const asOne = (all: Ask[]): Ask[] => {
     artifacts: all.flatMap(a => a.artifacts),
   }];
 };
-const left = handsOn ? [] : asOne(last.asks ?? []);
+const left = handsOn ? [] : isHeld ? [{
+  question: `This change waited a day for ${String(held.branch ?? 'its landing branch')} to turn green, and it is still red. Try landing again, or something else?`,
+  context: `${String(held.why ?? '')} \`land\` waits again while the branch is red and lands the change once it is green.`,
+  recommendation: { option: 'land', why: 'Nothing is wrong with the change: the branch is, and its repair is what needs attention.' },
+  artifacts: [],
+}] : asOne(last.asks ?? []);
 // An ending that hands nothing on stops the item, so it always tells an operator.
 if (!handsOn && left.length === 0) {
   left.push({
@@ -95,7 +104,7 @@ const asked = asks.length ? [
   ...asks.map(a => [`**${a.question}**`, a.context, recommended(a)].filter(Boolean).join('\n\n')),
   'The operator\'s answer is among the decisions you were given. Carry it out.',
 ].join('\n\n') : '';
-const said = [last.returned, last.stop, merged?.outcome === 'stop' ? merged.said : '', gate ? last.why : ''].map(text => String(text ?? '').trim()).filter(Boolean).join('\n\n');
+const said = [isHeld ? held.why : '', last.returned, last.stop, merged?.outcome === 'stop' ? merged.said : '', gate ? last.why : ''].map(text => String(text ?? '').trim()).filter(Boolean).join('\n\n');
 emit({
   ...last,
   outcome,

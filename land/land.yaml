@@ -1,7 +1,10 @@
 name: land
 description: |
-  Land one ready change on its landing branch. First a script checks the tree that would
-  land: the landing branch as it is now with the change merged in, in a throwaway
+  Land one ready change on its landing branch. First a script reads whether the landing
+  branch is red: the checks the land policy says must hold there after a landing failed at
+  its newest commit where they finished. While it is red, only the branch's repair lands;
+  any other change waits, reading the branch again every fifteen minutes, and lands when it is
+  green. Then a script checks the tree that would land: the landing branch as it is now with the change merged in, in a throwaway
   worktree, with the command the land policy names (with no host, the declared check).
   On a host, landing is then merging the proposed change into the branch it targets, when
   that is the landing branch, it still merges, the host's checks at its head are green and
@@ -70,15 +73,19 @@ display:
   outcomes:
     ask: { label: asked you, story: Merging asked you }
     behind: { label: behind its branch, story: Merging found it behind its landing branch and sent it back to the builder }
+    held: { label: held on a red branch, story: "The landing branch stayed red for a day while this change waited for its repair, so landing asked you" }
     landed: { label: merged, story: The factory merged it }
     moved: { label: branch moved, story: "The landing branch moved after the combined check, so nothing was merged and the land stage checks again" }
     returned: { label: returned, story: Merging sent it back to the builder }
     stop: { label: Stopped before merging, story: Merging stopped it }
   phases:
-    - label: Merge
+    - label: Before merging
       cards:
         - { title: Landing branch, text: Finds the branch the change lands on, icon: git-branch, kind: script, covers: [onto] }
-        - { title: Check command, text: "Reads which command the land policy names for the combined tree, from the policy as the landing branch has it now", icon: book-open, kind: agent, covers: [policy, command] }
+        - { title: Check command, text: "Reads the land policy as the landing branch has it now: the command for the combined tree, and the checks that must hold on the branch", icon: book-open, kind: agent, covers: [policy, command] }
+        - { title: Red branch, text: "While the landing branch is red, lands only its repair; any other change waits until the branch is green", icon: circle-alert, kind: script, covers: [wait_green, hold] }
+    - label: Merge
+      cards:
         - { title: Combined tree, text: "Merges the change into the landing branch as it is now, in a throwaway worktree, and runs that command", icon: git-compare, kind: script, covers: [combined] }
         - { title: Merge, text: "Told \"land\" by the gate or by you, the factory merges the change", icon: git-merge, kind: agent, covers: [land] }
         - { title: Merge on the checked base, text: "Re-reads the landing branch and merges only onto the base the combined tree was checked on", icon: git-merge, kind: script, covers: [merge] }
@@ -107,7 +114,7 @@ nodes:
       onto: $onto.output
 
   - id: command
-    display: { label: Reads the combined-tree command }
+    display: { label: Reads the combined-tree command and the branch's checks }
     depends_on: [policy]
     command: combined-command
     mutates_checkout: false
@@ -117,13 +124,65 @@ nodes:
       properties:
         command: { type: string, description: 'One shell line, run from the combined tree''s root. Empty when the policy names none on a host.' }
         why: { type: string, description: 'Where the command comes from: the policy line, the declared command, or the one the maintainers use.' }
-      required: [command, why]
+        branch_checks: { type: array, items: { type: string }, description: 'The names of the checks the policy says must pass on the landing branch after a change lands, each exactly as the host names it. Empty when it names none.' }
+      required: [command, why, branch_checks]
 
-  # Two changes that are each green can break the branch together. Before anything is
-  # merged, the tree that would land is built and checked; the land agent reads the result.
+  # Nothing but the repair lands on a red branch. `red` reads the branch, and while it is red
+  # and this change is not its repair, `pause` waits fifteen minutes and the group reads it again.
+  # The paused run gives back its land slot, so the repair lands meanwhile. `hold` then reads
+  # it once more for the nodes after it: a group whose body ends in a wait gives the wait's
+  # output, not the read's. After a day of red it is still `held`, and the end node asks.
+  - id: wait_green
+    display: { label: Waits while the landing branch is red }
+    depends_on: [onto, command]
+    loop_group:
+      max_iterations: 96
+      on_exhausted: complete
+      until_bash: 'outcome=$red.output.outcome; test "$outcome" = go'
+      nodes:
+        - id: red
+          display: { label: Reads whether the landing branch is red }
+          runtime: bun
+          script: hold
+          mutates_checkout: false
+          with:
+            change: $INPUTS.change
+            onto: $onto.output
+            checks: $command.output
+            ordered: $INPUTS.ordered
+          output_format: &hold_output
+            type: object
+            properties:
+              outcome: { type: string, enum: [go, held] }
+              branch: { type: string }
+              at: { type: string, description: 'The newest commit of the branch where its checks finished. Empty when none did.' }
+              failing: { type: array, items: { type: string }, description: 'The checks that failed there.' }
+              repairs: { type: array, items: { type: integer }, description: 'The open repair issues, read only when the branch is red.' }
+              next: { type: string, description: 'When to read the branch again: fifteen minutes on while it is held, now when it is not.' }
+              why: { type: string }
+            required: [outcome, branch, at, failing, repairs, next, why]
+        - id: pause
+          display: { label: Waits fifteen minutes before reading the branch again }
+          depends_on: [red]
+          wait: { until: $red.output.next }
+
+  - id: hold
+    display: { label: Reads the landing branch once more }
+    depends_on: [wait_green]
+    runtime: bun
+    script: hold
+    mutates_checkout: false
+    with:
+      change: $INPUTS.change
+      onto: $onto.output
+      checks: $command.output
+      ordered: $INPUTS.ordered
+    output_format: *hold_output
+
   - id: combined
     display: { label: Checks the combined tree }
-    depends_on: [onto, command]
+    depends_on: [onto, command, hold]
+    when: "$hold.output.outcome == 'go'"
     runtime: bun
     script: combined
     mutates_checkout: false
@@ -200,16 +259,18 @@ nodes:
   # The engine defines the `asks` property of the result, so the output format leaves it out.
   - id: end
     display: { label: Hands on the merge's answer }
-    depends_on: [land, merge]
-    # The merge node is skipped unless the agent decided to merge; a failed one skips this.
+    depends_on: [hold, land, merge]
+    # The merge node is skipped unless the agent decided to merge, and everything after the
+    # hold is skipped when it ends held; a failed one skips this.
     trigger_rule: none_failed_min_one_success
     runtime: bun
     script: landing
     with:
       stage: land
-      last: $land.output
+      last: { from: $land.output, if_skipped: "" }
       merged: { from: $merge.output, if_skipped: "" }
-      combined: $combined.output
+      combined: { from: $combined.output, if_skipped: "" }
+      held: $hold.output
       change: $INPUTS.change
       noticed: $INPUTS.noticed
       delivered: ""   # gate only
@@ -218,7 +279,7 @@ nodes:
     output_format:
       type: object
       properties:
-        outcome: { type: string, enum: [landed, moved, behind, returned, stop, ask] }
+        outcome: { type: string, enum: [landed, moved, behind, returned, stop, ask, held] }
         change: { type: string }
         summary: { type: string }
         returned: { type: string, description: 'What goes back to the builder: why the change did not land.' }

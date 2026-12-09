@@ -1,0 +1,50 @@
+// The checks at one commit, read through a pull request, as the landed check and the land
+// stage's hold both read them. `pending` and `cancelled` say whether the commit's run has
+// not finished or was replaced: CI may cancel a run when a later push queues behind it, so a
+// cancelled check proves nothing either way. It judges nothing.
+import { forge } from 'archon:script';
+
+type Ref = { repo: { host: string; path: string }; number: number };
+
+export type CommitChecks = {
+  revision: string;
+  state: string;
+  pending: boolean;
+  cancelled: boolean;
+  units: { name: string; phase: string; result: string | null; state: string }[];
+};
+
+export function checksAt(ref: Ref, revision: string): CommitChecks {
+  const checks = forge('checks.state', { ref, revision });
+  const units = checks.units.map(unit => ({ name: unit.unit.name, phase: unit.phase, result: unit.result ?? unit.nativeResult, state: unit.state }));
+  return {
+    revision,
+    state: checks.summary.state,
+    pending: checks.summary.state === 'pending' || checks.runsPending === true,
+    cancelled: units.some(unit => unit.result === 'cancelled'),
+    units,
+  };
+}
+
+/** Finished: checks reported, none still running and none cancelled. */
+export const finished = (commit: CommitChecks) => commit.units.length > 0 && !commit.pending && !commit.cancelled;
+
+/**
+ * The newest of `commits` (newest first) where every check named in `names` has reported,
+ * finished, and none was cancelled, and which of them failed there. `read` is how many
+ * commits were read to find it. `commit` is empty when none of them finished.
+ */
+export function newestFinished(ref: Ref, commits: string[], names: string[]) {
+  let read = 0;
+  for (const revision of commits) {
+    read++;
+    const all = checksAt(ref, revision);
+    const named = all.units.filter(unit => names.includes(unit.name));
+    const done = names.every(name => named.some(unit => unit.name === name))
+      && named.every(unit => unit.phase === 'completed' && unit.result !== 'cancelled');
+    if (!done) continue;
+    const failing = [...new Set(named.filter(unit => unit.state === 'red').map(unit => unit.name))];
+    return { commit: revision, red: failing.length > 0, failing, read };
+  }
+  return { commit: '', red: false, failing: [] as string[], read };
+}
