@@ -33,6 +33,9 @@ inputs:
 # conflicts with its target gets no checks, so the `conflict` node ends it `behind` instead:
 # `stage-build-after-host-behind` brings it up to date, with no start limit, so a moved
 # landing branch costs no round. A change that is only behind but green goes on `ready`.
+# A round whose every finding is a stale generated file with a declared generator ends
+# `regenerate` (the `regenerate` node): `stage-build-after-host-regenerate` has the builder
+# run the generator, with no start limit, so a fix that needs no judgment costs no round.
 returns:
   node: end
   outcome: outcome
@@ -74,6 +77,7 @@ display:
     ready: { label: ready, story: CI and the reviews passed }
     return: { label: returned, story: CI or a review sent it back }
     behind: { label: behind its branch, story: "It conflicts with the branch it targets, so CI cannot run: it went back to be brought up to date, which costs no round" }
+    regenerate: { label: regenerate, story: "CI was red only on generated files that were stale: it went back to run their generator, which costs no round" }
     waiting: { label: waiting on CI, story: "CI was still running; the host round reads it again when it settles" }
   phases:
     - label: Host round
@@ -82,6 +86,7 @@ display:
     - label: Round ends
       cards:
         - { title: Still merges, text: "Sends a change that conflicts back to be brought up to date, without costing a round, instead of waiting on CI that cannot run", icon: git-merge, kind: script, covers: [conflict] }
+        - { title: Stale generated files, text: "Sends a change whose only red is generated files back to run their declared generator, without costing a round", icon: refresh-cw, kind: script, covers: [regenerate] }
         - { title: Rounds left, text: Reads whether the rounds allowed are used up, icon: ruler, kind: script, covers: [limit] }
         - { title: Sizes, text: "Reads the change's own size against its merge base, at each delivery run since it was last planned and now", icon: ruler, kind: script, covers: [onto, sizes] }
         - { title: Rounds ran out, text: Asks you when the allowed rounds are used up, icon: circle-alert, kind: agent, covers: [exhausted] }
@@ -117,6 +122,18 @@ nodes:
       last: $rounds.output
       change: $INPUTS.change
 
+  # A round whose only findings are stale generated files, each with a generator the
+  # repository declares, ends `regenerate`; every node after this reads its result as the
+  # round's.
+  - id: regenerate
+    display: { label: Reads whether only generated files are stale }
+    depends_on: [conflict]
+    runtime: bun
+    mutates_checkout: false
+    script: regenerate
+    with:
+      last: $conflict.output
+
   # The branch the change lands on.
   - id: onto
     display: { label: Reads the landing branch }
@@ -127,11 +144,11 @@ nodes:
   # item by itself.
   - id: limit
     display: { label: Reads the rounds left }
-    depends_on: [conflict]
+    depends_on: [regenerate]
     runtime: bun
     script: limit
     with:
-      last: $conflict.output
+      last: $regenerate.output
     output_format:
       type: object
       properties:
@@ -164,7 +181,7 @@ nodes:
     mutates_checkout: false
     retry: { max_attempts: 2, on_error: schema_unmet }
     with:
-      last: $conflict.output
+      last: $regenerate.output
       sizes: $sizes.output
     output_format: exhausted
 
@@ -179,7 +196,7 @@ nodes:
     script: ending
     with:
       stage: stage-host
-      last: $conflict.output
+      last: $regenerate.output
       change: $INPUTS.change
       limit: $limit.output
       earlier_rounds: $INPUTS.earlier_rounds
@@ -191,13 +208,13 @@ nodes:
       returned: |
         The change is proposed at $INPUTS.change
 
-        $conflict.output
+        $regenerate.output
 
         Commit on the same branch and push it to where the change is proposed, so the host looks again.
     output_format:
       type: object
       properties:
-        outcome: { type: string, enum: [ready, return, behind, waiting, ask] }
+        outcome: { type: string, enum: [ready, return, behind, regenerate, waiting, ask] }
         change: { type: string }
         summary: { type: string }
         for_next: { type: string }
@@ -214,4 +231,4 @@ nodes:
     with:
       change: $INPUTS.change
       ending: $end.output
-      host: $conflict.output
+      host: $regenerate.output

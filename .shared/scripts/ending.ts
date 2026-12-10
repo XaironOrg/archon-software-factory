@@ -60,7 +60,7 @@ const waited = stage === 'stage-host' && outcome === 'waiting' ? checksWait(chan
 const { waits } = waited;
 // An outcome that a binding hands on to the next stage leaves no ask. `waiting` hands on
 // only through its wait: with none, an operator is asked.
-const handsOn = ['built', 'built_for_host', 'built_for_land', 'approve', 'return', 'narrowed', 'behind', 'replan', 'ready'].includes(outcome) || waits.length > 0;
+const handsOn = ['built', 'built_for_host', 'built_for_land', 'approve', 'return', 'narrowed', 'behind', 'regenerate', 'replan', 'ready'].includes(outcome) || waits.length > 0;
 // A narrowed round names the judgment it acted on, so whoever reads the item sees why no
 // one was asked.
 const summary = narrowed
