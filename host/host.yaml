@@ -54,7 +54,15 @@ nodes:
               from: { type: string, description: 'Which check or whose review said it.' }
               evidence: { type: string, description: 'The failing output, or what you ran or read to confirm a review comment holds.' }
               evidence_kind: { type: string, enum: [ran, read] }
-            required: [what, where, from, evidence, evidence_kind]
+              generator:
+                type: object
+                additionalProperties: false
+                description: 'Only when this finding is that a generated file is stale: the script the repository declares as the file''s generator. Both empty otherwise.'
+                properties:
+                  script: { type: string, description: 'The script''s name, a key under `scripts` in the package.json named by `package`, exactly as written there.' }
+                  package: { type: string, description: 'The directory of that package.json, relative to the repository root. Empty for the root.' }
+                required: [script, package]
+            required: [what, where, from, evidence, evidence_kind, generator]
         declined:
           type: array
           description: 'Each review comment you checked and found not to hold, or to be against this project policy, with why.'

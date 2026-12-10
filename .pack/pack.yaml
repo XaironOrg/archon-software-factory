@@ -704,6 +704,23 @@ bindings:
       answers: { item: answers }
       returned: { result: /returned }
       next: host
+  # A host round whose only red is stale generated files, each with a generator the
+  # repository declares, sends the change to its builder to run them and back to the host
+  # round. No start limit: a fix that needs no judgment costs no round.
+  stage-build-after-host-regenerate:
+    workflow: stage-build
+    resource: stage-build
+    capacity: 5
+    overlap: queue
+    run_ended:
+      workflow: stage-host
+      outcome: regenerate
+      checkout: ended-run
+    inputs:
+      item: { input: item }
+      answers: { item: answers }
+      returned: { result: /returned }
+      next: host
   stage-host-after-fix:
     workflow: stage-host
     resource: stage-host
