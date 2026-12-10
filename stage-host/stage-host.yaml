@@ -85,8 +85,7 @@ display:
         - { title: Read CI and reviews, text: Reads CI and the pull request's reviews, icon: git-pull-request, kind: agent, covers: [rounds__host] }
     - label: Round ends
       cards:
-        - { title: Still merges, text: "Sends a change that conflicts back to be brought up to date, without costing a round, instead of waiting on CI that cannot run", icon: git-merge, kind: script, covers: [conflict] }
-        - { title: Stale generated files, text: "Sends a change whose only red is generated files back to run their declared generator, without costing a round", icon: refresh-cw, kind: script, covers: [regenerate] }
+        - { title: Returns that cost no round, text: "Sends a change that conflicts back to be brought up to date, and one red only on stale generated files back to run their declared generator", icon: git-merge, kind: script, covers: [conflict, regenerate] }
         - { title: Rounds left, text: Reads whether the rounds allowed are used up, icon: ruler, kind: script, covers: [limit] }
         - { title: Sizes, text: "Reads the change's own size against its merge base, at each delivery run since it was last planned and now", icon: ruler, kind: script, covers: [onto, sizes] }
         - { title: Rounds ran out, text: Asks you when the allowed rounds are used up, icon: circle-alert, kind: agent, covers: [exhausted] }
