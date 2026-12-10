@@ -3,7 +3,8 @@ description: |
   The short way back to landing. A change that was approved and then fell behind its
   landing branch is brought up to date by its builder. This stage compares the change
   itself before and after, and waits for the host's checks at the new head. When the lines
-  the change adds and removes are the same as what was approved, and the checks are green,
+  the change adds and removes are the same as what was approved, or differ only in files it
+  no longer touches at all, which hold the landing branch's version, and the checks are green,
   it goes straight back to the land stage: the approval was for this change and still
   holds. Anything else goes to the host round and the land gate, as a host fix does.
 

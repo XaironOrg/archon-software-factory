@@ -18,6 +18,8 @@
 // `own_unchanged`, with `moved` and not rewritten: the change's own lines against the landing
 // branch are the same at the head as at the approved commit (own-diff.ts), so the commits
 // since only brought the landing branch in and our checks read everything the change does.
+// A file the change no longer touches at all counts as unchanged: it holds the landing
+// branch's version, so no line of the change there went unread (`dropped`, own-diff.ts).
 // The land policy's checks line counts such a head as read. Any own line that differs, from
 // a new commit or from how a merge resolved a conflict, makes it false and is listed in
 // `own_differs`.
@@ -97,6 +99,7 @@ const outcome = !approval ? 'none' : !approved ? 'unrecorded' : rewritten || com
 const ownDiff = outcome === 'moved' && !rewritten ? ownDiffers(approved!, head, onto) : null;
 const ownUnchanged = ownDiff !== null && 'files' in ownDiff && ownDiff.files.length === 0;
 const ownDiffer = ownDiff !== null && 'files' in ownDiff ? ownDiff.files : [];
+const ownDropped = ownDiff !== null && 'dropped' in ownDiff ? ownDiff.dropped : [];
 const at = `The head of this run's checkout is ${short(head)}.`;
 const text = outcome === 'none'
   ? `${at} No check of this item approved the change, so no commit is one our checks approved.`
@@ -110,7 +113,7 @@ const text = outcome === 'none'
       `${at} The last check that approved the change (run ${approval!.id}) read ${short(approved)}. ${commits.length} commit(s) since then, which no check read:`,
       ...commits.map(c => `- ${short(c.sha)} ${c.kind}: ${c.subject} (written by ${c.by})`),
       ownUnchanged
-        ? `The change's own lines against ${onto} are the same at the head as at ${short(approved)}: the commits since only brought the landing branch in, so our checks read everything this change does.`
+        ? `The change's own lines against ${onto} are the same at the head as at ${short(approved)}${ownDropped.length ? `, but for ${ownDropped.join(', ')}, which it no longer touches and which hold ${onto}'s version` : ''}: the commits since only brought the landing branch in, so our checks read everything this change does.`
         : ownDiff && 'error' in ownDiff
         ? `Whether the change's own lines are the same as at ${short(approved)} could not be read (${ownDiff.error}), so the commits since count as unread.`
         : `The change's own lines differ from those at ${short(approved)} in: ${ownDiffer.join(', ')}. No check read that code.`,

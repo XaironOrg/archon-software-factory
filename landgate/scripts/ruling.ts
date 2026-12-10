@@ -7,8 +7,9 @@
 //   - it was given on the same change (the asking run's result names the same `change`);
 //   - the head is the commit the asking run read, or every commit since on the change's own
 //     first-parent line is a base-merge (a merge whose merged-in side is on the landing branch)
-//     and the lines the change itself adds and removes are the same as at that commit
-//     (`own-diff.ts`);
+//     and the lines the change itself adds and removes are the same as at that commit, but for
+//     whole files it no longer touches, which now hold the landing branch's version
+//     (`own-diff.ts`): the change only shrank toward the landing branch there;
 //   - no earlier run of this gate carried it out already. A ruling is carried out once: when
 //     the landing it started did not go through and the change comes back again, the operator
 //     is asked, so a loop of landings that keep missing reaches a person.
@@ -93,7 +94,10 @@ const judged = (() => {
   const compared = ownDiffers(ruling.head, head, onto);
   if ('error' in compared) return not(`What the change itself does could not be compared: ${compared.error}`, commits);
   if (compared.files.length) return not(`The merges since the ruling changed what the change itself adds and removes in ${compared.files.slice(0, 8).join(', ')}.`, commits);
-  return { covers: true, ruling, head, commits, why: `Every commit since the ruling merges ${onto} in, and the change itself adds and removes the same lines.` };
+  const took = compared.dropped.length
+    ? `, but for ${compared.dropped.slice(0, 8).join(', ')}, which it no longer touches: the merges took ${onto}'s version there, so the change only shrank and the ruling carries over`
+    : '';
+  return { covers: true, ruling, head, commits, why: `Every commit since the ruling merges ${onto} in, and the change itself adds and removes the same lines${took}.` };
 })();
 
 const text = [

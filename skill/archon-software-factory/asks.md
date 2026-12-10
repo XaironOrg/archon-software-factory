@@ -81,7 +81,8 @@ your answer, not a decision: nothing lands until an answer chooses `land`.
 
 An answer `land` is carried out once more without an ask when the landing did not go
 through and the change comes back to the gate with only merges of its landing branch
-since, the change itself unchanged, green checks, no new failing policy line and no new
+since, the change itself unchanged (a file it no longer touches, which now holds the
+landing branch's version, counts as unchanged), green checks, no new failing policy line and no new
 review. So answer `land` on what you would land again after a catch-up; put a condition
 the factory must check in the answer's words (for example "after X merges"), and the gate
 asks again when it is not met.

@@ -101,7 +101,7 @@ nodes:
         head: { type: string }
         rewritten: { type: boolean }
         commits: { type: array }
-        own_unchanged: { type: boolean, description: 'With moved: the change''s own lines against the landing branch are the same as at the approved commit, so only the landing branch came in since.' }
+        own_unchanged: { type: boolean, description: 'With moved: the change''s own lines against the landing branch are the same as at the approved commit, but for files it no longer touches at all, so only the landing branch came in since.' }
         own_differs: { type: array, items: { type: string }, description: 'With moved: the files whose own lines differ from the approved commit''s.' }
       required: [outcome, text, approved, head, rewritten, commits, own_unchanged, own_differs]
 
