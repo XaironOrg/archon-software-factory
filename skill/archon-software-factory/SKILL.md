@@ -46,14 +46,18 @@ Route by intent:
 
 Do these before anything else, and tell the person what you found in a few lines.
 
-1. `archon workflow status --json`: is the install hold set (`hold`), which runs are active,
+1. `archon workflow status --json`: which holds are set (`holds`, empty when none: the install
+   hold, or a hold on a project or an item), which runs are active,
    and which have a stalled tool call (`attention`).
-2. `archon workflow attention --json`: every open ask, and every item that stopped (`kind: stopped`,
-   with the stage, the outcome and why), including one whose last run failed, a run whose
-   process is gone and a start that was refused. All of them wait on an operator. A stopped
-   item takes no answer: `items.md`, "An item that stopped or failed", says what to run.
-   An empty list means nothing recorded a stop; it does not prove every item is moving,
-   so do step 4 as well.
+2. `archon workflow attention --json`: every open ask, and every item that nothing moves
+   (`kind: stopped`, with the stage, the outcome and why): its last run failed, ended where
+   nothing starts, was cancelled or abandoned (`cancelled: true`), or left asks or waits that
+   all closed with nothing started after them; also a run whose process is gone and a start
+   that was refused. A failed run that only observes its item (a landed check, say), failed
+   at launch, or ran on no item is `kind: run_failed`. All of them wait on an operator and
+   take no answer; each entry's text names the commands that close it, and `items.md`, "An
+   item that stopped or failed", says which to choose. Step 4 is the cross-check: an item
+   whose runs all predate recorded stops can still rest unlisted.
 3. `archon trigger check`: exits nonzero and names the file when a binding is broken.
    A broken binding refuses item runs on the whole install, so fix it first.
 4. `archon workflow items --since 7d --limit 100 --json`: every item with a run in the window,
@@ -106,8 +110,8 @@ these, suggest how to improve it; edit it only when the person agrees.
   factory's link stage finds and records which member waits for which. Never run
   `archon workflow link` yourself. Stages queue past their capacity
   (three orders, five builds and one landing at once by default), so fire them all.
-- **An item on its own branch.** Create and record the branch first, then order with
-  `"land_on": "<branch>"`:
+- **An item on its own branch.** Create the branch first, then order with
+  `"land_on": "<branch>"`, which records it on the item:
   `archon workflow landing --item <key> --branch <branch> --from origin/<base branch>`
 - **Items that land together.** Create the branch on the work order's key as above, then
   fire the work order with `"land_on": "<branch>"`. The order records the branch and the
@@ -118,7 +122,8 @@ these, suggest how to improve it; edit it only when the person agrees.
   seen starts nothing; remove it and add it again. Only issues are ordered by it.
 - **The label as a review.** With the `inspect-on-label` binding set up the same way, adding
   the label `factory-review` to a pull request someone else proposed starts `inspect` on
-  `pr-<number>`: it posts its report on the pull request and changes nothing in it.
+  `pr-<number>`: it posts its report on the pull request and changes nothing in it. One that is
+  merged or closed when the run starts is not reviewed.
 - **A backlog drain.** Fire the drain file with a new key, such as
   `--input key=drain-<date>`. It judges the open issues it has no judgment for, chooses what
   to take now, and records the list, asks (`approve`, `edit` with the changes in the answer,
@@ -137,7 +142,9 @@ these, suggest how to improve it; edit it only when the person agrees.
 ## Pause and resume
 
 `archon hold set` stops every new start on the install, not only the factory's. Running
-stages finish, and orders, labels and answers are still recorded. `archon hold lift`
+stages finish, and orders, labels and answers are still recorded. A failed run's resume
+is refused too (`held`, with the `holds` that keep it): lift that hold before you resume
+anything; `archon hold list` shows every hold. `archon hold lift`
 starts what was kept. Set it before a pack or Archon update, when the machine is needed,
 or when spend must stop. Nothing lifts it on a timer, so say who must lift it.
 
@@ -171,10 +178,13 @@ Runs that started before the update finish on the pack revision they started wit
 - A work order is reported once, when its last member is done (`order-done`; the report is in
   that run's result and a notice). A member ended by hand starts no report: start
   `order-done` on the order's item.
-- A host round that ends `waiting` and a plan that ends `stop` start nothing and leave no
-  ask; the item shows as stopped. A triage judgment that is not `build`, `narrow` or
+- A plan that ends `stop` starts nothing and leaves no ask; the item shows as stopped. A
+  host round, catch-up or landed check that ends `waiting` waits for the change's checks
+  and starts again when they finish; an `overdue_wait` on it usually means the install does not observe them. A triage judgment that is not `build`, `narrow` or
   `split` leaves an ask, and its answer starts the next stage.
-- Nothing lands without an answer unless the project set `land_gate: policy`.
+- Nothing lands without an answer unless the project set `land_gate: policy`. An answer
+  `land` is carried out again, once and without an ask, when the change comes back to the
+  gate with only merges of its landing branch since and nothing new on the host.
 - A split member that waits on a ruling or a signal starts only when the split runs
   again, and a split does not create the landing branch.
 - With a tracker, split members are filed as issues unless the project set

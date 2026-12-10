@@ -2,10 +2,16 @@ name: landed
 description: |
   After a change of ours merged: is the branch it landed on still sound, and if not,
   whose failure is it and what should happen? It reads the host and the project's land
-  policy. It merges, reverts and writes nothing itself. When the change broke the branch
-  and the stage writes a work order, a binding starts that order as new work on this run's
-  item. When it cannot tell, or the break is older, it leaves an ask; `clear` and `none`
-  are only recorded.
+  policy. It merges, reverts and writes nothing itself. When the change broke the branch,
+  the fix becomes an item of its own, `<key>-fix-<n>`, recorded as depending on this one,
+  and a binding orders it. When the branch is red and it is not this change's failure, or it
+  cannot tell whose, the branch gets a repair: an issue labelled `factory-repair`, unless
+  one is open already, ordered with priority as an item of its own; while the branch is red
+  the land stage lands nothing else. When opening the repair fails, it leaves an ask; its
+  `fix` answer starts this check again, which orders the fix as for a break of its own. The checks
+  that prove the merge are the newest finished ones on the landing branch at a commit that
+  contains it: the merge commit, or a later push when CI replaced the run there. When they
+  are still running, it ends `waiting` and the engine starts it again when they finish. `clear` and `none` are only recorded.
 
 model: ['@judge', medium]
 
@@ -14,15 +20,24 @@ inputs:
     description: The work item as text.
   change:
     description: Where the change was proposed.
-  land_on:
-    default: ""
-    description: The branch this item's change landed on. Empty means the project's base branch. Passed on to the work order a break starts.
+  answers:
+    default: "None."
+    description: The answers to the asks the last check on this item left. Set by the binding that starts this check again when they are answered.
+  earlier:
+    result_of: landed
+    description: What the last check on this item returned. Null on the first.
 
-# The check after a merge. `broken_here` starts a fix through a binding. The item's merge
-# is recorded, so the engine never lists it as stopped: every other outcome that needs an
-# operator (unclear, broken_before, not_landed, waiting) leaves an ask, made by the
-# `verdict` node, so it shows in attention. `fix` orders the work order as new work;
-# `dismiss` leaves it.
+# The check after a merge. `broken_here`, and `fix` when an operator ordered the fix, order
+# it as an item of its own through a binding: the landed item's merge is recorded, so the
+# engine never lists it as stopped and keeps its first merge, and a fix run on it would be
+# invisible when it stalled and its merge never recorded. `waiting` leaves a wait on the
+# checks at the commit `runs` chose, which `landed-after-checks` wakes when they settle, so no
+# agent sits polling CI. `broken_before` and `unclear` open the branch's repair, which
+# `order-repair-after-landed` orders on the items `repair` lists (none when one was open
+# already). Every other outcome that needs an operator (not_landed, `broken_before` and
+# `unclear` when no repair could be opened, and `waiting` when there is nothing to wait on or
+# the check already waited at the same commit) leaves an ask, made by the `verdict` node, so
+# it shows in attention. `fix` starts this check again, which ends `fix`; `dismiss` leaves it.
 # `observes: true`: its runs act on an item without being steps of it, so they never
 # stop, end or move the item, and never hide a stop on it. It can still leave asks.
 observes: true
@@ -30,11 +45,12 @@ returns:
   node: verdict
   outcome: outcome
   asks: asks
+  waits: waits
   summary: why
   options:
     - id: fix
       label: fix ordered
-      does: The work order this check wrote (or its finding, when it wrote none) is ordered as new work.
+      does: The work order this check wrote (or its finding, when it wrote none) is ordered as a new item, linked to this one.
       cost: A new item goes through triage and the rest of the factory.
     - id: dismiss
       label: dismissed
@@ -50,25 +66,63 @@ display:
     broken_before: { label: broken before the merge }
     broken_here: { label: broke the branch }
     clear: { label: branch sound }
+    fix: { label: fix ordered by you }
     none: { label: nothing to check }
     not_landed: { label: not merged }
     unclear: { label: unclear }
-    waiting: { label: waiting on CI }
+    waiting: { label: waiting on CI, story: "CI was still running at the merge commit; the check reads it again when it settles" }
   phases:
     - label: After the merge
       cards:
-        - { title: Is the branch still sound, text: "Reads the branch after the merge, orders a fix when the change broke it, and asks you when it cannot tell", icon: shield-check, kind: agent, covers: [landed, verdict] }
+        - { title: Is the branch still sound, text: "Reads the branch after the merge, waits for CI still running there, orders a fix when the change broke it, and asks you when it cannot tell", icon: shield-check, kind: agent, covers: [policy, runs, landed, verdict] }
 
 nodes:
+  # The project's land policy as the branch the change landed on has it now, the branch the
+  # pull request targets, not as the change's own branch had it.
+  - id: policy
+    display: { label: Reads the land policy on the landing branch }
+    runtime: bun
+    script: policy
+    mutates_checkout: false
+    with:
+      path: $INPUTS.land_policy
+      change: $INPUTS.change
+      onto: ""
+
+  # The checks on the landing branch that can prove the merge: at the merge commit and at
+  # the later commits that contain it, newest first. A run at the merge commit may be
+  # cancelled or replaced by a later push; a finished run at a later commit proves it too.
+  - id: runs
+    display: { label: Reads the checks on the landing branch since the merge }
+    runtime: bun
+    script: runs
+    mutates_checkout: false
+    with:
+      change: $INPUTS.change
+    output_format:
+      type: object
+      properties:
+        merged: { type: boolean }
+        branch: { type: string }
+        merge_commit: { type: string }
+        tip: { type: string, description: 'The landing branch as it was read.' }
+        commits: { type: array, description: 'Newest first, down to the newest commit whose checks all finished without a cancelled one, and always the merge commit.' }
+        proof: { type: string, description: 'That newest finished commit. Empty when none is listed.' }
+        wait_at: { type: string, description: 'Where a wait settles while checks still run. Empty when nothing newer than the proof is pending and CI has reported at the merge commit.' }
+        unlisted: { type: integer, description: 'Commits above the merge not read, past the newest fifteen.' }
+        note: { type: string }
+      required: [merged, branch, merge_commit, tip, commits, proof, wait_at, unlisted, note]
+
   - id: landed
     display: { label: Checks the branch after the merge }
+    depends_on: [policy, runs]
     command: landed
     mutates_checkout: false
     output_format:
       type: object
       additionalProperties: false
       properties:
-        outcome: { type: string, enum: [clear, broken_here, broken_before, unclear, waiting, not_landed, none] }
+        outcome: { type: string, enum: [clear, broken_here, broken_before, unclear, waiting, not_landed, none, fix] }
         would: { type: string, enum: [nothing, fix_forward, roll_back, report, ask, wait] }
         why: { type: string, description: 'Two or three sentences.' }
         facts:
@@ -78,12 +132,12 @@ nodes:
           properties:
             landed_at: { type: string, description: 'The commit the change landed as. Empty when it is not merged.' }
             branch: { type: string, description: 'The branch it landed on.' }
-            checks: { type: string, description: 'The state of the checks the policy names at that commit.' }
+            checks: { type: string, description: 'The state of the checks the policy names at the commit whose run you read (the merge commit or a later one), naming that commit.' }
             before: { type: string, description: 'The state of the same checks at the commit just before. Empty when you did not need it.' }
           required: [landed_at, branch, checks, before]
         failures:
           type: array
-          description: 'Each thing that failed at the landing commit. Empty when nothing did.'
+          description: 'Each thing that failed in the run you read. Empty when nothing did.'
           items:
             type: object
             additionalProperties: false
@@ -101,41 +155,25 @@ nodes:
         for_next: { type: string, description: 'Anything the operator who reads this needs from you that has no field here.' }
       required: [outcome, would, why, facts, failures, candidates, work_order, for_next]
 
-  # Turns an outcome that needs an operator into an ask, so it shows in attention.
   - id: verdict
-    display: { label: Asks you when the branch needs a decision }
+    display: { label: "Waits for CI, or asks you when the branch needs a decision" }
     depends_on: [landed]
     runtime: bun
     mutates_checkout: false
     with:
       found: $landed.output
-    script: |
-      import { emit, input } from 'archon:script';
-      const f = JSON.parse(input('found'));
-      const needs = ['unclear', 'broken_before', 'not_landed', 'waiting'].includes(f.outcome);
-      const order = f.work_order || [f.why, ...(f.failures ?? []).map((x: any) => `${x.check}: ${x.what}`)].filter(Boolean).join('\n');
-      const failures = (f.failures ?? []).map((x: any) => `- ${x.check}: ${x.what} (${x.whose})`).join('\n');
-      emit({
-        ...f,
-        work_order: order,
-        asks: needs ? [{
-          question: `After this change merged, the check reads "${f.outcome}": ${f.why} Order a fix, or leave it?`,
-          context: [
-            `Branch ${f.facts?.branch || '(unknown)'} at ${f.facts?.landed_at || '(not merged)'}. Checks: ${f.facts?.checks || '(not read)'}.`,
-            failures ? `What failed:\n${failures}` : '',
-            (f.candidates ?? []).length ? `Changes it may belong to: ${f.candidates.join(', ')}` : '',
-            f.for_next,
-          ].filter(Boolean).join('\n\n'),
-          recommendation: f.would === 'fix_forward'
-            ? { option: 'fix', why: f.why }
-            : { option: null, why: `The check would ${f.would}; it has no basis to choose between fixing and leaving it.` },
-          artifacts: [],
-        }] : [],
-      });
+      runs: $runs.output
+      earlier: $INPUTS.earlier
+      change: $INPUTS.change
+    script: verdict
     output_format:
       type: object
       properties:
-        outcome: { type: string, enum: [clear, broken_here, broken_before, unclear, waiting, not_landed, none] }
+        outcome: { type: string, enum: [clear, broken_here, broken_before, unclear, waiting, not_landed, none, fix] }
         why: { type: string }
         work_order: { type: string }
-      required: [outcome, why, work_order]
+        fix: { type: array, description: 'The fix item this check ordered, as `{ key }`. Empty when it ordered none.' }
+        repair: { type: array, description: 'The repair this check opened for its red branch, as `{ key, title, source }`, the source being its issue. Empty when it opened none, also when one was open already.' }
+        repair_said: { type: string, description: 'Which repair the red branch has, or why none could be opened. Empty when the branch needed none.' }
+        land_on: { type: string, description: 'The branch the fix lands on: the one recorded on this item. Empty means the base branch.' }
+      required: [outcome, why, work_order, fix, repair, repair_said, land_on]

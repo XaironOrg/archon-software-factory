@@ -1,0 +1,72 @@
+name: say-why
+description: |
+  An item ends because an operator decided not to build it now. Says so on the issue it
+  was ordered from: one comment with what was decided, why, and what has to happen before
+  work starts again. Then takes the in-work label off. The issue stays open. The stage
+  that ends the item includes this; it judges nothing and ends nothing itself.
+
+inputs:
+  decided:
+    description: What the stage that ends the item concluded, with its outcome, `dropped` or `reshape`.
+  answers:
+    description: The operator's answers on the item.
+  asked:
+    default: "Not given."
+    description: What the stage that asked returned. An answer without words agrees with it, so the reasons are there.
+  ordered:
+    description: What the item's last order returned. Its `issue` is the issue the item was ordered from, null when there is none.
+
+returns: explain
+
+nodes:
+  - id: explain
+    display: { label: Writes why work stopped }
+    command: explain
+    model: ['@reporter', medium]
+    mutates_checkout: false
+    output_format:
+      type: object
+      additionalProperties: false
+      properties:
+        comment: { type: string, description: 'The comment for the issue, in markdown.' }
+        reason: { type: string, description: 'The decision and why, in one short sentence.' }
+      required: [comment, reason]
+
+  # A comment that could not be written fails the run, and a failed run ends no item: it
+  # stays listed, and `archon workflow resume` tries again. The forge keeps one comment per
+  # marker, so a second run replaces it.
+  - id: comment
+    display: { label: Says why on the issue }
+    depends_on: [explain]
+    runtime: bun
+    mutates_checkout: false
+    with:
+      comment: $explain.output.comment
+      ordered: $INPUTS.ordered
+    script: |
+      import { emit, forge, input, refuse } from 'archon:script';
+      const ref = JSON.parse(input('ordered') || 'null')?.issue ?? null;
+      const marker = '<!-- software-factory:closed -->';
+      try {
+        if (ref) forge('workitem.comment.upsert', { subject: { kind: 'issue', ref }, marker, body: `${marker}\n\n${input('comment').trim()}` });
+        emit({ posted: ref !== null });
+      } catch (error) {
+        refuse(`The comment could not be written on ${ref.repo.path}#${ref.number}, so the item is not ended: ${error instanceof Error ? error.message : String(error)}`);
+      }
+    output_format:
+      type: object
+      properties:
+        posted: { type: boolean, description: 'False when the item was ordered from no issue.' }
+      required: [posted]
+
+  - id: unmark
+    display: { label: Takes the in-work label off the issue }
+    depends_on: [comment]
+    runtime: bun
+    mutates_checkout: false
+    script: mark
+    with:
+      mode: end
+      ordered_by: ""   # start only
+      ordered: $INPUTS.ordered
+      label: $INPUTS.in_work_label

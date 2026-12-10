@@ -3,8 +3,9 @@ description: |
   An operator answered `drop` or `reshape` on a stage's ask. This carries the answer out on
   the proposed change: both close it without merging and keep its branch. After `reshape`
   the item waits to be shaped again, and the next plan builds a new change, so an open draft
-  would only linger. Either way the operator's words are written on the change. It judges nothing and
-  starts nothing: after `drop` the item has ended, after `reshape` it waits to be shaped.
+  would only linger. The operator's words are written on the change, and the issue the item
+  was ordered from gets one comment that says what was decided and why. Then the item ends.
+  The issue stays open. It judges nothing and starts nothing; a new order opens the item again.
 
 inputs:
   ordered:
@@ -15,12 +16,14 @@ inputs:
     description: Where the change is proposed. Empty when the item stopped before a change was proposed.
   answers:
     description: The settled asks the operator answered, as the binding passes them.
+  asked:
+    default: "Not given."
+    description: What the stage that asked returned. An answer without words agrees with it, so the reasons are there.
 
-# `ends`: `dropped` finishes the item. Any other outcome stops it in attention with
-# `summary` as the reason.
-# After `drop` the item has ended. After `reshape`, and when the change could not be
-# closed, it needs an operator.
-returns: { node: close, outcome: outcome, ends: [dropped], summary: why }
+# `ends`: a decision that was carried out finishes the item, with `summary` as the reason.
+# A change that could not be closed stops it in attention instead. A comment that could not
+# be written fails the run, so the item stays listed and `archon workflow resume` tries again.
+returns: { node: end, outcome: outcome, ends: [dropped, reshape], summary: why }
 
 display:
   label: Drop or reshape
@@ -34,7 +37,11 @@ display:
   phases:
     - label: Drop or reshape
       cards:
-        - { title: Drop or reshape, text: "Closes the change you dropped or reshaped, keeps a reshaped change's branch, and says why on it", icon: git-pull-request, kind: script, covers: [close] }
+        - { title: Drop or reshape, text: "Closes the change you dropped or reshaped, keeps its branch, and says why on it", icon: git-pull-request, kind: script, covers: [close] }
+    - label: Say why
+      cards:
+        - { title: Say why, text: "Says on the issue what was decided, why, and what has to happen before work starts again", icon: message-square, kind: agent, covers: [say__explain] }
+        - { title: End the item, text: Ends the item with the reason, icon: check, kind: script, covers: [end] }
 
 nodes:
   - id: close
@@ -53,10 +60,11 @@ nodes:
       const chosen = answers.map(a => String(a?.option?.id ?? '')).find(id => id === 'drop' || id === 'reshape');
       const said = answers.map(a => String(a?.answer?.text ?? '').trim()).filter(Boolean).join('\n\n');
       const by = String(answers[0]?.by ?? '').trim();
-      if (!chosen) emit({ outcome: 'none', change, why: 'No answer of the set chose drop or reshape.' });
-      else if (!change) emit({ outcome: chosen === 'drop' ? 'dropped' : 'reshape', change, why: 'No change was proposed, so there is nothing to close.' });
+      if (!chosen) emit({ outcome: 'none', change, branch: '', why: 'No answer of the set chose drop or reshape.' });
+      else if (!change) emit({ outcome: chosen === 'drop' ? 'dropped' : 'reshape', change, branch: '', why: 'No change was proposed, so there is nothing to close.' });
       else {
         let why = '';
+        let branch = '';
         let done = false;
         try {
           const where = forge('resolve', { remote: change, web: true });
@@ -73,7 +81,7 @@ nodes:
               // The forge keeps one comment per marker, and the body must begin with it.
               body: [marker, head, said ? `What the operator said:\n\n${said}` : '', by ? `Answered by ${by}.` : ''].filter(Boolean).join('\n\n'),
             });
-            forge('pr.close', { ref });
+            branch = forge('pr.close', { ref }).pr.head;
             done = true;
           }
         } catch (error) {
@@ -81,8 +89,42 @@ nodes:
         }
         // A change the forge would not close is said in the result, so the operator who
         // answered can do it by hand; the answer itself stands.
-        emit({ outcome: done ? (chosen === 'drop' ? 'dropped' : 'reshape') : 'not_closed', change, why });
+        emit({ outcome: done ? (chosen === 'drop' ? 'dropped' : 'reshape') : 'not_closed', change, branch, why });
       }
+    output_format:
+      type: object
+      properties:
+        outcome: { type: string, enum: [dropped, reshape, not_closed, none] }
+        change: { type: string }
+        branch: { type: string, description: 'The branch of the closed change, which is kept. Empty when none was closed.' }
+        why: { type: string }
+      required: [outcome, change, branch, why]
+
+  - id: say
+    include: say-why
+    depends_on: [close]
+    when: "$close.output.outcome == 'dropped' || $close.output.outcome == 'reshape'"
+    with:
+      decided: $close.output
+      answers: $INPUTS.answers
+      asked: $INPUTS.asked
+      ordered: $INPUTS.ordered
+
+  # The comment first, the end after it: an item whose issue does not say why is not ended.
+  - id: end
+    display: { label: Ends the item }
+    depends_on: [close, say]
+    trigger_rule: none_failed_min_one_success
+    runtime: bun
+    mutates_checkout: false
+    with:
+      closed: $close.output
+      said: { from: $say.output, if_skipped: null }
+    script: |
+      import { emit, input } from 'archon:script';
+      const closed = JSON.parse(input('closed'));
+      const said = JSON.parse(input('said') || 'null');
+      emit({ outcome: closed.outcome, change: closed.change, why: said?.reason ?? closed.why });
     output_format:
       type: object
       properties:
@@ -90,16 +132,3 @@ nodes:
         change: { type: string }
         why: { type: string }
       required: [outcome, change, why]
-  # The item has ended: the issue it was ordered from no longer shows it as in work.
-  - id: unmark
-    display: { label: Takes the in-work label off the issue }
-    depends_on: [close]
-    when: "$close.output.outcome == 'dropped'"
-    runtime: bun
-    mutates_checkout: false
-    script: mark
-    with:
-      mode: end
-      ordered_by: ""   # start only
-      ordered: $INPUTS.ordered
-      label: $INPUTS.in_work_label

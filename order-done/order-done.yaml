@@ -62,13 +62,16 @@ nodes:
     runtime: bun
     mutates_checkout: false
     script: |
-      import { emit, item, refuse } from 'archon:script';
+      import { emit, item, refuse, runId } from 'archon:script';
       const read = item();
       const order = read?.workOrder ?? null;
       if (!read || !order) refuse('No item is part of this run\'s item, so it is no work order.');
       else {
+        // A run's `pack.workflow` is the stage's own name whether the pack is in the project
+        // or installed; another pack's runs on the item can share a name, so the pack must match.
+        const pack = read.runs.find(run => run.id === runId())?.pack?.key;
         const reported = read.runs.some(run => run.status === 'completed'
-          && run.workflow.slice(run.workflow.lastIndexOf(':') + 1) === 'order-done'
+          && run.pack?.key === pack && run.pack?.workflow === 'order-done'
           && (run.outcome === 'reported' || run.outcome === 'proposed'));
         // An order that is part of a larger one landed where that one lands. The larger
         // order proposes the branch, when its own last member is done.
@@ -111,7 +114,7 @@ nodes:
               key: { type: string }
               title: { type: string, description: 'What the member was, in one line.' }
               change: { type: string, description: 'Where its change is proposed. Empty when it proposed none.' }
-              ended: { type: string, enum: [landed, dropped, split, other], description: 'landed: its change merged. dropped: an operator dropped it. split: it was cut into further items, which are all done. other: anything else; say what in `note`.' }
+              ended: { type: string, enum: [landed, dropped, reshape, split, other], description: 'landed: its change merged. dropped: an operator dropped it. reshape: an operator sent it back to shaping, so its work is still wanted. split: it was cut into further items, which are all done. other: anything else; say what in `note`.' }
               note: { type: string, description: 'Why it did not land, or what is still open on it. Empty when it landed and nothing is.' }
             required: [key, title, change, ended, note]
         left_open: { type: array, items: { type: string }, description: 'Each thing that was ordered and is not delivered, or is still running. Empty when nothing is.' }
@@ -224,7 +227,7 @@ nodes:
       label: $INPUTS.in_work_label
   # The issue the order was taken from (an epic or a PRD a split cut into members) stays
   # open while any member is, and closes here, once every member is done and the order is
-  # reported, and the split kept no member for later. A PRD gets the report and stays
+  # reported, and the split kept no member for later and none went back to shaping. A PRD gets the report and stays
   # open for its verdict, as the split policy says. Otherwise it closes: `completed` when a member was delivered, `not_planned` when none was. The
   # report goes on the issue first, so a member that was dropped is closed with its reason.
   # A `proposed` order closes its issue through the proposed change, when it lands. With
@@ -248,9 +251,14 @@ nodes:
       const done = parse('done') ?? {};
       const key = String(parse('read')?.key ?? '');
       const split = parse('split');
+      const reshaped = (done.members ?? []).filter((m: any) => m.ended === 'reshape').map((m: any) => String(m.key));
       const later = (split?.members ?? []).filter((m: any) => m.start === 'later').map((m: any) => String(m.key));
       if (!ref || input('member_issues').trim() === 'off') {
         emit({ outcome: 'none', said: ref ? 'member_issues is off, so the issue is left open.' : 'The order came from no issue.' });
+      } else if (reshaped.length) {
+        const said = `The issue ${ref.repo.path}#${ref.number} stays open, because members went back to shaping and are still wanted: ${reshaped.join(', ')}. Close it by hand when they are done.`;
+        try { notice(said, { stage: 'order-done', item: key }); } catch { /* the result says it too */ }
+        emit({ outcome: 'none', said });
       } else if (later.length) {
         // The split kept these for a ruling or a signal: they are not items, so the order
         // reads as done without them. Nothing reports the order again when they finish.

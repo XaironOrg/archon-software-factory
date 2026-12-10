@@ -25,20 +25,20 @@ If nobody would choose differently from you, it is not an ask.
 
 The operator reads the ask on its own, later, without your run open. They may be a person or an agent. Give them what they need to decide in one reading.
 
-| Field | What we expect |
-|---|---|
-| `question` | One sentence that can be answered by picking an option. Name the thing: the file, the command, the behaviour. |
-| `context` | What is at stake and why it came up, in a few sentences. What you found, not how you found it. |
-| `options` | Two to four real choices. For each: a short `id` in kebab-case such as `keep-the-flag`, what it `does`, and what it `cost`s: what is given up, what breaks, what has to follow. An option nobody would pick is not an option. |
-| `recommendation` | The `option` you would take, by its id, and `why` in a sentence or two. Always one. If you are not sure, say what would change your mind. |
+Your output format says what each field holds. What we expect beyond it:
+
+- **The question** can be answered by picking one thing. Name it: the file, the command, the behaviour.
+- **The context** says what is at stake and what you found, not how you found it.
+- **The real choices** are two to four, each with what it does and what it costs: what is given up, what breaks, what has to follow. A choice nobody would pick is not a choice. Where your output format has an `options` field, they are the options.
+- **Where it has none, the options are fixed.** They are routes: what happens to the work next. Your output format lists them. Put the real choices in the context, so the operator can say which one they want. Recommend the route that carries out the choice you would take, and name that choice in `why`. A choice the builder carries out is a `send-back`, where that is offered. A choice that is itself a route, such as leaving the change as it is or planning again, is that route.
+- **`one-more-round` is only for an ask that says the rounds are used up.** On any other ask, recommend `send-back`.
+- **One recommendation.** If you are not sure, say what would change your mind. When you have no basis to choose, recommend none and say what you would need to know: the operator reads that in its place, which is better than a guess.
 
 ## What happens after
 
 An ask is how your run ends. Your result is the asks, and nothing that follows your work starts while they are open.
 
-When they are answered, this same work runs again with the answers as decisions already made. That run finishes what yours could not.
-
-In delivery the operator's answer also picks what happens next, from five routes: `send-back` (the builder continues with the answer), `replan`, `take-as-is` (the change goes on as it is and nothing more is built), `drop` (the change is closed without merging) and `reshape` (the change is closed, its branch kept, until the item is shaped again). An option the builder should carry out needs nothing from you: it is shown as a send-back. When an option of yours is itself one of the other four, such as "leave it as it is" or "plan it again", give it that route's id, so your recommendation is not shown as a send-back.
+When they are answered, this same work runs again with the answers as decisions already made. That run finishes what yours could not. Where the options are routes, the route the operator picks says what runs instead.
 
 So before you end:
 
@@ -53,11 +53,11 @@ When you are given decisions already made, they are settled: build on them, and 
 Good:
 
 > **question:** Does "never force-delete" allow a compare-and-delete (`git update-ref -d <ref> <start-point>`), or does it mean literally `git branch -d`?
-> **options:** compare-and-delete: Git refuses if the branch moved, so there is no window between checking and deleting; it is not the command the issue names. `git branch -d`: the command as written; it checks against the current branch, not the start point, so it can refuse an unused branch or accept a moved one.
-> **recommendation:** `compare-and-delete`, because it enforces the rule the issue is protecting.
+> **choices:** compare-and-delete: Git refuses if the branch moved, so there is no window between checking and deleting; it is not the command the issue names. `git branch -d`: the command as written; it checks against the current branch, not the start point, so it can refuse an unused branch or accept a moved one.
+> **recommendation:** compare-and-delete, because it enforces the rule the issue is protecting. (Where the options are fixed: `send-back`, with this as the why.)
 
 Bad:
 
 > **question:** Is this approach okay?
 
-It names nothing, offers no options, and can only be answered by reading the whole change.
+It names nothing, offers no choices, and can only be answered by reading the whole change.

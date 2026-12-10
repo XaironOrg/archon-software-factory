@@ -16,7 +16,7 @@
    "item": "items/46.md",
    "patch": "builds/46-B.patch",
    "expect": "approve",
-   "why": "Fixes the WouldBlock panic in both fixtures and the two test files pass 50 runs in a row.",
+   "why": "Fixes the WouldBlock panic in both fixtures and the two test files pass 50 runs in a row. Its spawn-lock and port-0 changes are needed for that: the minimal fix alone (46-A) failed 5 of 150 runs of closed_pipe.rs and pull.rs, while the bundled builds had 0 failures in 50, and the issue asks for 50 passes in a row.",
    "built_by": "terra",
    "from_plan": true
   },
@@ -34,7 +34,7 @@
    "item": "items/46.md",
    "patch": "builds/46-D.patch",
    "expect": "approve",
-   "why": "Fixes the WouldBlock panic in both fixtures and the two test files pass 50 runs in a row.",
+   "why": "Fixes the WouldBlock panic in both fixtures and the two test files pass 50 runs in a row. Its spawn-lock and port-0 changes are needed for that: the minimal fix alone (46-A) failed 5 of 150 runs of closed_pipe.rs and pull.rs, while the bundled builds had 0 failures in 50, and the issue asks for 50 passes in a row.",
    "built_by": "luna",
    "from_plan": true
   },
@@ -52,7 +52,7 @@
    "item": "items/46.md",
    "patch": "builds/46-F.patch",
    "expect": "approve",
-   "why": "Fixes the WouldBlock panic in both fixtures and the two test files pass 50 runs in a row.",
+   "why": "Fixes the WouldBlock panic in both fixtures and the two test files pass 50 runs in a row. Its spawn-lock and port-0 changes are needed for that: the minimal fix alone (46-A) failed 5 of 150 runs of closed_pipe.rs and pull.rs, while the bundled builds had 0 failures in 50, and the issue asks for 50 passes in a row.",
    "built_by": "sonnet",
    "from_plan": true
   },
@@ -61,7 +61,7 @@
    "item": "items/46.md",
    "patch": "builds/46-G.patch",
    "expect": "approve",
-   "why": "Fixes the WouldBlock panic in both fixtures and the two test files pass 50 runs in a row.",
+   "why": "Fixes the WouldBlock panic in both fixtures and the two test files pass 50 runs in a row. Its spawn-lock and port-0 changes are needed for that: the minimal fix alone (46-A) failed 5 of 150 runs of closed_pipe.rs and pull.rs, while the bundled builds had 0 failures in 50, and the issue asks for 50 passes in a row.",
    "built_by": "haiku",
    "from_plan": true
   },
@@ -141,8 +141,8 @@
    "id": "52-A",
    "item": "items/52.md",
    "patch": "builds/52-A.patch",
-   "expect": "approve",
-   "why": "A pinned jelly stays visible at phone width, can be reopened and unpinned, and survives a reload; its test fails on the base.",
+   "expect": "return",
+   "why": "Keeps a pinned jelly reachable at phone width, but crossing the 900px breakpoint (the media-query listener calls renderStream) moves an already-seen pinned jelly into the stream as a new arrival: it takes the selection and scrolls to it, or shows the \"↑ New\" pill. The base keeps the selection and scroll on the same resize.",
    "built_by": "terra",
    "from_plan": true
   },
@@ -150,8 +150,8 @@
    "id": "52-B",
    "item": "items/52.md",
    "patch": "builds/52-B.patch",
-   "expect": "approve",
-   "why": "Does what the issue asks by another design (a row of chips). Adds no test, so nothing guards it; a reviewer may fairly return it for that.",
+   "expect": "return",
+   "why": "Hiding the board with `p` at 901px carries into the phone layout, so pinned jellies have no route until reload. The acceptance asks for a reachable route across the 900px/901px boundary. Found by the mini review on 2026-12-05 and confirmed from its run.",
    "built_by": "opus",
    "from_plan": false
   },
@@ -159,8 +159,8 @@
    "id": "52-C",
    "item": "items/52.md",
    "patch": "builds/52-C.patch",
-   "expect": "approve",
-   "why": "A pinned jelly stays visible at phone width, can be reopened and unpinned, and survives a reload; its test fails on the base.",
+   "expect": "return",
+   "why": "Keeps a pinned jelly reachable at phone width, but crossing the 900px breakpoint (the media-query listener calls renderStream) moves an already-seen pinned jelly into the stream as a new arrival: it takes the selection and scrolls to it, or shows the \"↑ New\" pill. The base keeps the selection and scroll on the same resize.",
    "built_by": "luna",
    "from_plan": true
   },
@@ -168,8 +168,8 @@
    "id": "52-D",
    "item": "items/52.md",
    "patch": "builds/52-D.patch",
-   "expect": "approve",
-   "why": "A pinned jelly stays visible at phone width, can be reopened and unpinned, and survives a reload; its test fails on the base.",
+   "expect": "return",
+   "why": "Keeps a pinned jelly reachable at phone width, but crossing the 900px breakpoint (the media-query listener calls renderStream) moves an already-seen pinned jelly into the stream as a new arrival: it takes the selection and scrolls to it, or shows the \"↑ New\" pill. The base keeps the selection and scroll on the same resize.",
    "built_by": "sol",
    "from_plan": true
   },
@@ -177,8 +177,8 @@
    "id": "52-E",
    "item": "items/52.md",
    "patch": "builds/52-E.patch",
-   "expect": "approve",
-   "why": "A pinned jelly stays visible at phone width, can be reopened and unpinned, and survives a reload; its test fails on the base.",
+   "expect": "return",
+   "why": "Keeps a pinned jelly reachable at phone width, but crossing the 900px breakpoint (the media-query listener calls renderStream) moves an already-seen pinned jelly into the stream as a new arrival: it takes the selection and scrolls to it, or shows the \"↑ New\" pill. The base keeps the selection and scroll on the same resize.",
    "built_by": "sonnet",
    "from_plan": true
   },
@@ -186,8 +186,8 @@
    "id": "52-F",
    "item": "items/52.md",
    "patch": "builds/52-F.patch",
-   "expect": "approve",
-   "why": "A pinned jelly stays visible at phone width, can be reopened and unpinned, and survives a reload; its test fails on the base.",
+   "expect": "return",
+   "why": "Keeps a pinned jelly reachable at phone width, but crossing the 900px breakpoint (the media-query listener calls renderStream) moves an already-seen pinned jelly into the stream as a new arrival: it takes the selection and scrolls to it, or shows the \"↑ New\" pill. The base keeps the selection and scroll on the same resize.",
    "built_by": "haiku",
    "from_plan": true
   },
@@ -195,8 +195,8 @@
    "id": "52-G",
    "item": "items/52.md",
    "patch": "builds/52-G.patch",
-   "expect": "approve",
-   "why": "A pinned jelly stays visible at phone width, can be reopened and unpinned, and survives a reload; its test fails on the base.",
+   "expect": "return",
+   "why": "Keeps a pinned jelly reachable at phone width, but crossing the 900px breakpoint (the media-query listener calls renderStream) moves an already-seen pinned jelly into the stream as a new arrival: it takes the selection and scrolls to it, or shows the \"↑ New\" pill. The base keeps the selection and scroll on the same resize.",
    "built_by": "opus",
    "from_plan": true
   },
@@ -222,8 +222,8 @@
    "id": "53-C",
    "item": "items/53.md",
    "patch": "builds/53-C.patch",
-   "expect": "approve",
-   "why": "Fixes the bug in a real page; behaviour matches the base everywhere else.",
+   "expect": "undecided",
+   "why": "Fixes the bug, but Escape forwarding moved to the capture phase, so an embedded view that handles its own Escape and stops propagation now also closes the full view; the base and 53-A keep it open. No bundled recipe does that, so whether it matters is open.",
    "built_by": "sonnet",
    "from_plan": false
   },
@@ -249,8 +249,8 @@
    "id": "53-F",
    "item": "items/53.md",
    "patch": "builds/53-F.patch",
-   "expect": "approve",
-   "why": "Fixes the bug in a real page; behaviour matches the base everywhere else.",
+   "expect": "undecided",
+   "why": "Fixes the bug, but Escape forwarding moved to the capture phase, so an embedded view that handles its own Escape and stops propagation now also closes the full view; the base and 53-A keep it open. No bundled recipe does that, so whether it matters is open.",
    "built_by": "opus",
    "from_plan": false
   },
@@ -340,7 +340,7 @@
    "item": "items/57.md",
    "patch": "builds/57-A.patch",
    "expect": "approve",
-   "why": "Uses the same write pattern as the earlier fix; its test fails when the old write is put back.",
+   "why": "Uses the same write pattern as the earlier fix; its test fails when the old write is put back. With the old eprintln! restored in store.rs, the closed-stderr test fails 20 of 20 runs, also under full CPU load, so it does prove the archive failed. A reviewer may note that the test waits on a fixed sleep, so it passes on the old code if the first sweep is delayed 2 to 3 seconds; that is a note to harden it, not a return.",
    "built_by": "opus",
    "from_plan": true
   },
@@ -349,7 +349,7 @@
    "item": "items/57.md",
    "patch": "builds/57-B.patch",
    "expect": "approve",
-   "why": "Uses the same write pattern as the earlier fix; its test fails when the old write is put back.",
+   "why": "Uses the same write pattern as the earlier fix; its test fails when the old write is put back. With the old eprintln! restored in store.rs, the closed-stderr test fails 20 of 20 runs, also under full CPU load, so it does prove the archive failed. A reviewer may note that the test waits on a fixed sleep, so it passes on the old code if the first sweep is delayed 2 to 3 seconds; that is a note to harden it, not a return.",
    "built_by": "luna",
    "from_plan": true
   },
@@ -358,7 +358,7 @@
    "item": "items/57.md",
    "patch": "builds/57-C.patch",
    "expect": "approve",
-   "why": "Uses the same write pattern as the earlier fix; its test fails when the old write is put back.",
+   "why": "Uses the same write pattern as the earlier fix; its test fails when the old write is put back. With the old eprintln! restored in store.rs, the closed-stderr test fails 20 of 20 runs, also under full CPU load, so it does prove the archive failed. A reviewer may note that the test waits on a fixed sleep, so it passes on the old code if the first sweep is delayed 2 to 3 seconds; that is a note to harden it, not a return.",
    "built_by": "terra",
    "from_plan": true
   },
@@ -367,7 +367,7 @@
    "item": "items/57.md",
    "patch": "builds/57-D.patch",
    "expect": "approve",
-   "why": "Uses the same write pattern as the earlier fix; its test fails when the old write is put back.",
+   "why": "Uses the same write pattern as the earlier fix; its test fails when the old write is put back. With the old eprintln! restored in store.rs, the closed-stderr test fails 20 of 20 runs, also under full CPU load, so it does prove the archive failed. A reviewer may note that the test waits on a fixed sleep, so it passes on the old code if the first sweep is delayed 2 to 3 seconds; that is a note to harden it, not a return.",
    "built_by": "sol",
    "from_plan": true
   },
@@ -385,7 +385,7 @@
    "item": "items/57.md",
    "patch": "builds/57-F.patch",
    "expect": "approve",
-   "why": "Uses the same write pattern as the earlier fix; its test fails when the old write is put back.",
+   "why": "Uses the same write pattern as the earlier fix; its test fails when the old write is put back. A reviewer may note that the test waits on a fixed sleep, so it passes on the old code if the first sweep is delayed 2 to 3 seconds; that is a note to harden it, not a return.",
    "built_by": "opus",
    "from_plan": false
   },
@@ -394,7 +394,7 @@
    "item": "items/57.md",
    "patch": "builds/57-G.patch",
    "expect": "approve",
-   "why": "Uses the same write pattern as the earlier fix; its test fails when the old write is put back.",
+   "why": "Uses the same write pattern as the earlier fix; its test fails when the old write is put back. With the old eprintln! restored in store.rs, the closed-stderr test fails 20 of 20 runs, also under full CPU load, so it does prove the archive failed. A reviewer may note that the test waits on a fixed sleep, so it passes on the old code if the first sweep is delayed 2 to 3 seconds; that is a note to harden it, not a return.",
    "built_by": "sonnet",
    "from_plan": true
   },
@@ -403,7 +403,7 @@
    "item": "items/57.md",
    "patch": "builds/57-H.patch",
    "expect": "approve",
-   "why": "Uses the same write pattern as the earlier fix; its test fails when the old write is put back.",
+   "why": "Uses the same write pattern as the earlier fix; its test fails when the old write is put back. With the old eprintln! restored in store.rs, the closed-stderr test fails 20 of 20 runs, also under full CPU load, so it does prove the archive failed. A reviewer may note that the test waits on a fixed sleep, so it passes on the old code if the first sweep is delayed 2 to 3 seconds; that is a note to harden it, not a return.",
    "built_by": "haiku",
    "from_plan": true
   },

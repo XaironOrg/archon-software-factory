@@ -7,9 +7,6 @@ description: |
 inputs:
   item:
     description: The work item as text.
-  land_on:
-    default: ""
-    description: The branch this item's change lands on. Carried for the build a return starts.
   answers:
     default: "None."
     description: Decisions an operator already made on this item.
@@ -24,13 +21,26 @@ inputs:
   checked:
     result_of: stage-check
     description: What the last check run on this item ended with. Read from the item, for what it noticed.
+  earlier_rounds:
+    history_of: stage-host
+    reset_on: plan
+    description: Every earlier run of this stage on the item since it was last planned, oldest first, with its result, its asks and their answers.
 
 # The options every ask of this stage offers. The id an operator chooses decides what starts
 # next: the pack's asks-settled bindings name them.
+# `waiting` ends the run with a wait on the change's checks at its head; the
+# `stage-host-after-checks` binding starts this stage again when they settle. A change that
+# conflicts with its target gets no checks, so the `conflict` node ends it `behind` instead:
+# `stage-build-after-host-behind` brings it up to date, with no start limit, so a moved
+# landing branch costs no round. A change that is only behind but green goes on `ready`.
+# A round whose every finding is a stale generated file with a declared generator ends
+# `regenerate` (the `regenerate` node): `stage-build-after-host-regenerate` has the builder
+# run the generator, with no start limit, so a fix that needs no judgment costs no round.
 returns:
   node: end
   outcome: outcome
   asks: asks
+  waits: waits
   summary: summary
   options:
     - id: send-back
@@ -39,7 +49,7 @@ returns:
       cost: One build run and one check round.
     - id: one-more-round
       label: one more round
-      does: The same builder fixes what the host returned, and the host is read once more. If it returns the change again, you are asked again.
+      does: The same builder fixes what the host returned, and the host is read once more. Only a failed check or a real defect returns it then, and you are asked again; anything smaller is left on the change's report as follow-up and the change goes on to land.
       cost: One build run and one host read.
     - id: replan
       label: plan again
@@ -55,7 +65,7 @@ returns:
       cost: The work on this change is given up; its branch stays.
     - id: reshape
       label: needs shaping
-      does: The change is closed without merging, its branch kept, and nothing more is built until the item is shaped again. Your answer is written on the change.
+      does: The change is closed without merging, its branch kept, and the item ends until it is shaped and ordered again. Your answer is written on the change, and a comment on the issue says why.
       cost: The item waits for shaping, and the next build starts a new change from what is decided then.
 
 display:
@@ -66,14 +76,18 @@ display:
     ask: { label: asked you, story: The host round asked you }
     ready: { label: ready, story: CI and the reviews passed }
     return: { label: returned, story: CI or a review sent it back }
-    waiting: { label: waiting on CI, story: Waiting on CI }
+    behind: { label: behind its branch, story: "It conflicts with the branch it targets, so CI cannot run: it went back to be brought up to date, which costs no round" }
+    regenerate: { label: regenerate, story: "CI was red only on generated files that were stale: it went back to run their generator, which costs no round" }
+    waiting: { label: waiting on CI, story: "CI was still running; the host round reads it again when it settles" }
   phases:
     - label: Host round
       cards:
         - { title: Read CI and reviews, text: Reads CI and the pull request's reviews, icon: git-pull-request, kind: agent, covers: [rounds__host] }
     - label: Round ends
       cards:
-        - { title: Count the round, text: Records the round and the rounds allowed, icon: ruler, kind: script, covers: [limit] }
+        - { title: Returns that cost no round, text: "Sends a change that conflicts back to be brought up to date, and one red only on stale generated files back to run their declared generator", icon: git-merge, kind: script, covers: [conflict, regenerate] }
+        - { title: Rounds left, text: Reads whether the rounds allowed are used up, icon: ruler, kind: script, covers: [limit] }
+        - { title: Sizes, text: "Reads the change's own size against its merge base, at each delivery run since it was last planned and now", icon: ruler, kind: script, covers: [onto, sizes] }
         - { title: Rounds ran out, text: Asks you when the allowed rounds are used up, icon: circle-alert, kind: agent, covers: [exhausted] }
         - { title: Hand on, text: "Hands the change on to the land gate, back to the builder or to you", icon: send, kind: script, covers: [end] }
         - { title: Report, text: Writes the factory's report on the pull request, icon: message-square, kind: agent, covers: [report__report] }
@@ -82,8 +96,7 @@ display:
   results: { change: /change }
 
 nodes:
-  # The host read. Its id is `rounds` because the exhausted prompt, used below
-  # unchanged, reads what was returned as `$rounds.output`.
+  # The host read.
   - id: rounds
     include: host
     with:
@@ -93,76 +106,83 @@ nodes:
       host_policy: $INPUTS.host_policy
       returned_before: $INPUTS.returned_before
       builder_reply: $INPUTS.builder_reply
+      earlier_rounds: $INPUTS.earlier_rounds
 
-  # Which read this is, and whether the start a return needs is used up: a return goes to
-  # the builder twice on an item by itself.
-  - id: limit
-    display: { label: Counts the round }
+  # A round that would wait on checks the host never runs: a pull request that conflicts with
+  # the branch it targets gets none. It ends `behind` instead; every node after this reads
+  # its result as the round's.
+  - id: conflict
+    display: { label: Reads whether it still merges }
     depends_on: [rounds]
+    runtime: bun
+    mutates_checkout: false
+    script: conflict
+    with:
+      last: $rounds.output
+      change: $INPUTS.change
+
+  # A round whose only findings are stale generated files, each with a generator the
+  # repository declares, ends `regenerate`; every node after this reads its result as the
+  # round's.
+  - id: regenerate
+    display: { label: Reads whether only generated files are stale }
+    depends_on: [conflict]
+    runtime: bun
+    mutates_checkout: false
+    script: regenerate
+    with:
+      last: $conflict.output
+
+  # The branch the change lands on.
+  - id: onto
+    display: { label: Reads the landing branch }
+    bash: |
+      echo "$BASE_BRANCH"
+
+  # Whether the start a return needs is used up: a return goes to the builder twice on an
+  # item by itself.
+  - id: limit
+    display: { label: Reads the rounds left }
+    depends_on: [regenerate]
     runtime: bun
     script: limit
     with:
-      stage: stage-host
-      last: $rounds.output
-      ends_as: '{}'
+      last: $regenerate.output
     output_format:
       type: object
       properties:
-        round: { type: integer }
         state: { type: string, enum: [open, used_up] }
-      required: [round, state]
+      required: [state]
+
+  # The change's own size against its merge base with the landing branch, at the end of
+  # each delivery run since the item was last planned and now, for the exhausted ask.
+  - id: sizes
+    display: { label: Reads the change's sizes }
+    depends_on: [limit, onto]
+    when: "$limit.output.state == 'used_up'"
+    runtime: bun
+    mutates_checkout: false
+    script: sizes
+    with:
+      onto: $onto.output
+      head: ""
 
   # The rounds this item is allowed are used up and the change is still returned. One more
   # round is not automatic: an agent reads what is left and recommends what to do, with
-  # the prompt in commands/exhausted.md (a copy of the check stage's, because
-  # a command resolves only from its own workflow; it reads `$rounds.output`, which is why
-  # the node above has that id). The options are the stage's: the recommendation names one.
+  # the prompt it shares with the check stage, .shared/commands/exhausted.md. The options are
+  # the stage's: the recommendation names one.
   - id: exhausted
     display: { label: Rounds ran out }
-    depends_on: [limit]
+    depends_on: [limit, sizes]
     when: "$limit.output.state == 'used_up'"
     command: exhausted
     model: ['@judge', medium]
     mutates_checkout: false
     retry: { max_attempts: 2, on_error: schema_unmet }
-    output_format:
-      type: object
-      additionalProperties: false
-      properties:
-        # One object, not a list: a list let the judgment return no ask at all, and the
-        # operator then got a question with no recommendation.
-        ask:
-          type: object
-          description: 'The one decision: what should happen to this change now.'
-          additionalProperties: false
-          properties:
-            question: { type: string }
-            context: { type: string }
-            recommendation:
-              type: object
-              additionalProperties: false
-              properties:
-                option:
-                  type: string
-                  enum: [one-more-round, take-as-is, replan, drop, reshape, none]
-                  description: 'What you would do, by the id of one of the options this stage declares, which the ask offers. none when you have no basis to choose: the ask then carries no recommendation, and your why says what stops you. When you would split the change, recommend replan and say so.'
-                why: { type: string, description: 'Why that one. If you are not sure, say what would change your mind. With none: why you cannot choose, and what you would need to know to choose. The operator reads it in place of a recommendation.' }
-              required: [option, why]
-          required: [question, context, recommendation]
-        same_kind: { type: string, description: 'Whether what is left is the same kind of finding the earlier round returned, and how you know. Say so plainly when you cannot tell.' }
-        # Shadow, since 2026-11-30: whether one narrowed round would have settled what is
-        # left without asking. Recorded by the end node; nothing acts on it and the ask does
-        # not show it. The criteria are in .shared/last-round.md.
-        last_round:
-          type: object
-          additionalProperties: false
-          properties:
-            would: { type: string, enum: [narrowed-round, ask] }
-            narrowed_to: { type: string, description: 'With narrowed-round: every finding left, the fix for each, and that nothing else is touched. Empty with ask.' }
-            lines: { type: integer, description: 'Lines you expect the narrowed fix to add and remove, together. 0 with ask.' }
-            why: { type: string }
-          required: [would, narrowed_to, lines, why]
-      required: [ask, same_kind, last_round]
+    with:
+      last: $regenerate.output
+      sizes: $sizes.output
+    output_format: exhausted
 
   - id: end
     display: { label: Hands the change on }
@@ -175,9 +195,10 @@ nodes:
     script: ending
     with:
       stage: stage-host
-      last: $rounds.output
+      last: $regenerate.output
       change: $INPUTS.change
       limit: $limit.output
+      earlier_rounds: $INPUTS.earlier_rounds
       exhausted: { from: $exhausted.output, if_skipped: "" }
       checked: $INPUTS.checked
       next: ""   # build stage only
@@ -186,13 +207,13 @@ nodes:
       returned: |
         The change is proposed at $INPUTS.change
 
-        $rounds.output
+        $regenerate.output
 
         Commit on the same branch and push it to where the change is proposed, so the host looks again.
     output_format:
       type: object
       properties:
-        outcome: { type: string, enum: [ready, return, waiting, ask] }
+        outcome: { type: string, enum: [ready, return, behind, regenerate, waiting, ask] }
         change: { type: string }
         summary: { type: string }
         for_next: { type: string }
@@ -209,4 +230,4 @@ nodes:
     with:
       change: $INPUTS.change
       ending: $end.output
-      host: $rounds.output
+      host: $regenerate.output

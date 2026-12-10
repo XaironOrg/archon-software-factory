@@ -23,6 +23,9 @@ inputs:
   builder_reply:
     default: "Nothing."
     description: What the builder says it did about what was returned.
+  earlier_rounds:
+    default: "[]"
+    description: Every earlier reading of the host for this change since the item was last planned, oldest first, with its result, its asks and their answers.
 
 returns: { node: host, outcome: outcome }
 
@@ -31,11 +34,12 @@ nodes:
     display: { label: Reads CI and PR reviews }
     command: host
     mutates_checkout: false
+    asks: true
     output_format:
       type: object
       additionalProperties: false
       properties:
-        outcome: { type: string, enum: [clear, return, waiting, none, ask] }
+        outcome: { type: string, enum: [ready, return, waiting, ask] }
         summary: { type: string, description: 'For a maintainer who has not opened the change.' }
         head: { type: string, description: 'The commit the host was read at.' }
         findings:
@@ -50,7 +54,15 @@ nodes:
               from: { type: string, description: 'Which check or whose review said it.' }
               evidence: { type: string, description: 'The failing output, or what you ran or read to confirm a review comment holds.' }
               evidence_kind: { type: string, enum: [ran, read] }
-            required: [what, where, from, evidence, evidence_kind]
+              generator:
+                type: object
+                additionalProperties: false
+                description: 'Only when this finding is that a generated file is stale: the script the repository declares as the file''s generator. Both empty otherwise.'
+                properties:
+                  script: { type: string, description: 'The script''s name, a key under `scripts` in the package.json named by `package`, exactly as written there.' }
+                  package: { type: string, description: 'The directory of that package.json, relative to the repository root. Empty for the root.' }
+                required: [script, package]
+            required: [what, where, from, evidence, evidence_kind, generator]
         declined:
           type: array
           description: 'Each review comment you checked and found not to hold, or to be against this project policy, with why.'
@@ -62,34 +74,7 @@ nodes:
               from: { type: string }
               why: { type: string }
             required: [comment, from, why]
-        waited: { type: string, description: 'How long you waited and for what.' }
-        asks:
-          type: array
-          description: 'Each decision that belongs to a maintainer. Empty when there is none.'
-          items:
-            type: object
-            additionalProperties: false
-            properties:
-              question: { type: string }
-              context: { type: string }
-              options:
-                type: array
-                items:
-                  type: object
-                  additionalProperties: false
-                  properties:
-                    id: { type: string, description: 'kebab-case, one token, such as keep-the-flag. The answer names it.' }
-                    does: { type: string }
-                    cost: { type: string }
-                  required: [id, does, cost]
-              recommendation:
-                type: object
-                additionalProperties: false
-                properties:
-                  option: { type: string, description: 'The id of the option you would take. It is one of the options above.' }
-                  why: { type: string, description: 'Why that one. If you are not sure, say what would change your mind.' }
-                required: [option, why]
-            required: [question, context, options, recommendation]
+        waited: { type: string, description: 'What you waited for, and for how long, or what is still running when you end waiting.' }
         notes: { type: string, description: 'Anything worth saying that has no field here.' }
         for_next: { type: string, description: 'Anything the builder who fixes this, or the maintainer who lands it, needs from you that has no field here. Write it to them.' }
-      required: [outcome, summary, head, findings, declined, waited, asks, notes, for_next]
+      required: [outcome, summary, head, findings, declined, waited, notes, for_next]

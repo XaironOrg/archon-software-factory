@@ -5,7 +5,9 @@ description: |
   lands nothing and writes nothing itself. The pack setting `land_gate` says whether the
   decision is acted on. `shadow`, the default: the gate asks an operator every time, and
   the ask and the result say what the policy would have done. `policy`: a change the
-  policy lets land starts the land stage with no ask.
+  policy lets land starts the land stage with no ask. Either way, an operator's earlier
+  answer `land` on the item that still covers the change is carried out instead of
+  asking again, once, and the result names it.
 
 model: ['@land-gate', large]
 
@@ -18,10 +20,20 @@ inputs:
     description: What delivery ended with, as its result.
   land_on:
     default: ""
-    description: The branch this item's change lands on. Empty means the project's base branch.
+    description: >-
+      The branch the change lands on when it is not `$BASE_BRANCH`. Empty for every item but
+      a work order's last landing: the work order's item records its members' shared branch,
+      which `$BASE_BRANCH` then names, while the change that lands it targets the base branch.
   answers:
     default: "None."
     description: Decisions an operator already made on this item.
+  earlier_gates:
+    history_of: landgate
+    description: Every earlier run of this gate on the item, oldest first, with its result, its asks and their answers.
+  catchups:
+    history_of: catchup
+    reset_on: stage-check
+    description: Every catch-up since the change was last checked, oldest first. Its result's `compared` says whether the change itself differs from what was approved.
 
 # The options every ask of this stage offers. The id an operator chooses decides what starts
 # next: the pack's asks-settled bindings name them.
@@ -45,7 +57,7 @@ returns:
       cost: The work on this change is given up; its branch stays.
     - id: reshape
       label: needs shaping
-      does: The change is closed without merging, its branch kept, and nothing more is built until the item is shaped again. Your answer is written on the change.
+      does: The change is closed without merging, its branch kept, and the item ends until it is shaped and ordered again. Your answer is written on the change, and a comment on the issue says why.
       cost: The item waits for shaping, and the next build starts a new change from what is decided then.
 
 display:
@@ -55,19 +67,99 @@ display:
   story: The land gate read the change
   outcomes:
     ask: { label: asked you, story: The land gate asked you }
-    land: { label: merge it, story: The land gate said land }
+    land: { label: merge it, story: "The land gate said land, by the land policy or by your earlier ruling" }
   phases:
     - label: Gate
       cards:
-        - { title: Land gate, text: "Decides, by the land policy, whether the change may land without asking you", icon: shield-check, kind: agent, covers: [gate] }
-        - { title: Gate's answer, text: "Lands it when the policy allows, otherwise asks you", icon: send, kind: script, covers: [end] }
+        - { title: Unchecked commits, text: "Finds the commits on the head that no approving check read, and the change's own size", icon: git-commit, kind: script, covers: [onto, unchecked, sizes] }
+        - { title: Your ruling, text: "Finds your last answer on landing this change, and whether only merges of the landing branch came since", icon: gavel, kind: script, covers: [ruling] }
+        - { title: Land gate, text: "Decides, by the land policy, whether the change may land without asking you", icon: shield-check, kind: agent, covers: [policy, gate] }
+        - { title: Gate's answer, text: "Lands it when the policy allows or your ruling still holds, otherwise asks you", icon: send, kind: script, covers: [end] }
   results: { change: /change }
 
 nodes:
+  - id: onto
+    display: { label: Reads the landing branch }
+    bash: |
+      echo "${INPUTS_LAND_ON:-$BASE_BRANCH}"
+
+  # The commits on the head that no approving check read, from the item's runs and git, so
+  # the gate states them in its ask and judges the policy's checks line from them.
+  - id: unchecked
+    display: { label: Finds the commits no check read }
+    depends_on: [onto]
+    runtime: bun
+    script: unchecked
+    with:
+      onto: $onto.output
+    output_format:
+      type: object
+      properties:
+        outcome: { type: string, enum: [none, unrecorded, same, moved] }
+        text: { type: string }
+        approved: { type: [object, 'null'] }
+        head: { type: string }
+        rewritten: { type: boolean }
+        commits: { type: array }
+        own_unchanged: { type: boolean, description: 'With moved: the change''s own lines against the landing branch are the same as at the approved commit, but for files it no longer touches at all, so only the landing branch came in since.' }
+        own_differs: { type: array, items: { type: string }, description: 'With moved: the files whose own lines differ from the approved commit''s.' }
+      required: [outcome, text, approved, head, rewritten, commits, own_unchanged, own_differs]
+
+  # The change's own size against its merge base with the landing branch, at the head the
+  # gate reads: the size the gate states and judges a size line by.
+  - id: sizes
+    display: { label: Reads the change's size }
+    depends_on: [onto, unchecked]
+    runtime: bun
+    mutates_checkout: false
+    script: sizes
+    with:
+      onto: $onto.output
+      head: $unchecked.output.head
+
+  # The operator's last answer on landing this change, and whether it still covers the head:
+  # the same head, or only merges of the landing branch since that leave the change itself
+  # as it was. The gate's agent judges the rest from the host; the end step carries the
+  # ruling out only when both hold.
+  - id: ruling
+    display: { label: Finds your earlier ruling on landing }
+    depends_on: [onto]
+    runtime: bun
+    script: ruling
+    mutates_checkout: false
+    with:
+      onto: $onto.output
+      change: $INPUTS.change
+    output_format:
+      type: object
+      properties:
+        covers: { type: boolean }
+        ruling: { type: [object, 'null'] }
+        head: { type: string }
+        commits: { type: array }
+        why: { type: string }
+        text: { type: string }
+      required: [covers, ruling, head, commits, why, text]
+
+  # The project's land policy as the landing branch has it now. The gate's checkout is the
+  # change's branch, so reading the policy there would judge a change by its own edit of it.
+  - id: policy
+    display: { label: Reads the land policy on the landing branch }
+    depends_on: [onto]
+    runtime: bun
+    script: policy
+    mutates_checkout: false
+    with:
+      path: $INPUTS.land_policy
+      change: $INPUTS.change
+      onto: $onto.output
+
   - id: gate
     display: { label: Decides whether it may merge }
+    depends_on: [unchecked, ruling, policy, sizes]
     command: landgate
     mutates_checkout: false
+    asks: true
     output_format:
       type: object
       additionalProperties: false
@@ -92,29 +184,9 @@ nodes:
             checks: { type: string, description: 'The state of the project checks at the head commit.' }
             head: { type: string, description: 'The head commit you read them at.' }
             merges: { type: string, description: 'Whether it merges with the branch it targets.' }
-            size: { type: string, description: 'Lines added and removed, and how many files.' }
+            size: { type: string, description: 'Lines added and removed, and how many files, as the size given to you states them at `now`.' }
             protected: { type: string, description: 'Protected paths the change touches, or none.' }
           required: [checks, head, merges, size, protected]
-        asks:
-          type: array
-          description: 'The one question you put to the operator. Always one, also when the policy lets the change land.'
-          items:
-            type: object
-            additionalProperties: false
-            properties:
-              question: { type: string }
-              context: { type: string }
-              recommendation:
-                type: object
-                additionalProperties: false
-                properties:
-                  option:
-                    type: string
-                    enum: [land, send-back, drop, reshape, none]
-                    description: 'What you would do, by the id of one of the options this stage declares, which the ask offers. none when you have no basis to choose: the ask then carries no recommendation, and your why says what stops you.'
-                  why: { type: string, description: 'Why that one. If you are not sure, say what would change your mind. With none: why you cannot choose, and what you would need to know to choose. The operator reads it in place of a recommendation.' }
-                required: [option, why]
-            required: [question, context, recommendation]
         sure: { type: string, enum: [high, medium, low] }
         # Shadow, since 2026-12-01: what a catch-up's conflict resolution wrote that no review
         # read. Recorded as sf.landgate_resolution_new_logic; nothing reads it, and it stays
@@ -127,7 +199,15 @@ nodes:
             files: { type: array, items: { type: string }, description: 'The files with new logic. Empty unless new_logic is yes.' }
             why: { type: string, description: 'One sentence: what the resolution wrote.' }
           required: [new_logic, files, why]
-      required: [policy, failed, why, facts, asks, sure, resolution]
+        ruling:
+          type: object
+          additionalProperties: false
+          description: 'Whether the operator ruling you were given still holds for this change as you read it now. Carried out instead of an ask only when the ruling step found it covers the commits and this is true.'
+          properties:
+            holds: { type: boolean, description: 'true only when the ruling step says it covers the commits, the checks are green at the head, no land policy line fails that did not fail when the operator ruled (other than because of the commits it covers), no review or review comment came in since the ruling, and the answer sets no condition the change does not meet. false otherwise, or when you cannot tell.' }
+            why: { type: string, description: 'One sentence: what you read that holds it, or that breaks it.' }
+          required: [holds, why]
+      required: [policy, failed, why, facts, sure, resolution, ruling]
 
   # The outcome the bindings route on, and what the land policy would have done.
   # The engine defines the `asks` property of the result, so the output format leaves it out.
@@ -142,7 +222,12 @@ nodes:
       change: $INPUTS.change
       delivered: $INPUTS.delivered
       land_gate: $INPUTS.land_gate
+      unchecked: $unchecked.output
+      ruling: $ruling.output
       noticed: ""   # land stage only
+      merged: ""    # land stage only
+      combined: ""  # land stage only
+      held: ""      # land stage only
     output_format:
       type: object
       properties:
@@ -152,5 +237,6 @@ nodes:
         returned: { type: string, description: 'What the builder gets when an operator sends the change back.' }
         noticed: { type: array, description: 'What the checks noticed that this change did not cause, carried on to the land stage.' }
         would: { type: string, enum: [land, ask], description: 'What the land policy decided: land the change without asking, or ask.' }
+        ruled: { type: [object, 'null'], description: 'The operator ruling the gate carried out instead of asking: its ask ref, the run that asked, the option chosen, the answer text, when, and the head it was given at. Null when the gate did not carry one out.' }
         shadow: { type: boolean, description: 'True when nothing acted on `would`: the gate asked whatever the policy decided.' }
-      required: [outcome, change, summary, returned, noticed, would, shadow]
+      required: [outcome, change, summary, returned, noticed, would, shadow, ruled]

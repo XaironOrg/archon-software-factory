@@ -65,19 +65,31 @@ nodes:
       change: $INPUTS.change
       number: $INPUTS.number
     script: |
-      import { emit, forge, input, repository } from 'archon:script';
-      // A label binding names the pull request by its number on the project's repository.
-      const number = input('number').trim();
-      const project = !input('change').trim() && number ? repository() : null;
-      const change = input('change').trim() || (project ? `https://${project.host}/${project.path}/pull/${number}` : '');
-      const refused = (why: string) => emit({ outcome: 'refused', change: '', item: '', head: '', number: '', onto: '', returned: '', why });
-      try {
+      import { emit, forge, ForgeError, input, refuse, repository } from 'archon:script';
+      // A link names the pull request by hand; a label binding gives its number on the
+      // project's repository.
+      const change = input('change').trim();
+      const number = Number(input('number'));
+      const proposed = () => {
+        if (!change) {
+          const repo = number ? repository() : null;
+          return repo ? { repo, number } : null;
+        }
         const where = forge('resolve', { remote: change, web: true });
-        if (where.kind !== 'resolved' || where.subject?.kind !== 'pr') {
-          refused(`This is not a proposed change on a forge this install can read: ${change}`);
+        return where.kind === 'resolved' && where.subject?.kind === 'pr' ? { repo: where.repo, number: where.subject.number } : null;
+      };
+      const refused = (why: string) => emit({ outcome: 'refused', change: '', item: '', head: '', head_ref: '', onto: '', returned: '', why });
+      try {
+        const ref = proposed();
+        const seen = ref && forge('pr.view', { selector: { kind: 'number', ref } });
+        if (!ref || !seen) {
+          refused(`This is not a proposed change on a forge this install can read: ${change || number}`);
+        } else if (seen.pr.state !== 'open') {
+          // Read when the run starts, so a start that waited in a queue is covered too.
+          refused(`${seen.pr.url} is ${seen.pr.state}, so it is not reviewed.`);
         } else {
-          const ref = { repo: where.repo, number: where.subject.number };
-          const seen = forge('pr.view', { selector: { kind: 'number', ref } });
+          // The commit to review, and the ref the forge keeps at it, also for a fork.
+          const head = forge('pr.head', { ref });
           const talk = forge('workitem.comments', { subject: { kind: 'pr', ref } });
           // The factory's own report from an earlier round is what was returned before: the
           // checks start from it instead of reading the whole change blind again.
@@ -98,10 +110,13 @@ nodes:
           const returned = report
             ? `The factory's report on this change from an earlier round. It names the commit each round checked; what changed since is the diff from that commit to this one.\n\n${String(report.body).trim()}`
             : 'Nothing. This is the first time this change is checked.';
-          emit({ outcome: 'ready', change: seen.pr.url, item, head: seen.pr.head_revision, number: String(ref.number), onto: seen.pr.base, returned, why: '' });
+          emit({ outcome: 'ready', change: seen.pr.url, item, head: head.revision, head_ref: head.ref, onto: seen.pr.base, returned, why: '' });
         }
       } catch (error) {
-        refused(`The change could not be read: ${error instanceof Error ? error.message : String(error)}`);
+        // A forge plugin without an operation this needs fails the run: an update fixes it.
+        if (error instanceof ForgeError && error.kind === 'unsupported_op')
+          refuse(`${error.message}. inspect needs it. Update the forge plugin: \`archon plugin list\` shows its id and version, \`archon plugin update <id>\` updates it.`);
+        else refused(`The change could not be read: ${error instanceof Error ? error.message : String(error)}`);
       }
     output_format:
       type: object
@@ -109,12 +124,12 @@ nodes:
         outcome: { type: string, enum: [ready, refused] }
         item: { type: string }
         head: { type: string }
-        number: { type: string }
+        head_ref: { type: string, description: 'The ref on the project''s remote that the forge keeps at the head commit.' }
         onto: { type: string }
         change: { type: string, description: 'The pull request link, read from the forge. A label start gives only its number.' }
         returned: { type: string }
         why: { type: string }
-      required: [outcome, change, item, head, number, onto, returned, why]
+      required: [outcome, change, item, head, head_ref, onto, returned, why]
 
   # The proposed commit, checked out here, and the commit it was built on.
   - id: base
@@ -123,9 +138,8 @@ nodes:
     when: "$read.output.outcome == 'ready'"
     bash: |
       set -e
-      head=$read.output.head; number=$read.output.number; onto=$read.output.onto
-      git fetch -q origin "$onto"
-      git fetch -q origin "$head" 2>/dev/null || git fetch -q origin "pull/$number/head"
+      head=$read.output.head; ref=$read.output.head_ref; onto=$read.output.onto
+      git fetch -q origin "$onto" "$ref"
       git checkout -q --detach "$head"
       git merge-base HEAD "origin/$onto"
 
@@ -168,6 +182,8 @@ nodes:
     with:
       item: $read.output.item
       answers: $INPUTS.answers
+      # The report, not `history_of`: a review started by hand is on no item.
+      earlier_rounds: $read.output.returned
       review_policy: $INPUTS.review_policy
       reports: |
         ## From the review (is the change right against the item)

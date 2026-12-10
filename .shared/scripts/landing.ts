@@ -6,9 +6,16 @@
 //
 // Inputs: `stage`, the workflow's name; `last`, what the stage's agent ended with; `change`,
 // where the change is proposed; `delivered`, gate only, what the host round ended with; `land_gate`, gate only, the pack
-// setting of that name; `noticed`, land only, what the checks noticed, carried to the
-// discoveries drain that starts when the change has landed.
+// setting of that name; `unchecked`, gate only, the commits on the head no approving check
+// read (unchecked.ts); `ruling`, gate only, the operator's last answer on landing and whether it
+// covers the head (landgate/scripts/ruling.ts); `noticed`, land only, what the checks noticed, carried to the
+// discoveries drain that starts when the change has landed; `merged`, land only, what the
+// merge node did when the agent decided to merge on a host, whose outcome then replaces the
+// agent's `merge`; `combined`, land only, the combined-tree check, so a change that is behind
+// because that check failed is told to fix what it showed; `held`, land only, the hold on a
+// red landing branch, which ends the stage `held` when the branch stayed red past its waits.
 import { emit, input } from 'archon:script';
+import { complexityLine, withComplexity } from '../complexity-line.ts';
 const parse = (name: string) => { try { return JSON.parse(input(name) || 'null'); } catch { return null; } };
 const stage = input('stage').trim();
 const last = parse('last') ?? {};
@@ -25,75 +32,94 @@ const would = gate ? (last.policy === 'named' && failed.length === 0 ? 'land' : 
 const failedText = last.policy !== 'named' ? 'no land policy is named'
   : failed.map(f => `${String(f.line ?? '').trim()}: ${String(f.why ?? '').trim()}`).join('; ');
 const shadow = gate && input('land_gate').trim() !== 'policy';
-const outcome = gate ? (shadow ? 'ask' : would) : String(last.outcome ?? '');
+// An operator's ruling is not the policy's judgment, so `land_gate` does not hold it back: the
+// gate carries out an earlier answer `land` when the ruling step found it covers the commits
+// and the agent found it still holds on the host. Either one missing, and the gate asks.
+const ruling = gate ? parse('ruling') : null;
+const carried = gate && ruling?.covers === true && ruling.ruling && last.ruling?.holds === true ? ruling.ruling : null;
+const merged = gate ? null : parse('merged');
+// Land only: the branch stayed red for as long as the hold waits, and nothing after it ran.
+const held = gate ? null : parse('held');
+const isHeld = held?.outcome === 'held';
+const outcome = gate ? (carried ? 'land' : shadow ? 'ask' : would) : isHeld ? 'held' : String(merged?.outcome ?? last.outcome ?? '');
 // An outcome that a binding hands on to the next stage leaves no ask.
-const handsOn = ['land', 'landed', 'behind', 'returned'].includes(outcome);
-const summary = String(gate ? last.why ?? '' : last.summary || last.stop || '');
+const handsOn = ['land', 'landed', 'moved', 'behind', 'returned'].includes(outcome);
+const summary = isHeld ? String(held.why ?? '') : [
+  carried ? `Carried out the operator's ruling ${carried.ref} (answered \`land\` at ${carried.at}${carried.text ? `: "${carried.text}"` : ''}) instead of asking again. ${ruling.why} ${String(last.ruling?.why ?? '')}` : '',
+  String(gate ? last.why ?? '' : last.summary || last.stop || ''),
+  String(merged?.said ?? ''),
+].filter(Boolean).join(' ');
+// Behind because the combined tree failed: the builder fixes what the check showed, not
+// only the conflicts.
+const combinedFailed = !gate && parse('combined')?.result === 'failed';
 const shadowed = !shadow ? ''
   : would === 'land' ? `Shadow: the land policy would have landed this without asking: every line holds. ${summary}`
   : `Shadow: the land policy would have asked, because: ${failedText || summary}`;
 
-// An ask as the engine takes it. The stage names no option with `none` and says why it
-// cannot choose; that reason goes in the recommendation's place (`option: null`).
-const ask = (question: unknown, context: unknown, option: string, why: unknown) => ({
-  question: String(question ?? ''),
-  context: [context, shadowed]
-    .map(part => String(part ?? '').trim()).filter(Boolean).join('\n\n'),
-  recommendation: option ? { option, why: String(why ?? '') } : { option: null, why: String(why ?? '').trim() || 'the stage gave no reason.' },
-  artifacts: [],
-});
+// An ask this script writes, in the form the stage's agent writes one (`asks: true`). One with
+// no recommendation carries the reason in the recommendation's place (`option: null`).
+type Ask = { question: string; context: string; recommendation: { option: string | null; why: string } | null; artifacts: unknown[] };
+const recommended = (a: Ask) => `Recommended: ${a.recommendation?.option ?? 'none'}. ${a.recommendation?.why ?? ''}`;
 // One ask per run. An answer's option decides what starts, and a set whose answers chose
 // different options starts nothing (the engine starts an option's binding only when every
 // answered ask chose it). So the stage's questions go to the operator as one ask, each
 // with its context and recommendation, and one answer picks the route for the change.
-const asOne = (all: ReturnType<typeof ask>[]) => {
+const asOne = (all: Ask[]): Ask[] => {
   if (all.length < 2) return all;
-  const options = [...new Set(all.map(a => a.recommendation.option))];
-  const agreed = options.length === 1 && options[0] ? options[0] : '';
-  return [ask(
-    `${stage} left ${all.length} questions. Choose one route for the change, and say in your answer what you decide on each.`,
-    all.map((a, i) => [
-      `Question ${i + 1}: ${a.question}`,
-      a.context,
-      `Recommended: ${a.recommendation.option ?? 'none'}. ${a.recommendation.why}`,
-    ].filter(Boolean).join('\n\n')).join('\n\n'),
-    agreed,
-    agreed
-      ? all.map(a => a.recommendation.why).filter(Boolean).join(' ')
-      : `the questions recommend different routes (${options.map(o => o ?? 'none').join(', ')}), so the answer has to pick one.`,
-  )];
+  const options = [...new Set(all.map(a => a.recommendation?.option ?? null))];
+  const agreed = options.length === 1 ? options[0] : null;
+  return [{
+    question: `${stage} left ${all.length} questions. Choose one route for the change, and say in your answer what you decide on each.`,
+    context: all.map((a, i) => [`Question ${i + 1}: ${a.question}`, a.context, recommended(a)].filter(Boolean).join('\n\n')).join('\n\n'),
+    recommendation: {
+      option: agreed,
+      why: agreed
+        ? all.map(a => a.recommendation?.why).filter(Boolean).join(' ')
+        : `the questions recommend different routes (${options.map(o => o ?? 'none').join(', ')}), so the answer has to pick one.`,
+    },
+    artifacts: all.flatMap(a => a.artifacts),
+  }];
 };
-const asks = handsOn ? [] : asOne((last.asks ?? []).map((written: any) => {
-  const wanted = String(written.recommendation?.option ?? '');
-  return ask(written.question, written.context, wanted === 'none' ? '' : wanted, written.recommendation?.why);
-}));
+const left = handsOn ? [] : isHeld ? [{
+  question: `This change waited a day for ${String(held.branch ?? 'its landing branch')} to turn green, and it is still red. Try landing again, or something else?`,
+  context: `${String(held.why ?? '')} \`land\` waits again while the branch is red and lands the change once it is green.`,
+  recommendation: { option: 'land', why: 'Nothing is wrong with the change: the branch is, and its repair is what needs attention.' },
+  artifacts: [],
+}] : asOne(last.asks ?? []);
 // An ending that hands nothing on stops the item, so it always tells an operator.
-if (!handsOn && asks.length === 0) {
-  asks.push(ask(
-    gate ? 'This change is ready. May it land?' : 'Landing this change stopped. What should happen to it now?',
-    [`${stage} ended as ${outcome} and attached no question.`, shadow ? '' : summary, String(last.for_next ?? '')].filter(Boolean).join(' '),
-    '',
-    'the stage left no question, so no judgment of the options exists.',
-  ));
+if (!handsOn && left.length === 0) {
+  left.push({
+    question: gate ? 'This change is ready. May it land?' : 'Landing this change stopped. What should happen to it now?',
+    context: [`${stage} ended as ${outcome} and attached no question.`, shadow ? '' : summary, String(last.for_next ?? '')].filter(Boolean).join(' '),
+    recommendation: { option: null, why: 'the stage left no question, so no judgment of the options exists.' },
+    artifacts: [],
+  });
 }
+const asks = left.map(a => ({ ...a, context: [a.context, shadowed].filter(Boolean).join('\n\n') }));
 
 // What the builder reads beside the operator's answer when the answer sends the change
 // back: the answer carries only the question, the words and the option chosen, so the
-// ask's context, recommendation and the options the stage offered in its own words go here.
+// ask's context, with the choices it names, and its recommendation go here.
 const asked = asks.length ? [
   '## What this stage asked the operator',
-  ...asks.map(a => [`**${a.question}**`, a.context, `Recommended: ${a.recommendation.option ?? 'none'}. ${a.recommendation.why}`].filter(Boolean).join('\n\n')),
+  ...asks.map(a => [`**${a.question}**`, a.context, recommended(a)].filter(Boolean).join('\n\n')),
   'The operator\'s answer is among the decisions you were given. Carry it out.',
 ].join('\n\n') : '';
-const said = [last.returned, last.stop, gate ? last.why : ''].map(text => String(text ?? '').trim()).filter(Boolean).join('\n\n');
+const said = [isHeld ? held.why : '', last.returned, last.stop, merged?.outcome === 'stop' ? merged.said : '', gate ? last.why : ''].map(text => String(text ?? '').trim()).filter(Boolean).join('\n\n');
+// The item's complexity, beside every ask this run leaves and in the summary attention shows.
+const complexity = asks.length ? complexityLine() : '';
 emit({
   ...last,
   outcome,
   change,
-  summary,
+  summary: [complexity, summary].filter(Boolean).join(' '),
   // What the builder gets when the change goes back: from the land stage, or from an
   // operator who answered `send-back`, whose answer the builder is given beside it.
-  returned: outcome === 'land' || outcome === 'landed' ? '' : outcome === 'behind' ? [
+  returned: outcome === 'land' || outcome === 'landed' || outcome === 'moved' ? '' : outcome === 'behind' && combinedFailed ? [
+    `The change is proposed at ${change}`,
+    `It was approved, but merged into its landing branch as it is now, the tree fails the project's combined-tree check:\n\n${said}`,
+    'Merge the landing branch into the change\'s branch, then fix what the check shows, and nothing more. Do not rebase and do not force-push. Commit and push it to where the change is proposed. The change then goes through the host round and the land gate again, because it changed.',
+  ].join('\n\n') : outcome === 'behind' ? [
     `The change is proposed at ${change}`,
     `It was approved and is sound, but its landing branch moved and it no longer merges:\n\n${said}`,
     'Merge the landing branch into the change\'s branch and resolve the conflicts. Change nothing else: what was approved is the change as it is, and anything more sends it through the host round and the land gate again. Do not rebase and do not force-push. Commit the merge and push it to where the change is proposed.',
@@ -105,6 +131,28 @@ emit({
   ].filter(Boolean).join('\n\n'),
   noticed: (gate ? parse('delivered')?.noticed : parse('noticed')) ?? [],
   // Gate only. `would` is what the land policy decided; `shadow` says nothing acted on it.
-  ...(gate ? { would, shadow, metrics: [{ name: 'sf.landgate_would_land', unit: 'changes', subject: change || null, kind: 'count', value: would === 'land' ? 1 : 0 }, ...(last.resolution && last.resolution.new_logic !== 'no_catchup' ? [{ name: 'sf.landgate_resolution_new_logic', unit: 'changes', subject: change || null, kind: 'count', value: last.resolution.new_logic === 'yes' ? 1 : 0 }] : [])] } : {}),
-  asks,
+  // `ruled` is the operator ruling carried out instead of an ask, or null.
+  ...(gate ? { would, shadow, ruled: carried, ...gateMetrics() } : {}),
+  asks: withComplexity(asks, complexity),
 });
+
+// Gate only. `sf.landgate_ruling_carried`, when an earlier ruling covered the commits: 1 when
+// the gate carried it out, 0 when the agent found it no longer holds and asked.
+// `sf.landgate_unchecked_commits` counts the commits no approving check read, split
+// by whether the head moved and what the policy decided; only when there was an approved
+// commit to compare with.
+function gateMetrics() {
+  const subject = change || null;
+  const unchecked = parse('unchecked') ?? {};
+  const compared = unchecked.outcome === 'same' || unchecked.outcome === 'moved';
+  const records = [
+    { name: 'sf.landgate_would_land', unit: 'changes', subject, kind: 'count', value: would === 'land' ? 1 : 0 },
+    ...(last.resolution && last.resolution.new_logic !== 'no_catchup' ? [{ name: 'sf.landgate_resolution_new_logic', unit: 'changes', subject, kind: 'count', value: last.resolution.new_logic === 'yes' ? 1 : 0 }] : []),
+    ...(ruling?.covers === true ? [{ name: 'sf.landgate_ruling_carried', unit: 'changes', subject, kind: 'count', value: carried ? 1 : 0 }] : []),
+    ...(compared ? [{ name: 'sf.landgate_unchecked_commits', unit: 'commits', subject, kind: 'count', value: Array.isArray(unchecked.commits) ? unchecked.commits.length : 0 }] : []),
+  ];
+  return {
+    metrics: records,
+    metric_dimensions: records.map(r => r.name === 'sf.landgate_unchecked_commits' ? { moved: String(unchecked.outcome === 'moved'), would } : {}),
+  };
+}

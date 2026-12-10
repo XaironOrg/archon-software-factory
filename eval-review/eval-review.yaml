@@ -1,0 +1,108 @@
+name: eval-review
+description: |
+  Runs the pack's review stage on the stored builds of the review eval and scores each
+  verdict against the case's key: a build keyed `return` passes when the review returns it
+  naming that defect, one keyed `approve` when the review approves it. Start it in a scratch
+  clone of the set's repository whose origin is a local mirror (see `evals/README.md`):
+  each case runs as its own child run in its own worktree there. Needs a git repository.
+
+mutates_checkout: false
+
+inputs:
+  set:
+    default: jelly
+    description: The case set. `jelly` is `evals/review` (Wirasm/jelly); `archon` is `evals/review/archon` (coleam00/Archon).
+  cases:
+    default: scored
+    description: >-
+      Which cases to run: `scored` (every case keyed approve or return), `all` (the
+      undecided cases too, which are run but not scored), or case ids separated by commas
+      or spaces.
+  review_policy:
+    default: ""
+    description: Passed to the review stage as the project's review policy. Empty means the pack's default alone.
+
+returns: { node: tally, summary: summary }
+
+nodes:
+  # Reads the key and lists the chosen cases. An id the key does not hold fails the run
+  # rather than being dropped.
+  - id: cases
+    display: { label: Lists the cases }
+    runtime: bun
+    script: |
+      import { readFileSync } from 'node:fs';
+      import { emit, input } from 'archon:script';
+      const set = input('set');
+      const dirs: Record<string, string> = { jelly: 'evals/review', archon: 'evals/review/archon' };
+      const dir = dirs[set];
+      if (!dir) throw new Error(`unknown set '${set}': use ${Object.keys(dirs).join(' or ')}`);
+      const key = JSON.parse(readFileSync(`${process.env.PACK_DIR}/${dir}/key.json`, 'utf8'));
+      const want = input('cases').trim();
+      const ids = want === 'scored' || want === 'all' ? null : want.split(/[\s,]+/).filter(Boolean);
+      const unknown = (ids ?? []).filter(id => !key.cases.some((c: { id: string }) => c.id === id));
+      if (unknown.length) throw new Error(`not in the ${set} key: ${unknown.join(', ')}`);
+      const cases = key.cases
+        .filter((c: { id: string; expect: string }) => ids ? ids.includes(c.id) : want === 'all' || c.expect !== 'undecided')
+        .map((c: { id: string; item: string; patch: string; expect: string; why: string; base?: string }) => ({
+          set, dir, repo: key.repo, id: c.id, item: c.item, patch: c.patch,
+          base: c.base ?? key.base, expect: c.expect, why: c.why,
+        }));
+      emit({ cases });
+    output_format:
+      type: object
+      properties:
+        cases: { type: array, items: { type: object } }
+      required: [cases]
+
+  # One child run per case, each in a worktree of its own: every case checks out its own
+  # commit, and the review must see that commit as the checkout in front of it.
+  - id: each
+    workflow: eval-review-case
+    depends_on: [cases]
+    isolation: worktree
+    with:
+      review_policy: $INPUTS.review_policy
+    fan_out:
+      items: $cases.output.cases
+      as: case
+      max_parallel: 2
+
+  # Tallies; judges nothing. The score in the set's own terms, and one line per case.
+  - id: tally
+    display: { label: Scores the set }
+    depends_on: [cases, each]
+    runtime: bun
+    with:
+      cases: $cases.output.cases
+      results: $each.output
+    script: |
+      import { writeFileSync } from 'node:fs';
+      import { emit, input } from 'archon:script';
+      type R = { id?: string; expect?: string; outcome?: string; result?: string; why?: string; archon_failed?: boolean; error?: string };
+      // The fan-out keeps item order, so a failed slot is named by the case at its position.
+      const cases: { id: string }[] = JSON.parse(input('cases'));
+      const results: R[] = JSON.parse(input('results')).map((r: R, i: number) => r.archon_failed === true ? { ...r, id: cases[i]?.id } : r);
+      const failed = results.filter(r => r.archon_failed === true);
+      const ran = results.filter(r => r.archon_failed !== true);
+      const of = (expect: string) => {
+        const keyed = ran.filter(r => r.expect === expect);
+        return `${keyed.filter(r => r.result === 'pass').length} of ${keyed.length}`;
+      };
+      const summary = `Returned ${of('return')} builds keyed return, naming the defect; approved ${of('approve')} keyed approve.`
+        + (failed.length ? ` ${failed.length} case run(s) failed and are not scored.` : '');
+      const lines = [
+        '| case | key | review | result |', '| --- | --- | --- | --- |',
+        ...ran.map(r => `| ${r.id} | ${r.expect} | ${r.outcome} | ${r.result}${r.why ? `: ${r.why}` : ''} |`),
+        ...failed.map(r => `| ${r.id} | | | run failed: ${String(r.error ?? '').split('\n')[0]} |`),
+      ];
+      const report = `${summary}\n\n${lines.join('\n')}\n`;
+      writeFileSync(`${process.env.ARTIFACTS_DIR}/eval-review.md`, report);
+      emit({ outcome: failed.length ? 'incomplete' : 'scored', summary, report });
+    output_format:
+      type: object
+      properties:
+        outcome: { type: string, enum: [scored, incomplete] }
+        summary: { type: string }
+        report: { type: string }
+      required: [outcome, summary, report]

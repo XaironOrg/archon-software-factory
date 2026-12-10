@@ -8,9 +8,6 @@ description: |
 inputs:
   item:
     description: The work item as text.
-  land_on:
-    default: ""
-    description: The branch this item's change lands on. Empty means the project's base branch.
   answers:
     default: "None."
     description: Decisions an operator already made on this item.
@@ -26,14 +23,13 @@ inputs:
   builder_reply:
     default: ""
     description: What the builder says it did about what was returned. Empty in the first round.
+  earlier_rounds:
+    history_of: stage-check
+    reset_on: plan
+    description: Every earlier run of this stage on the item since it was last planned, oldest first, with its result, its asks and their answers.
 
 # The options every ask of this stage offers. The id an operator chooses decides what starts
 # next: the pack's asks-settled bindings name them.
-  shadows:
-    default: "off"
-    description: The pack setting of the same name. `on` runs this workflow's shadow judgments; `off` skips them.
-
-
 returns:
   node: end
   outcome: outcome
@@ -46,7 +42,7 @@ returns:
       cost: One build run and one check round.
     - id: one-more-round
       label: one more round
-      does: The same builder fixes what the checks returned, and the checks look at it once more. If they return it again, you are asked again.
+      does: The same builder fixes what the checks returned, and the checks look at it once more. Only a real defect returns it then, and you are asked again; anything smaller is filed as follow-up work and the change goes on to land.
       cost: One build run and one check round.
     - id: replan
       label: plan again
@@ -62,7 +58,7 @@ returns:
       cost: The work on this change is given up; its branch stays.
     - id: reshape
       label: needs shaping
-      does: The change is closed without merging, its branch kept, and nothing more is built until the item is shaped again. Your answer is written on the change.
+      does: The change is closed without merging, its branch kept, and the item ends until it is shaped and ordered again. Your answer is written on the change, and a comment on the issue says why.
       cost: The item waits for shaping, and the next build starts a new change from what is decided then.
 
 display:
@@ -74,11 +70,12 @@ display:
     ask: { label: asked you, story: The checks asked you }
     replan: { label: plan again, story: The checks sent it back to planning }
     return: { label: returned, story: The checks sent it back }
+    narrowed: { label: one narrowed round, story: "The rounds were used up, and the checks sent it back once more for fixes they named, instead of asking you" }
   phases:
     - label: Prepare
       cards:
         - { title: Read the base, text: Reads the commit the change is checked against, icon: git-branch, kind: script, covers: [base] }
-        - { title: Sizes, text: Reads the change's size at each delivery run since it was last planned, icon: ruler, kind: script, covers: [sizes] }
+        - { title: Sizes, text: "Reads the change's own size against its merge base, at each delivery run since it was last planned and now", icon: ruler, kind: script, covers: [onto, sizes] }
     - label: Check
       cards:
         - { title: Code review, text: Reviews the change, icon: search-code, kind: check, covers: [review__review] }
@@ -89,8 +86,8 @@ display:
         - { title: Verdict, text: Approves the change or sends it back, icon: gavel, kind: check, covers: [verdict__verdict] }
     - label: Round ends
       cards:
-        - { title: Count the round, text: Records the round and the rounds allowed, icon: ruler, kind: script, covers: [limit] }
-        - { title: Rounds ran out, text: Asks you when the allowed rounds are used up, icon: circle-alert, kind: agent, covers: [exhausted] }
+        - { title: Rounds left, text: Reads whether the rounds allowed are used up, icon: ruler, kind: script, covers: [limit] }
+        - { title: Rounds ran out, text: "When the allowed rounds are used up, takes one narrowed round when it settles what is left, or asks you", icon: circle-alert, kind: agent, covers: [exhausted] }
         - { title: Hand on, text: "Hands the change on to CI, back to the builder or to Plan, or to you", icon: send, kind: script, covers: [end] }
         - { title: Report, text: Writes the factory's report on the pull request, icon: message-square, kind: agent, covers: [report__report] }
   marks:
@@ -101,20 +98,29 @@ display:
 nodes:
   # The commit this change sits on, read after the builder's last commit: a builder
   # may move its branch onto newer work, and the checks must compare against that.
+  # The branch the change lands on.
+  - id: onto
+    display: { label: Reads the landing branch }
+    bash: |
+      echo "$BASE_BRANCH"
+
   - id: base
     display: { label: Reads the base commit }
     bash: |
-      onto="${INPUTS_LAND_ON:-}"
-      [ -n "$onto" ] || onto=$BASE_BRANCH
-      git merge-base HEAD "origin/$onto" 2>/dev/null || git merge-base HEAD "$onto"
+      git merge-base HEAD "origin/$BASE_BRANCH" 2>/dev/null || git merge-base HEAD "$BASE_BRANCH"
 
-  # The change's size at the end of each delivery run since the item was last planned, as
-  # the engine recorded it, for the verdict and the exhausted ask.
+  # The change's own size against its merge base with the landing branch, at the end of
+  # each delivery run since the item was last planned and now, for the verdict and the
+  # exhausted ask.
   - id: sizes
     display: { label: Reads the change's sizes }
+    depends_on: [onto]
     runtime: bun
     mutates_checkout: false
     script: sizes
+    with:
+      onto: $onto.output
+      head: ""
 
   # Each check starts with a fresh context and is told what was returned last round and
   # what the builder says it did about it. Both arrive as this run's inputs, from the
@@ -150,39 +156,6 @@ nodes:
       base: $base.output
       product_policy: $INPUTS.product_policy
 
-  # Shadow, since 2026-12-01: the simplify check runs beside the others and is recorded
-  # (sf.simplify_would_return), but verdict does not read it and nothing is returned for
-  # it. The review's own paragraph on what a change could do without still returns.
-  # Compared later with what the review returned before it moves into the verdict.
-  - id: simplify
-    include: simplify
-    depends_on: [base]
-    when: "$INPUTS.shadows == 'on'"
-    with:
-      item: $INPUTS.item
-      answers: $INPUTS.answers
-      base: $base.output
-      review_policy: $INPUTS.review_policy
-      returned_before: $INPUTS.returned_before
-      builder_reply: $INPUTS.builder_reply
-
-  - id: simplify-record
-    display: { label: Records the simplify check }
-    depends_on: [simplify]
-    runtime: bun
-    mutates_checkout: false
-    with:
-      simplify: $simplify.output
-    script: |
-      import { emit, input } from 'archon:script';
-      let s: { outcome?: string; findings?: unknown[] } = {};
-      try { s = JSON.parse(input('simplify') || '{}'); } catch { s = {}; }
-      emit({
-        outcome: s.outcome ?? 'unread',
-        findings: (s.findings ?? []).length,
-        metrics: [{ name: 'sf.simplify_would_return', unit: 'rounds', subject: null, kind: 'count', value: s.outcome === 'return' ? 1 : 0 }],
-      });
-
   - id: verdict
     include: verdict
     depends_on: [review, tests, product, sizes]
@@ -191,6 +164,7 @@ nodes:
       answers: $INPUTS.answers
       plan: $INPUTS.plan
       sizes: $sizes.output
+      earlier_rounds: $INPUTS.earlier_rounds
       review_policy: $INPUTS.review_policy
       reports: |
         ## From the review (is the change right against the item)
@@ -205,27 +179,26 @@ nodes:
         ## From the builder (what it did about what was returned last round; empty in the first round)
         $INPUTS.builder_reply
 
-  # Which round this is, and whether the start this round's outcome needs is used up: a
-  # return goes to the builder twice on an item by itself, a replan to planning once.
+  # Whether the start this round's outcome needs is used up: a return goes to the builder
+  # twice on an item by itself, a replan to planning once.
   - id: limit
-    display: { label: Counts the round }
+    display: { label: Reads the rounds left }
     depends_on: [verdict]
     runtime: bun
     script: limit
     with:
-      stage: stage-check
       last: $verdict.output
-      ends_as: '{}'
     output_format:
       type: object
       properties:
-        round: { type: integer }
         state: { type: string, enum: [open, used_up] }
-      required: [round, state]
+      required: [state]
 
-  # The rounds this item is allowed are used up and the change is still returned. One more
-  # round is not automatic: an agent reads what is left and recommends what to do, with
-  # the prompt in commands/exhausted.md. The options are the stage's: the recommendation names one.
+  # The rounds this item is allowed are used up and the change is still returned. An agent
+  # reads what is left and recommends what to do, with the prompt in
+  # .shared/commands/exhausted.md. The options are the stage's: the recommendation names one.
+  # When it judges that one narrowed round settles what is left, the end node takes that
+  # round instead of asking, once since the item was last planned.
   - id: exhausted
     display: { label: Rounds ran out }
     depends_on: [limit, sizes]
@@ -234,44 +207,10 @@ nodes:
     model: ['@judge', medium]
     mutates_checkout: false
     retry: { max_attempts: 2, on_error: schema_unmet }
-    output_format:
-      type: object
-      additionalProperties: false
-      properties:
-        # One object, not a list: a list let the judgment return no ask at all, and the
-        # operator then got a question with no recommendation.
-        ask:
-          type: object
-          description: 'The one decision: what should happen to this change now.'
-          additionalProperties: false
-          properties:
-            question: { type: string }
-            context: { type: string }
-            recommendation:
-              type: object
-              additionalProperties: false
-              properties:
-                option:
-                  type: string
-                  enum: [one-more-round, take-as-is, replan, drop, reshape, none]
-                  description: 'What you would do, by the id of one of the options this stage declares, which the ask offers. none when you have no basis to choose: the ask then carries no recommendation, and your why says what stops you. When you would split the change, recommend replan and say so.'
-                why: { type: string, description: 'Why that one. If you are not sure, say what would change your mind. With none: why you cannot choose, and what you would need to know to choose. The operator reads it in place of a recommendation.' }
-              required: [option, why]
-          required: [question, context, recommendation]
-        same_kind: { type: string, description: 'Whether what is left is the same kind of finding the earlier round returned, and how you know. Say so plainly when you cannot tell.' }
-        # Shadow, since 2026-11-30: whether one narrowed round would have settled what is
-        # left without asking. Recorded by the end node; nothing acts on it and the ask does
-        # not show it. The criteria are in .shared/last-round.md.
-        last_round:
-          type: object
-          additionalProperties: false
-          properties:
-            would: { type: string, enum: [narrowed-round, ask] }
-            narrowed_to: { type: string, description: 'With narrowed-round: every finding left, the fix for each, and that nothing else is touched. Empty with ask.' }
-            lines: { type: integer, description: 'Lines you expect the narrowed fix to add and remove, together. 0 with ask.' }
-            why: { type: string }
-          required: [would, narrowed_to, lines, why]
-      required: [ask, same_kind, last_round]
+    with:
+      last: $verdict.output
+      sizes: $sizes.output
+    output_format: exhausted
 
   - id: end
     display: { label: Hands the change on }
@@ -287,6 +226,7 @@ nodes:
       last: $verdict.output
       change: $INPUTS.change
       limit: $limit.output
+      earlier_rounds: $INPUTS.earlier_rounds
       exhausted: { from: $exhausted.output, if_skipped: "" }
       next: ""      # build stage only
       checked: ""   # host stage only
@@ -310,13 +250,13 @@ nodes:
     output_format:
       type: object
       properties:
-        outcome: { type: string, enum: [approve, return, replan, ask] }
+        outcome: { type: string, enum: [approve, return, narrowed, replan, ask] }
         change: { type: string }
         summary: { type: string }
         for_next: { type: string }
         noticed: { type: array, description: 'What the checks noticed that this change did not cause.' }
         round: { type: integer, description: 'Which run of this stage on the item this is, counted since the item was last planned.' }
-        last_round: { type: object, description: 'Shadow: what the exhausted judgment says one narrowed round would have done. Only when the rounds are used up.' }
+        last_round: { type: object, description: 'What the exhausted judgment says one narrowed round would do. Only when the rounds are used up; with `narrowed` the stage took that round.' }
         returned: { type: string, description: 'What goes back to the builder: the verdict''s findings, and the ask when the run ends with one.' }
       required: [outcome, change, summary, for_next, noticed, round, returned]
 

@@ -10,7 +10,7 @@ Where the change is proposed:
 
 $INPUTS.change
 
-The branch it lands on: `$INPUTS.land_on`. When that is empty, it is the project's base branch.
+The branch it lands on: `$INPUTS.land_on`. When that is empty, it is `$BASE_BRANCH`.
 
 What delivery ended with:
 
@@ -20,16 +20,52 @@ Decisions an operator already made on this item, oldest first; where two disagre
 
 $INPUTS.answers
 
-You are given only the last result. Read the item's history before you decide: `archon workflow runs --item-of $WORKFLOW_ID` lists this item's runs, and `archon workflow get <run id> --json --verbose` holds what each returned, the asks it left and what an operator answered. Look for what was already decided and what came back before: a ruling an operator made holds here too, and a question already answered is not asked again.
+What this gate said on the item before, oldest first, with the asks it left and what an operator answered (`[]` when this is the first time):
 
-The project's land policy says which changes may land without an ask. Read it at `$INPUTS.land_policy`, when one is named there. A project that names none has not allowed anything to land by itself: then `policy` is `none` and the answer is an ask. When it names one, go through every line of it, and list in `failed` each line that does not hold for this change or that you cannot establish, by the name the policy gives that line, with one sentence on why. The change may land without an ask only when every line holds and `failed` is empty; the factory derives that from your list, so write no separate verdict.
+$INPUTS.earlier_gates
 
-Find the facts yourself, on the host and in the change, and do not take them from what you were told above. Use `archon forge` to read the host; run `archon forge --help` once. Read the state of the project's checks at the head commit, whether the change still merges with the branch it targets, how large it is, and which files it touches. A change proposed against another branch than the one it lands on is an ask. A wrong landing breaks the branch everyone builds on, so where you cannot establish a fact, or cannot tell whether a line of the policy holds, it is an ask.
+Read it before you decide. Look for what was already decided and what came back before: a ruling an operator made holds here too, and a question already answered is not asked again.
+
+The operator's last answer on landing this change, and whether it covers the commits on the head, worked out from the item's records and git before you started:
+
+$ruling.output.text
+
+This is a fact about the commits, not a judgment: use it as it is. When it covers them, the operator already said `land` to this change, and the factory carries that out instead of asking again, if it still holds as you read the host now. Fill `ruling`: `holds` is true only when all of these hold, and false when any fails or you cannot tell:
+
+- the ruling step above says it covers the commits;
+- the project's checks are green at the head you read;
+- every line in your `failed` list also failed in the gate run the operator answered, or in the last gate run before it when the answer was to the land stage (`earlier_gates` has their results), or fails now only because of the commits the ruling covers, such as the checks line for a merge of the landing branch no check of ours read;
+- no review and no review comment on the change came in after the ruling's time;
+- the answer's own words set no condition the change does not meet now, such as "after X merges" when X is still open. A step the answer ordered is met once it was done: "catch up first" is met by a merge of the landing branch since the ruling, even when the branch moved again after it, because the land stage merges onto the branch as it is and brings the change up to date when it no longer merges.
+
+Write in `why` what you read. The ruling step decides which ruling counts and which commits it covers; you judge only the host and the answer's words. Leave your ask as below either way: it is what the operator reads when the ruling does not hold.
+
+The project's land policy says which changes may land without an ask. It is below, as the landing branch has it now (empty when the project names none). Read it here, not from your checkout: your checkout is the change's branch, which may edit the policy, and a change is never judged by its own edit of it. A project that names none has not allowed anything to land by itself: then `policy` is `none` and the answer is an ask. When it names one, go through every line of it, and list in `failed` each line that does not hold for this change or that you cannot establish, by the name the policy gives that line, with one sentence on why. The change may land without an ask only when every line holds and `failed` is empty; the factory derives that from your list, so write no separate verdict.
+
+$policy.output
+
+Which commits on the change our checks read, worked out from the item's runs and git before you started:
+
+$unchecked.output.text
+
+This is a fact, not a judgment: use it as it is. State it in the context of every ask you leave: the commit the last approving check read, the head, and each commit since with its kind, so the operator knows whether code no check read would land. Where the land policy has a line about our checks or the commit they approved, judge that line from it: the head counts as the approved commit when it is that commit, or when the step above says the change's own lines are the same as at that commit, so the commits since only brought the landing branch in. Any own line that differs means code no check read, and the line fails. If the head you read on the host is not the head named here, the commits between them were not read by our checks either.
+
+Find the other facts yourself, on the host and in the change, and do not take them from what you were told above. Use `archon forge` to read the host; run `archon forge --help` once. Read the state of the project's checks at the head commit, whether the change still merges with the branch it targets, and which files it touches. A change proposed against another branch than the one it lands on is an ask. A wrong landing breaks the branch everyone builds on, so where you cannot establish a fact, or cannot tell whether a line of the policy holds, it is an ask.
+
+How large the change is was measured before you started: its own diff against its merge base with the landing branch, at the head (`now`), and at the end of each delivery run since it was last planned (`runs`). A merge of the landing branch into the change adds nothing to it. State these numbers and judge any size line of the policy by them; do not measure the change yourself, and do not count what the landing branch brought in:
+
+$sizes.output
+
+Being behind the branch the change targets, or conflicting with it, is not the change's fault and is not judged here: the land stage brings the change up to date and checks the merged tree before it merges, and a change that needs its builder for that goes back without costing a round. Where the policy has a line that the change merges with its target, it holds when the only reason it does not is that the landing branch moved; say in `merges` that it is behind or conflicts.
 
 Other changes may be waiting to land on the same branch. Where the host lists them, look at the open changes proposed against it that are not drafts and touch files this one touches. When landing this one would stop another from merging, or another landing first would stop this one, say which in your `why`, and in the ask's context when you ask, with the order you would land them in. The larger or older change goes first: bringing a small change up to date costs less than a second round on a large one. One order for the same changes, not one per gate: when another of them already waits to land with an order proposed (`archon workflow attention --json` lists the open asks with their context), use that order and say so. Propose a different one only for a reason it missed, and name that reason, so the operator sees one order or a disagreement with its cause, never two orders side by side.
 
-When the item's history has a catch-up since the change was last checked, one that found the change itself differs from what was approved, the merge with the landing branch wrote code that no review read. Its result names the commits before and after and the files that differ (`compared`). Compare what the change itself adds and removes in those files, against the landing branch, before and after, and fill `resolution`: whether the difference is new logic (not only tests, docs, lockfiles, formatting or code taken over unchanged from the landing branch), and which files. This is recorded and nothing acts on it yet: keep it out of the ask, and out of what you decide.
+The catch-ups since the change was last checked, oldest first (`[]` when there was none):
+
+$INPUTS.catchups
+
+When one of them found that the change itself differs from what was approved, the merge with the landing branch wrote code that no review read. Its result names the commits before and after and the files that differ (`compared`). Compare what the change itself adds and removes in those files, against the landing branch, before and after, and fill `resolution`: whether the difference is new logic (not only tests, docs, lockfiles, formatting or code taken over unchanged from the landing branch), and which files. This is recorded and nothing acts on it yet: keep it out of the ask, and out of what you decide.
 
 Change nothing: not the checkout, not the host.
 
-Always leave one ask, also when the policy lets the change land: it is what an operator reads while the gate is a shadow. Write the question and the context the way `$PACK_DIR/.shared/ask.md` says, with the facts you read. The options are fixed, so you write none: `land` (the land stage merges it), `send-back` (its builder continues with what the operator says), `drop` (the change is closed without merging) and `reshape` (the change is closed, its branch kept, until the item is shaped again). Recommend one and say why; when the policy lets the change land, that is `land`. When you have no basis to choose, recommend `none`: the operator then sees that the ask has no recommendation, which is better than a guess. Say why you cannot choose and what you would need to know to choose: the operator reads that in place of a recommendation.
+Always leave one ask, also when the policy lets the change land: it is what an operator reads while the gate is a shadow. Write the question and the context the way `$PACK_DIR/.shared/ask.md` says, with the facts you read. When the policy lets the change land, recommend `land`.

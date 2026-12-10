@@ -10,24 +10,42 @@ Where the change is proposed (empty when the project has no host):
 
 $INPUTS.change
 
-The landing branch: `$INPUTS.land_on`. When that is empty, it is the project's base branch. (A start by hand may give it under its older name: `$INPUTS.landing_branch`.)
+The landing branch: `$INPUTS.land_on`. When that is empty, it is `$BASE_BRANCH`. (A start by hand may give it under its older name: `$INPUTS.landing_branch`.)
 
 Decisions an operator already made on this item, oldest first; where two disagree, the later one holds:
 
 $INPUTS.answers
 
-The land policy says how this project lands a change. Read the pack's default at `$PACK_DIR/policy/land.md`. Then read the project's own at `$INPUTS.land_policy`, when one is named there. Where they differ, the project's wins.
+The land policy says how this project lands a change. Read the pack's default at `$PACK_DIR/policy/land.md`. The project's own, as the landing branch has it now, is below (empty when the project names none). Where they differ, the project's wins. Read it here, not from your checkout: your checkout is the change's branch, which can predate a change to the policy.
+
+$policy.output
+
+## The combined tree
+
+Before you started, a script built the tree the landing branch would have after this change: the landing branch as it is now (`base`), with the change at `head` merged in and the merge committed as `commit`, in a throwaway worktree it has since removed. It ran the command the land policy names for that tree. What it found:
+
+$combined.output
+
+- **passed**: the combined tree is sound. Land exactly what was checked: `head` onto `base`.
+- **failed**: nothing lands. On a host, the change's own checks can be green while this fails, because the landing branch moved under it: end `behind`, with the command and its failing lines in `returned`, so the builder brings the change up to date and fixes what they show. With no host, see below.
+- **conflict**: nothing lands. End `behind`, with the conflicting files in `returned`.
+- **skipped**: on a host, no command was named for the combined tree, and the host reports checks at the change's head. Land as below on the host's checks alone.
+- **unchecked**: nothing would have checked this change: no command for the combined tree, none declared, and on a host no checks at its head. Nothing lands. Stop, and say the project needs a CI on its host, a `validate_command`, or a combined-tree command in its land policy.
+
+Do not run the check yourself, and do not build the tree again.
 
 ## When the change is proposed on a host
 
-Landing is merging the proposed change into the branch it targets. Use `archon forge` to read the host and to merge; run `archon forge --help` once. Read the facts yourself, now: they may have changed since the change was called ready.
+Landing is merging the proposed change into the branch it targets. You decide whether it merges; you do not merge it yourself. Use `archon forge` to read the host; run `archon forge --help` once. Read the facts yourself, now: they may have changed since the change was called ready.
 
 What must hold:
 
 - The branch the change targets is the landing branch. When it is proposed against another branch, stop and name both. Do not retarget it and do not merge it.
 - It still merges with that branch, and the host's checks at its head commit are green. When the only thing wrong is that it no longer merges with the landing branch, or the host wants it up to date with that branch, it is behind. When a check is red, return it and say what a builder needs to fix. When checks have not finished, stop and say which.
-- Merge it pinned to the head commit you read the checks at, so a change that moved since is refused, not merged.
-- Change nothing else on the host, and nothing in the checkout.
+- The head you read the checks at is the combined tree's `head`. When the change moved since, it is behind.
+- Change nothing on the host, and nothing in the checkout.
+
+When all of that holds, end `merge`, with `method` as the land policy says (`squash` unless it says otherwise). A script then re-reads the landing branch and merges the change pinned to `head`, only onto the base the combined tree was checked on; when the branch moved, nothing is merged and the change comes back here through catch-up.
 
 ## When the project has no host
 
@@ -35,27 +53,24 @@ You are in the change's checkout, on its branch; leave that branch as it is. The
 
 $INPUTS.build
 
-Make the tree the landing branch would have after this change, in a worktree of your own under `$NODE_SCRATCH_DIR`, and run the project's check on that tree, not on the change alone. The check, as the maintainers declared it:
-
-$INPUTS.validate_command
-
-When a check is declared, run exactly that command; when none is, use the one the maintainers use and say which.
+The combined tree above was built from the local landing branch and this checkout's head, and checked with the project's check. When it failed, end `returned` with its failing lines: with no host, it is the only check the change gets here.
 
 What must hold:
 
-- The landing branch moves only to a tree you checked and that passed.
-- It moves only from the commit you started from. If it moved while you worked, start again from where it is now.
+- The landing branch moves only to the checked `commit`, and only when the combined tree passed.
+- It moves only from `base`: `git update-ref refs/heads/<landing branch> <commit> <base>` refuses when it moved since. When it moved, end `behind`.
 - Never move a branch that is checked out in another working tree. If the landing branch is, stop and say so.
 - Push nothing.
 
 ## How it ends
 
-Read `$PACK_DIR/.shared/ask.md` before you end: it says when a decision is yours to make and when it is an ask, and what we expect in one. The options of an ask here are fixed, so you write none: `land` (this stage tries again), `send-back` (the builder continues with what the operator says), `drop` (the change is closed without merging) and `reshape` (the change is closed, its branch kept, until the item is shaped again). Recommend one. When you have no basis to choose, recommend `none`: the operator then sees that the ask has no recommendation, which is better than a guess. Say why you cannot choose and what you would need to know to choose: the operator reads that in place of a recommendation.
+Read `$PACK_DIR/.shared/ask.md` before you end: it says when a decision is yours to make and when it is an ask, and what we expect in one.
 
-End in one of five outcomes:
+End in one of six outcomes:
 
-- **landed**: the change is merged into the landing branch, or with no host the landing branch now points at the checked tree.
-- **behind**: nothing is wrong with the change except that the landing branch moved: it no longer merges, or the host wants it up to date. Say in `returned` which files conflict, when you can see them. Its builder brings it up to date and it comes straight back here when nothing but that changed.
+- **merge**: on a host, everything above holds and the change should merge now.
+- **landed**: with no host, the landing branch now points at the checked tree.
+- **behind**: nothing is wrong with the change except that the landing branch moved: it no longer merges, the host wants it up to date, or on a host the combined tree failed. Say in `returned` which files conflict, when you can see them. Its builder brings it up to date and it comes straight back here when nothing but that changed.
 - **returned**: the change does not land as it is, because a check fails, or something besides the landing branch moving is wrong. Say what a builder needs to know to fix it. It goes back to its builder and comes here again.
 - **stop**: something outside the change prevents landing. Say what, and what you recommend. An operator is told.
 - **ask**: finishing needs a decision that is not yours. Leave it as an ask and end here.

@@ -20,4 +20,4 @@ Add a case when a real run got something wrong, or right in a way worth keeping,
 
 ## First results (2026-11-15)
 
-13 of these builds, each reviewer seeing only the item and the commit: Opus and Sonnet approved all 13, including all eight marked `return`. Sol, Terra and Haiku returned the seven flawed builds of issue 56 and named the defect. A default review policy made no measurable difference.
+13 of these builds, each reviewer seeing only the item and the commit: Opus and Sonnet approved all 13, including all eight marked `return`. Sol, Terra and Haiku returned the seven flawed builds of issue 56 and, with one exception, named the defect. A default review policy made no measurable difference. Each run's details are in `results/`; `eval-review` reruns the set (see `../README.md`).

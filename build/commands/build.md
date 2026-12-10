@@ -34,7 +34,7 @@ You are in your own checkout of the project, on your own branch. Commit your wor
 
 Your turn's end is the end of this stage: nothing wakes you later. Work that you hand to a helper is yours to wait for and to read before you end, and you give your result once, after everything you started has finished. Do not schedule anything for later.
 
-Where this change lands: `$INPUTS.land_on` (empty means the project's base branch). When a branch is named, the change is built on that branch and proposed against it: before you write anything, put your own branch on its tip, and say in your result that you did.
+Where this change lands: `$BASE_BRANCH`. Your checkout was cut from it, so build on it and propose the change against it.
 
 Docs that your change makes untrue are part of the change. Bring them in line in the same work.
 
@@ -48,4 +48,4 @@ End in one of three outcomes:
 
 - **built**: the change is made and committed. If you are leaving a decision for a maintainer in your notes or in the description, this is not your outcome: that decision is an ask.
 - **ask**: finishing needs a decision that is not yours. Leave it as an ask and end here; nothing that follows your work starts until it is answered, and then this work runs again.
-- **stop**: the plan cannot be built as written, or building it showed the plan was wrong. Say what, and what you recommend.
+- **replan**: the plan cannot be built as written, or building it showed the plan was wrong. Say what, and what you recommend.

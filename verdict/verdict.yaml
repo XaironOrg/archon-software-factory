@@ -20,7 +20,10 @@ inputs:
     description: What plan concluded, as its result. Its `reaches` says who the outcome is for, and its `not_doing` what the change leaves alone.
   sizes:
     default: "Not measured: this change was checked on no item."
-    description: The change's size at the end of each delivery run on the item since it was last planned, as the engine recorded it.
+    description: The change's own size against its merge base with the landing branch, at the end of each delivery run on the item since it was last planned and now, from the `sizes` script.
+  earlier_rounds:
+    default: "None. This is the first time this change is checked."
+    description: What earlier rounds of these checks on this change returned. A list of the check stage's runs, or for a change someone else proposed, the factory's report from those rounds.
   review_policy:
     default: ""
     description: The pack setting of the same name, declared here so a workflow that includes this stage can pass it through.
@@ -32,6 +35,7 @@ nodes:
     display: { label: Verdict }
     command: verdict
     mutates_checkout: false
+    asks: true
     output_format:
       type: object
       additionalProperties: false
@@ -53,8 +57,9 @@ nodes:
               line: { type: integer, description: 'The line in that file, on the changed side. 0 when the report names none.' }
               evidence: { type: string }
               cost_to_leave: { type: string }
+              met_in: { type: string, description: 'For a regression, as the review policy describes them and as the report names it: where its case occurs, both places of a seam, or the severe harm. `not said` when the report does not say: it stays a finding. When the report looked and found none of these, it is a note. Empty when it is not a regression.' }
               reported_by: { type: array, items: { type: string }, description: 'Every check that reported it.' }
-            required: [kind, against, what, where, path, line, evidence, cost_to_leave, reported_by]
+            required: [kind, against, what, where, path, line, evidence, cost_to_leave, met_in, reported_by]
         notes:
           type: array
           description: 'Real and on the record, and not a reason to return the change. Trial from 2026-11-17.'
@@ -77,7 +82,7 @@ nodes:
           description: 'Where two reports contradict each other. Empty when none do.'
         noticed:
           type: array
-          description: 'What is beside the item, each once: there before this change, a case the item does not name and the change did not make worse, or something the plan leaves alone.'
+          description: 'What is beside the item, each once: there before this change, a case the item does not name and the change did not make worse, or something the plan leaves alone. Also, in the round after an operator granted one more round, what is left of this change that does not return it. Filed as follow-up work once the change lands.'
           items:
             type: object
             additionalProperties: false
@@ -86,34 +91,6 @@ nodes:
               where: { type: string }
               reported_by: { type: array, items: { type: string } }
             required: [what, where, reported_by]
-        asks:
-          type: array
-          description: 'Every ask the reports left, unchanged.'
-          items:
-            type: object
-            additionalProperties: false
-            properties:
-              question: { type: string }
-              context: { type: string }
-              options:
-                type: array
-                items:
-                  type: object
-                  additionalProperties: false
-                  properties:
-                    id: { type: string, description: 'kebab-case, one token, such as keep-the-flag. The answer names it.' }
-                    does: { type: string }
-                    cost: { type: string }
-                  required: [id, does, cost]
-              recommendation:
-                type: object
-                additionalProperties: false
-                properties:
-                  option: { type: string, description: 'The id of the option you would take. It is one of the options above.' }
-                  why: { type: string, description: 'Why that one. If you are not sure, say what would change your mind.' }
-                required: [option, why]
-              from: { type: string, description: 'The check that left it.' }
-            required: [question, context, options, recommendation, from]
         growth: { type: string, description: 'How the change''s size moved across its rounds, from the sizes you were given, and after which return it grew.' }
         for_next: { type: string, description: 'Anything the maintainer deciding on this change needs from you that has no field here. Write it to them.' }
-      required: [outcome, summary, findings, notes, disagreements, noticed, asks, growth, for_next]
+      required: [outcome, summary, findings, notes, disagreements, noticed, growth, for_next]

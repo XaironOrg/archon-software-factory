@@ -5,7 +5,8 @@ description: |
   parts that must land apart). Each member with a brief becomes a work item of its own,
   part of this one, and is ordered like a member of any work order: one that depends on
   another member waits until that one has landed. A member that waits on a ruling or a
-  signal is kept in the result with what it waits on. Triage starts
+  signal is kept in the result with what it waits on; one that waits on another item of
+  the factory makes this item wait on it. Triage starts
   it on an item it judged `split`; an operator can start it on an epic or a PRD directly.
   Reads the project and changes nothing in it. With the setting `member_issues` on (not
   set: on when the project has a tracker), it files each member it starts as an issue
@@ -22,9 +23,6 @@ inputs:
   answers:
     default: "None."
     description: Decisions an operator already made on this item.
-  land_on:
-    default: ""
-    description: The branch the whole lands on. Empty means the project's base branch.
   earlier:
     result_of: split
     description: What the last split of this item returned, so members already started are not started again.
@@ -33,7 +31,10 @@ inputs:
     description: What the item's last order returned. Its `issue` is the issue the item was ordered from, which each member's issue links to.
 
 # The engine defines the `asks` property of the result, so the `members` node's output format leaves it out.
-# A split that ends `waiting` with no ask shows the item as stopped in attention, with `why`.
+# A split that ends `waiting` records a `depends_on` to each item a member waits on, which
+# the engine counts as a wait: the item shows as waiting while that item is on its way, and
+# when it ends the link stage starts on this item and hands it back here (`split-after-link`).
+# One that waits only on a signal, with no ask, shows the item as stopped, with `why`.
 # `split` ends this item: the work goes on as its members, each its own item. A split that
 # starts members and leaves asks ends `split_ask`, which does not end the item: the engine
 # keeps an ended item's open asks out of attention, so the rulings its later members wait
@@ -64,6 +65,7 @@ nodes:
     display: { label: Decides how to split it }
     command: cut
     mutates_checkout: false
+    asks: true
     output_format:
       type: object
       additionalProperties: false
@@ -84,8 +86,9 @@ nodes:
               start: { type: string, enum: [now, later], description: 'now: it becomes a work item now. With depends_on it is held until those members have landed, and starts by itself then. later: it waits on a ruling or a signal, and becomes a work item when the split runs again.' }
               brief: { type: string, description: 'For a member that starts now, held or not: the member as a work item that stands alone. Empty for one that starts later.' }
               depends_on: { type: array, items: { type: string }, description: 'Ids of members that must land before this one can be built. Empty when none.' }
-              waits_on: { type: string, description: 'For a member that starts later: the ruling or the signal it waits on. Empty for one that starts now.' }
-            required: [id, title, proves, apart, start, brief, depends_on, waits_on]
+              waits_on: { type: string, description: 'For a member that starts later: the ruling, the signal or the other item it waits on. Empty for one that starts now.' }
+              waits_on_items: { type: array, items: { type: string }, description: 'For a member that starts later: the keys of the other items of the factory it waits on to land, each one that is on its way. Empty when none, and for one that starts now.' }
+            required: [id, title, proves, apart, start, brief, depends_on, waits_on, waits_on_items]
         landing:
           type: object
           additionalProperties: false
@@ -95,36 +98,9 @@ nodes:
             exists: { type: boolean, description: 'With together: true when the project''s remote has the branch now. False otherwise.' }
             why: { type: string }
           required: [together, branch, exists, why]
-        asks:
-          type: array
-          description: 'Decisions an operator owes before a member can start, or before the item can be cut at all. Empty when there are none.'
-          items:
-            type: object
-            additionalProperties: false
-            properties:
-              question: { type: string }
-              context: { type: string }
-              options:
-                type: array
-                items:
-                  type: object
-                  additionalProperties: false
-                  properties:
-                    id: { type: string, description: 'kebab-case, one token, such as keep-the-flag. The answer names it.' }
-                    does: { type: string }
-                    cost: { type: string }
-                  required: [id, does, cost]
-              recommendation:
-                type: object
-                additionalProperties: false
-                properties:
-                  option: { type: string, description: 'The id of the option you would take. It is one of the options above.' }
-                  why: { type: string, description: 'Why that one. If you are not sure, say what would change your mind.' }
-                required: [option, why]
-            required: [question, context, options, recommendation]
         sure: { type: string, enum: [high, medium, low] }
         for_next: { type: string, description: 'Anything the operator who reads this split needs from you that has no field here.' }
-      required: [kind, why, members, landing, asks, sure, for_next]
+      required: [kind, why, members, landing, sure, for_next]
 
   # The one thing code does here: it owns the outcome and the members' keys, which the
   # pack's bindings route on, and it records each member that starts now as part of this
@@ -149,7 +125,6 @@ nodes:
     mutates_checkout: false
     with:
       cut: $cut.output
-      land_on: $INPUTS.land_on
       earlier: $INPUTS.earlier
       ordered: $INPUTS.ordered
     script: |
@@ -169,7 +144,7 @@ nodes:
       };
       const whole = cut.kind === 'whole';
       const together = !whole && Boolean(cut.landing?.together) && String(cut.landing?.branch ?? '').trim() !== '';
-      const landOn = together ? String(cut.landing.branch).trim() : input('land_on').trim();
+      const landOn = together ? String(cut.landing.branch).trim() : process.env.BASE_BRANCH ?? '';
       // Members that land together run on the shared branch, which a run refuses to start on
       // when the remote does not have it. So no member starts until it exists, and the split
       // asks for it. Once it exists it is recorded as this item's landing: each member, part
@@ -187,12 +162,21 @@ nodes:
           depends_on: dependsOn,
           waits_on: now ? (dependsOn.length ? `${dependsOn.join(', ')} to land` : '')
             : missing && m.start === 'now' ? `the branch ${landOn} to exist` : String(m.waits_on || 'a later split'),
+          waits_on_items: now ? [] : (m.waits_on_items ?? []).map((key: unknown) => String(key).trim()).filter(Boolean),
         };
       });
       const start = members.filter((m: any) => m.start === 'now');
       if (together && !missing) recordLanding(landOn);
       // Each member that starts now is recorded as part of this run's own item.
       for (const m of start) linkItem({ kind: 'part_of', from: m.key });
+      // A split that starts nothing waits. Each other item a member waits on is recorded as
+      // a `depends_on` from this item, as the link stage records its waits: the engine then
+      // shows the item as waiting, and the link stage's bindings start it again when that
+      // item ends. Only a split that starts nothing records them: the link stage hands an
+      // item back here only when its last split ended `waiting`.
+      if (!whole && !start.length) {
+        for (const key of new Set(members.flatMap((m: any) => m.waits_on_items))) linkItem({ kind: 'depends_on', to: key });
+      }
 
       // Members as issues. `issue` is the member's issue address, empty for a member
       // ordered as text; `said` is each filing that did not happen and why.
@@ -237,7 +221,7 @@ nodes:
         try { notice(line, { stage: 'split', item: parent }); } catch { /* the result says it too */ }
       }
 
-      const asks = (cut.asks ?? []).map((ask: any) => ({ ...ask, artifacts: [] }));
+      const asks = [...(cut.asks ?? [])];
       if (missing && asks.length === 0) asks.push({
         question: `The members land together on \`${landOn}\`, which the project's remote does not have. Create it, or let each member land where the item lands?`,
         context: `${cut.landing?.why ?? ''} No member starts until the branch exists: a run on a branch the remote does not have is refused.`.trim(),

@@ -24,7 +24,7 @@ inputs:
     description: The work as text. With a source, it is added below what the source says, as the operator's own words.
   land_on:
     default: ""
-    description: The branch this item's change lands on. Empty means the project's base branch.
+    description: The branch this item's change lands on. Empty means the project's base branch. The order records it on the item, and the engine starts every later run on the item from it.
   part_of:
     default: ""
     description: The key of the larger item this one is a member of, when it is one. Empty when it stands alone.
@@ -86,11 +86,13 @@ nodes:
       earlier: $INPUTS.earlier
       ordered_by: $INPUTS.ordered_by
     script: |
-      import { emit, forge, input, item, linkItem, recordLanding, repository } from 'archon:script';
+      import { emit, forge, input, item, linkItem, recordLanding, repository, runId } from 'archon:script';
       const parse = (name: string) => { try { return JSON.parse(input(name) || 'null'); } catch { return null; } };
       const keys = (value: unknown) => (Array.isArray(value) ? value : String(value ?? '').split(',')).map(key => String(key).trim()).filter(Boolean);
       const read = item();
       const own = read?.item.key ?? '';
+      // This pack's runs on the item, by `pack`: another pack's runs can share a name.
+      const pack = read?.runs.find(run => run.id === runId())?.pack?.key;
       const earlier = parse('earlier');
       // Started by a work order or a split, on each member it names: the order is the
       // member with this item's key.
@@ -114,7 +116,7 @@ nodes:
         ? started.filter((m: any) => m.key !== own).map((m: any) => ({ key: String(m.key), title: title(m) }))
         : earlier?.members ?? [];
       const end = (outcome: string, more: Record<string, unknown>) => emit({
-        outcome, item: '', land_on: order?.land_on ?? '', part_of: order?.part_of ?? '', depends_on: order?.depends_on ?? [],
+        outcome, item: '', part_of: order?.part_of ?? '', depends_on: order?.depends_on ?? [],
         why: '', order, members, start: [], issue: null, ...more,
       });
       const listed = parse('items');
@@ -123,7 +125,7 @@ nodes:
         // recorded as part of it: a fact the order states, which needs no judgment.
         // Recording the link writes the member's item. The `order-after-work-order` binding
         // starts this stage on each member, and a member that records no landing branch
-        // takes the work order's.
+        // takes the work order's from the engine.
         const start = listed.map((m: any) => ({
           key: String(m?.key ?? '').trim(), title: title(m ?? {}),
           source: String(m?.source ?? '').trim(), text: String(m?.text ?? '').trim(), depends_on: keys(m?.depends_on),
@@ -134,17 +136,19 @@ nodes:
           if (given.land_on) recordLanding(given.land_on);
           if (given.part_of) linkItem({ kind: 'part_of', to: given.part_of });
           for (const m of start) linkItem({ kind: 'part_of', from: m.key });
-          end('work_order', { item: given.text, order: given, land_on: given.land_on, part_of: given.part_of, depends_on: [], start });
+          end('work_order', { item: given.text, order: given, part_of: given.part_of, depends_on: [], start });
         }
       } else if (!order) {
         end('refused', { why: 'The order names no work: give a source, text, or both.' });
-      } else if (mine && (read?.runs ?? []).some(run => run.workflow.slice(run.workflow.lastIndexOf(':') + 1) === 'order' && run.outcome === 'ready')) {
+      } else if (mine && (read?.runs ?? []).some(run => run.pack?.key === pack && run.pack?.workflow === 'order' && run.outcome === 'ready')) {
         // The item keeps the order it was given: the link stage reads the last order's result.
         emit({ ...earlier, outcome: 'refused', why: 'This member was ordered before.' });
       } else {
-        // What the order says the item is part of is a fact too. A work order or a split
-        // already recorded it for its members.
+        // What the order says the item is part of, and where it lands, are facts too. A work
+        // order or a split already recorded them for its members. The engine cuts every later
+        // run on the item from the recorded branch and sets `$BASE_BRANCH` to it.
         if (order === given && !mine && order.part_of) linkItem({ kind: 'part_of', to: order.part_of });
+        if (order === given && !mine && order.land_on) recordLanding(order.land_on);
         let text = order.text;
         let why = '';
         // The issue this item was ordered from, for what the order shows on it. A pull
@@ -183,7 +187,6 @@ nodes:
       properties:
         outcome: { type: string, enum: [ready, work_order, refused] }
         item: { type: string, description: 'The work item as text.' }
-        land_on: { type: string, description: 'The branch the change lands on. Empty means the base branch.' }
         part_of: { type: string, description: 'The larger item this one is a member of. Empty when none.' }
         depends_on: { type: array, items: { type: string }, description: 'Keys of the items the order says must land before this one. The link stage reads them.' }
         why: { type: string, description: 'Why the order was refused. Empty when it was not.' }
@@ -191,7 +194,7 @@ nodes:
         members: { type: array, description: 'The other members of the work order or split this item is part of: key and title. Empty when it is part of none.' }
         start: { type: array, description: 'For a work order: its members, each with key, title, source, text and depends_on.' }
         issue: { description: 'The issue this item was ordered from, as its repo and number. Null when it was ordered from none. The stages that end the item read it to clear what the order showed there.' }
-      required: [outcome, item, land_on, part_of, depends_on, why, order, members, start, issue]
+      required: [outcome, item, part_of, depends_on, why, order, members, start, issue]
   # What the issue shows while the item is in work. It gates nothing and fails nothing.
   - id: mark
     display: { label: Marks the issue as in work }

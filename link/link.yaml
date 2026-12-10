@@ -4,7 +4,9 @@ description: |
   the project's other work. It runs after triage, and again on a waiting item when
   something it depends on ends, and when an ask it left is answered. The agent checks
   the state of what the item would wait on, records the links itself, and ends `place`
-  (plan starts), `waiting` (it names what the item waits on), `fold` or `dropped`.
+  (plan starts), `waiting` (it names what the item waits on), `fold` or `dropped`. On an
+  item whose split waits on another item, it ends `split` where it would place it: the
+  split runs again.
   Reads the project, changes nothing in it.
 
 model: ['@link', medium]
@@ -12,13 +14,16 @@ model: ['@link', medium]
 inputs:
   order:
     result_of: order
-    description: What the item's last order returned. It holds the item as text, the other members of its work order, what the order says it depends on, and its landing branch.
+    description: What the item's last order returned. It holds the item as text, the other members of its work order, and what the order says it depends on.
   judgment:
     result_of: triage
     description: What triage concluded about the item.
   earlier:
     result_of: link
     description: What the last link run on this item returned. Null on the first.
+  split:
+    result_of: split
+    description: What the last split on this item returned. Null when it was never split.
   ended:
     default: ""
     description: The key of an item this one depends on that just ended, landed or not. Set by the bindings that start this stage on a waiting item.
@@ -49,7 +54,7 @@ returns:
       cost: Nothing is built for it until then, and nothing lands what it waits on by itself.
     - id: start-anyway
       label: started anyway
-      does: The item stops waiting and is planned now, on the code as it is.
+      does: The item stops waiting and is planned now, on the code as it is, or split now when a split was what waited.
       cost: It is built without what it was said to depend on, or beside the item it overlaps.
     - id: drop
       label: dropped by you
@@ -65,6 +70,7 @@ display:
     fold: { label: Folded into another item, story: Link folded it into another item }
     none: { label: nothing to change, story: "Link found it was not waiting, and changed nothing" }
     place: { label: placed, story: Link found what it relates to and sent it on to planning }
+    split: { label: back to the split, story: "What the split waited on is settled, so Link sent it back to the split" }
     waiting: { label: waiting on what it needs, story: Link is holding it until what it depends on has landed }
   phases:
     - label: Read the order
@@ -75,7 +81,10 @@ display:
         - { title: Link, text: "Links the item to related items, and decides whether it can be built now or waits", icon: link, kind: agent, covers: [link] }
     - label: Hand on
       cards:
-        - { title: Hand on, text: "Hands the item to planning, or leaves it waiting", icon: send, kind: script, covers: [end] }
+        - { title: Hand on, text: "Hands the item to planning or back to the split, or leaves it waiting", icon: send, kind: script, covers: [end] }
+    - label: Say why
+      cards:
+        - { title: Say why, text: "When you dropped the item, says on its issue what was decided and why", icon: message-square, kind: agent, covers: [say__explain] }
 
 nodes:
   # The order's result as fields a prompt can name, and the item's key.
@@ -89,7 +98,7 @@ nodes:
       import { emit, input, item } from 'archon:script';
       const order = JSON.parse(input('order') || 'null');
       if (!order?.item) throw new Error('link: this item has no order that named its work, so there is nothing to place');
-      emit({ key: item()?.item.key ?? '', item: order.item, land_on: order.land_on ?? '', members: order.members ?? [], depends_on: order.depends_on ?? [] });
+      emit({ key: item()?.item.key ?? '', item: order.item, members: order.members ?? [], depends_on: order.depends_on ?? [] });
     output_format: { type: object }
 
   - id: link
@@ -97,6 +106,7 @@ nodes:
     depends_on: [given]
     command: link
     mutates_checkout: false
+    asks: true
     output_format:
       type: object
       additionalProperties: false
@@ -129,31 +139,12 @@ nodes:
               files: { type: array, items: { type: string }, description: 'The files both would change.' }
               why: { type: string }
             required: [key, files, why]
-        asks:
-          type: array
-          description: 'Decisions an operator owes before this item can go on. Empty when there are none.'
-          items:
-            type: object
-            additionalProperties: false
-            properties:
-              question: { type: string }
-              context: { type: string }
-              recommendation:
-                type: object
-                additionalProperties: false
-                description: 'The option you would take. When you have no basis to choose, name `none` and say why you cannot choose in `why`.'
-                properties:
-                  option: { type: string, enum: [wait, start-anyway, drop, none] }
-                  why: { type: string }
-                required: [option, why]
-            required: [question, context, recommendation]
         notes: { type: string, description: 'Anything worth saying that has no field here: how you searched, caveats, doubts.' }
         for_next: { type: string, description: 'Anything whoever plans this work needs from you that has no field here. Write it to them.' }
-      required: [outcome, summary, links, waits_on, would_wait, would_follow, asks, notes, for_next]
+      required: [outcome, summary, links, waits_on, would_wait, would_follow, notes, for_next]
 
-  # The stage's result: what the agent ended with, and the item and its landing branch for
-  # the plan stage that `place` starts. It decides nothing. An ask with no recommendation
-  # carries the stage's reason in the recommendation's place.
+  # The stage's result: what the agent ended with, and the item for
+  # the plan stage that `place` starts. It decides nothing.
   - id: end
     display: { label: Hands the item on }
     depends_on: [link]
@@ -162,26 +153,22 @@ nodes:
     with:
       given: $given.output
       last: $link.output
+      split: $INPUTS.split
     script: |
       import { emit, input } from 'archon:script';
       const given = JSON.parse(input('given'));
       const last = JSON.parse(input('last'));
       // `place` starts plan, and an answer starts this stage again, which would place the
       // item a second time. So an item placed with a decision still open waits for it.
-      const outcome = last.outcome === 'place' && (last.asks ?? []).length ? 'waiting' : last.outcome;
+      const placed = last.outcome === 'place' && (last.asks ?? []).length ? 'waiting' : last.outcome;
+      // An item whose last split ended `waiting` waits for that split, not for plan: the
+      // split recorded the `depends_on` this stage runs on. Placed, it goes back to the split.
+      const split = JSON.parse(input('split') || 'null');
+      const outcome = placed === 'place' && split?.outcome === 'waiting' ? 'split' : placed;
       emit({
         ...last,
         outcome,
         item: given.item,
-        land_on: given.land_on,
-        asks: (last.asks ?? []).map((ask: any) => {
-          const recommends = Boolean(ask.recommendation?.option) && ask.recommendation.option !== 'none';
-          return {
-            ...ask,
-            recommendation: recommends ? ask.recommendation : { option: null, why: ask.recommendation?.why || 'the stage gave no reason.' },
-            artifacts: [],
-          };
-        }),
         metrics: [
           { name: 'sf.link_would_wait', unit: 'items', subject: given.key || null, kind: 'count', value: (last.would_wait ?? []).length },
           { name: 'sf.link_would_follow', unit: 'items', subject: given.key || null, kind: 'count', value: (last.would_follow ?? []).length },
@@ -190,25 +177,23 @@ nodes:
     output_format:
       type: object
       properties:
-        outcome: { type: string, enum: [place, waiting, fold, dropped, none] }
+        outcome: { type: string, enum: [place, split, waiting, fold, dropped, none] }
         summary: { type: string, description: 'For whoever plans or orders the work next.' }
         item: { type: string, description: 'The work item as text.' }
-        land_on: { type: string, description: 'The branch the change lands on. Empty means the base branch.' }
         links: { type: array, description: 'Every relation the stage found, and whether it is recorded.' }
         waits_on: { type: array, description: 'The keys of the items this one waits on.' }
         would_wait: { type: array, description: 'Shadow: the items outside the work order this item cannot be built before. Nothing waits on them.' }
         would_follow: { type: array, description: 'Shadow: the members of the work order that would change the same files and would be built before this one, with the files and why. Nothing waits on them.' }
-      required: [outcome, item, land_on, links, waits_on, would_wait, would_follow]
-  # The item has ended: the issue it was ordered from no longer shows it as in work.
-  - id: unmark
-    display: { label: Takes the in-work label off the issue }
+      required: [outcome, item, links, waits_on, would_wait, would_follow]
+
+  # An operator dropped the item: its issue says why. The run ends the item only when it
+  # completes, so after the comment is written.
+  - id: say
+    include: say-why
     depends_on: [end]
     when: "$end.output.outcome == 'dropped'"
-    runtime: bun
-    mutates_checkout: false
-    script: mark
     with:
-      mode: end
-      ordered_by: ""   # start only
+      decided: $end.output
+      answers: $INPUTS.answers
+      asked: $INPUTS.earlier
       ordered: $INPUTS.order
-      label: $INPUTS.in_work_label

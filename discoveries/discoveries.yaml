@@ -13,6 +13,10 @@ inputs:
   open_items:
     default: "None listed."
     description: The project's open items, as a short index.
+  host:
+    history_of: stage-host
+    reset_on: plan
+    description: Every host reading of the change since the item was last planned, oldest first, with its result.
 
 # When nothing was noticed the drain is skipped and the run completes with no result.
 returns: drain
