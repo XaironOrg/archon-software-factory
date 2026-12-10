@@ -15,6 +15,8 @@ const { waits } = waited;
 const why = same.same !== true ? `The change itself differs from what was approved: ${same.why ?? 'not compared'}`
   : checks?.checks !== 'green' ? `The change is unchanged, but its checks are ${checks?.checks ?? 'unread'}. ${checks?.summary ?? ''} ${waited.why}`.trim()
   : checks?.merges !== true ? 'The change is unchanged and green, but the host says it still does not merge.'
+  : same.dropped?.length
+  ? `The lines the change adds and removes are the ones that were approved, but for ${same.dropped.join(', ')}: the change no longer touches ${same.dropped.length === 1 ? 'it' : 'them'}, and the landing branch's version is there now, so the change only shrank and the approval and any ruling to land it carry over. The checks are green at the new head.`
   : 'The lines the change adds and removes are the ones that were approved, and the checks are green at the new head.';
 emit({
   outcome: ready ? 'ready' : waits.length ? 'waiting' : 'changed',
