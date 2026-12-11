@@ -122,12 +122,16 @@ nodes:
       onto: $onto.output
       head: ""
 
+  # The three checks wait for `sizes` as well as `base`. `sizes` is checkout-guarded
+  # (`mutates_checkout: false`); in the same layer as the checks it made the engine run the
+  # whole layer one node at a time, so review, tests and product ran in series. One layer
+  # later, the three checks are alone in theirs and run side by side.
   # Each check starts with a fresh context and is told what was returned last round and
   # what the builder says it did about it. Both arrive as this run's inputs, from the
   # result of the build run that ended before it.
   - id: review
     include: review
-    depends_on: [base]
+    depends_on: [base, sizes]
     with:
       item: $INPUTS.item
       answers: $INPUTS.answers
@@ -138,7 +142,7 @@ nodes:
 
   - id: tests
     include: tests
-    depends_on: [base]
+    depends_on: [base, sizes]
     with:
       item: $INPUTS.item
       answers: $INPUTS.answers
@@ -149,7 +153,7 @@ nodes:
 
   - id: product
     include: product
-    depends_on: [base]
+    depends_on: [base, sizes]
     with:
       item: $INPUTS.item
       answers: $INPUTS.answers
