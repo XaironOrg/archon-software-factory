@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "kind": "workflow-pack",
   "name": "archon-software-factory",
-  "owner": "dynamous-community",
+  "owner": "XaironOrg",
   "compatibility": { "archon": ">=0.19.0" },
   "description": "A software factory on Archon: work items in, merged changes out, asks only when the decision is yours",
   "document": "how-it-works.md",
